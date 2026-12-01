@@ -1,0 +1,28 @@
+[package]
+name = "deploydeck"
+version = "0.1.0"
+edition = "2021"
+description = "Native macOS app and menu bar utility for tracking local deployments"
+
+[dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6.0"
+muda = "0.16"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSImage", "NSRunningApplication", "NSWindow"] }
+objc2-foundation = { version = "0.3", features = ["NSString"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tao = "0.33"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "process", "sync"] }
+tray-icon = "0.20"
+uuid = { version = "1", features = ["v4"] }
+wry = "0.51"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
