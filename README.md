@@ -20,10 +20,12 @@ Tracks listening TCP processes, Docker/Colima containers, Homebrew services, and
 ## Highlights
 
 - **Auto-discovery across runtimes**: Finds listening TCP processes (ports, bind address, `LAN` exposure warning, PID, CPU/RAM, uptime, CWD, Git repo/branch/commit/dirty state), Docker/Colima containers, Homebrew services, and `~/Library/LaunchAgents`. Separates Apple and IDE background listeners into a **System** view.
+- **Framework, HTTP `<title>`, and launcher detection**: Identifies common runtimes and frameworks (`Next.js`, `Vite`, `Nuxt`, `FastAPI`, `Axum`, `Actix`, `PostgreSQL`, `Redis`, etc.), probes local HTTP `<title>` tags, and walks the process tree (`PPID`) to show what launched each service (`Terminal`, `Ghostty`, `VS Code`, `Cursor`, `Claude Code`, `Codex`, `T3 Code`, `Docker`, `launchd`).
 - **Smart worker grouping**: Collapses multi-instance worker pools (e.g. multiple ports of the same binary) into an expandable row with aggregated RAM/CPU.
 - **Persistent pinned registry (SQLite)**: Pin any discovered service or register a new one with a start command, working directory, URL, health endpoint, tags, and notes so stopped or crashed deployments remain tracked.
-- **Lifecycle controls & inspector**: Start, stop, force-kill (`SIGKILL`), restart, open URL, copy URL/port, reveal folder in Finder, inspect masked environment variables and open files, and auto-tail managed stdout/stderr, open `.log` files, LaunchAgent logs, or Docker logs.
-- **HTTP health checks & activity timeline**: Periodic and on-demand HTTP pings with latency sparklines, uptime percentages, and crash/recovery event history.
+- **Lifecycle controls & inspector**: Start, stop, force-kill (`SIGKILL`), restart, open URL, copy URL/port, reveal folder in Finder, inspect process lineage, masked environment variables, and open files, and auto-tail managed stdout/stderr, open `.log` files, LaunchAgent logs, or Docker logs.
+- **HTTP health checks & native macOS notifications**: Periodic and on-demand HTTP pings with latency sparklines, uptime percentages, crash/recovery event history, and native macOS Notification Center alerts when pinned deployments crash or fail health checks.
+- **Built-in MCP server & CLI**: Expose local deployments, logs, events, and health checks directly to AI coding agents over stdio (`deploydeck mcp`), or print a live summary table with `deploydeck status`.
 - **Native macOS design & menu bar mode**: Built in Rust with `tao`, `wry`, `tray-icon`, and AppKit `NSVisualEffectView` vibrancy. Follows macOS Auto/Light/Dark appearance, closes cleanly into the menu bar with a live status badge, supports Launch at Login, and uses ~12 MB RAM at idle.
 
 ## Quickstart
@@ -69,31 +71,35 @@ dist/DeployDeck.app/Contents/MacOS/deploydeck status
 
 ## Use it with your agent
 
-Give your coding agent this repo—[`AGENTS.md`](AGENTS.md) and [`ARCHITECTURE.md`](ARCHITECTURE.md) document the module layout, IPC contract, build commands, and UI rules.
+### Connect via MCP (Model Context Protocol)
 
-> Inspect `github.com/imsobluu/deploydeck`. Read `AGENTS.md` and `ARCHITECTURE.md`, then implement issue `#<n>` and verify with `cargo check` and `deploydeck status`.
+DeployDeck ships a built-in stdio MCP server (`deploydeck mcp`). By default it is **read-only** (`list_deployments`, `inspect_deployment`, `get_deployment_logs`, `get_deployment_events`, `check_health`); pass `--allow-control` to also expose `start_deployment`, `stop_deployment`, and `restart_deployment`.
 
-You can also query your Mac's active deployments from any agent or script without opening the UI:
+Add it to Claude Code, Codex, Cursor, or T3 Code:
 
-```sh
-~/Applications/DeployDeck.app/Contents/MacOS/deploydeck status
+```json
+{
+  "mcpServers": {
+    "deploydeck": {
+      "command": "/Users/you/Applications/DeployDeck.app/Contents/MacOS/deploydeck",
+      "args": ["mcp"]
+    }
+  }
+}
 ```
+
+### Develop DeployDeck with an agent
+
+[`AGENTS.md`](AGENTS.md) and [`ARCHITECTURE.md`](ARCHITECTURE.md) document the module layout, IPC contract, build commands, and UI rules:
+
+> Inspect `github.com/imsobluu/deploydeck`. Read `AGENTS.md` and `ARCHITECTURE.md`, then implement a feature and verify with `cargo check` and `cargo run -- status`.
 
 ## Data storage
 
 Local state is stored outside the repository under:
 
-- `~/Library/Application Support/DeployDeck/deploydeck.db` — SQLite database (`registry`, `health_checks`, `events`)
+- `~/Library/Application Support/DeployDeck/deploydeck.db` — SQLite database (`registry`, `health_checks`, `events`, `settings`)
 - `~/Library/Application Support/DeployDeck/logs/` — managed stdout/stderr logs for processes started by DeployDeck
-
-## Roadmap
-
-Open feature issues on GitHub:
-
-- [#1 — HTTP page title & framework detection](https://github.com/imsobluu/deploydeck/issues/1)
-- [#2 — Launcher & parent process detection (IDE, terminal, launchd, AI agent)](https://github.com/imsobluu/deploydeck/issues/2)
-- [#3 — Native macOS desktop notifications for crashes and health changes](https://github.com/imsobluu/deploydeck/issues/3)
-- [#4 — Built-in MCP server for AI coding agents](https://github.com/imsobluu/deploydeck/issues/4)
 
 ## Documentation
 

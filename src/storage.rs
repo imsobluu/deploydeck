@@ -73,6 +73,11 @@ impl Storage {
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_events_id ON events(id DESC);
+
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
             ",
         )?;
 
@@ -372,5 +377,37 @@ impl Storage {
         let conn = self.conn.lock().unwrap();
         conn.execute("DELETE FROM events", [])?;
         Ok(())
+    }
+
+    pub fn get_setting(&self, key: &str) -> Option<String> {
+        let conn = self.conn.lock().unwrap();
+        conn.query_row(
+            "SELECT value FROM settings WHERE key = ?1",
+            params![key],
+            |r| r.get(0),
+        )
+        .ok()
+    }
+
+    pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![key, value],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_bool_setting(&self, key: &str, default: bool) -> bool {
+        match self.get_setting(key).as_deref() {
+            Some("1") | Some("true") => true,
+            Some("0") | Some("false") => false,
+            _ => default,
+        }
+    }
+
+    pub fn set_bool_setting(&self, key: &str, value: bool) -> Result<()> {
+        self.set_setting(key, if value { "1" } else { "0" })
     }
 }

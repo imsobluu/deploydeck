@@ -17,12 +17,14 @@ PREFER `cargo check` and `cargo run -- status` during development. AVOID running
 Single Rust binary crate (`src/`) with an embedded single-file frontend (`assets/index.html` via `include_str!`):
 
 - `src/models.rs` — Pure serializable domain types (`Deployment`, `DashboardSnapshot`, `RegistryEntry`, `HealthSummary`, `InspectionDetails`, etc.). No I/O or platform code.
-- `src/storage.rs` — SQLite persistence (`rusqlite`, bundled) under `~/Library/Application Support/DeployDeck/deploydeck.db`. Tables: `registry`, `health_checks`, `events`. Owns `Mutex<Connection>`.
-- `src/discovery.rs` — Read-only OS/runtime probing (`lsof`, `ps`, `git`, `docker`, `brew services`, `launchctl` / `~/Library/LaunchAgents`), noise classification, friendly naming, registry reconciliation, and short-TTL caching. Never mutates processes.
-- `src/health.rs` — Async HTTP health checks (`reqwest` with `rustls-tls`), transition detection (`health_degraded` / `health_recovered`), and result persistence via `Storage`.
+- `src/storage.rs` — SQLite persistence (`rusqlite`, bundled) under `~/Library/Application Support/DeployDeck/deploydeck.db`. Tables: `registry`, `health_checks`, `events`, `settings`. Owns `Mutex<Connection>`.
+- `src/notify.rs` — Native macOS Notification Center alerts (`osascript`) with 60s per-event cooldown and SQLite-backed preferences (`notifications_enabled`, `notifications_pinned_only`, `http_title_probe_enabled`).
+- `src/discovery.rs` — Read-only OS/runtime probing (`lsof`, `ps`, `git`, `docker`, `brew services`, `launchctl` / `~/Library/LaunchAgents`), process-tree launcher classification, framework detection, noise classification, registry reconciliation, and short-TTL caching. Never mutates processes.
+- `src/health.rs` — Async HTTP health checks and lightweight `GET /` HTML `<title>` probes (`reqwest` with `rustls-tls`), transition detection (`health_degraded` / `health_recovered`), desktop alert triggers, and result persistence via `Storage`.
 - `src/control.rs` — All side effects: starting/stopping/restarting processes, Docker containers, Homebrew services, and LaunchAgents; managed log capture; env/open-file inspection; `open_url` / `reveal_path`; Login Item plist management.
+- `src/mcp.rs` — Built-in stdio JSON-RPC 2.0 MCP server (`deploydeck mcp`, optional `--allow-control` for start/stop/restart).
 - `src/tray.rs` — macOS menu bar icon (`tray-icon`) and dynamic `muda` menu generation with signature-based diffing to avoid rebuilding the menu on unchanged ticks.
-- `src/main.rs` — Event loop (`tao`), webview (`wry`) custom protocol (`deploydeck://localhost/`), AppKit vibrancy (`NSVisualEffectView`) & appearance sync, Tokio background poll/health loop, IPC dispatch (`handle_ipc_message`), and CLI `status` mode.
+- `src/main.rs` — Event loop (`tao`), webview (`wry`) custom protocol (`deploydeck://localhost/`), AppKit vibrancy (`NSVisualEffectView`) & appearance sync, Tokio background poll/health/title loop, IPC dispatch (`handle_ipc_message`), CLI `status` mode, and `mcp` mode.
 - `assets/index.html` — Self-contained HTML/CSS/JS UI using Apple macOS HIG styling and `window.ipc.postMessage` RPC.
 - `scripts/bundle-macos.sh` — Builds release binary, writes `Info.plist`, generates `AppIcon.icns` via Swift CoreGraphics + `iconutil`, and ad-hoc signs `dist/DeployDeck.app`.
 

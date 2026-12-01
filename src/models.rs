@@ -37,6 +37,12 @@ pub struct GitInfo {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AncestorProcess {
+    pub pid: u32,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HealthCheckRecord {
     pub id: i64,
     pub deployment_key: String,
@@ -143,6 +149,10 @@ pub struct Deployment {
     pub uptime_secs: Option<u64>,
 
     // Enriched metadata
+    pub framework: Option<String>,
+    pub http_title: Option<String>,
+    pub launcher: Option<String>,
+    pub process_chain: Vec<AncestorProcess>,
     pub git: Option<GitInfo>,
     pub health: Option<HealthSummary>,
     pub health_url: Option<String>,
@@ -160,6 +170,8 @@ pub struct SystemSummary {
     pub total_cpu_percent: f32,
     pub docker_available: bool,
     pub launch_at_login: bool,
+    pub notifications_enabled: bool,
+    pub http_title_probe_enabled: bool,
     pub updated_at: DateTime<Utc>,
 }
 

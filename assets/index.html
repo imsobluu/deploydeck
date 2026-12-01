@@ -750,7 +750,9 @@
   }
   .dep-row.selected .badge,
   .dep-row.selected .status-pill,
-  .dep-row.selected .lan-pill {
+  .dep-row.selected .lan-pill,
+  .dep-row.selected .fw-pill,
+  .dep-row.selected .launcher-pill {
     background: rgba(255, 255, 255, 0.20);
     color: #ffffff;
   }
@@ -821,6 +823,54 @@
     color: var(--sys-orange-text);
     flex-shrink: 0;
   }
+
+  .fw-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 560;
+    background: var(--bg-control);
+    color: var(--label-secondary);
+    flex-shrink: 0;
+  }
+
+  .launcher-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    background: var(--bg-control);
+    color: var(--label-secondary);
+    flex-shrink: 0;
+  }
+  .launcher-pill.ai {
+    background: var(--sys-purple-soft);
+    color: var(--sys-purple);
+  }
+
+  .chain-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--label-secondary);
+  }
+  .chain-node {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--bg-grouped);
+    border: 1px solid var(--separator);
+    color: var(--label-primary);
+  }
+  .chain-arrow { color: var(--label-tertiary); }
 
   .status-pill {
     display: inline-flex;
@@ -1337,6 +1387,10 @@
         <span>Group similar</span>
         <span class="apple-switch on" id="sw-group"></span>
       </div>
+      <div class="pref-row" id="toggle-notif">
+        <span>Notifications</span>
+        <span class="apple-switch on" id="sw-notif"></span>
+      </div>
       <div class="pref-row" id="toggle-login">
         <span>Launch at login</span>
         <span class="apple-switch" id="sw-login"></span>
@@ -1733,6 +1787,7 @@
       list = list.filter((d) => {
         const hay = [
           d.name, d.group_name, d.notes, d.command, d.cwd, d.url, d.source, d.status,
+          d.framework, d.http_title, d.launcher,
           d.primary_port ? String(d.primary_port) : "",
           d.git ? `${d.git.repo_name} ${d.git.branch} ${d.git.commit}` : "",
           ...(d.tags || []),
@@ -1781,6 +1836,7 @@
     document.getElementById("cnt-system").textContent = deployments.filter((d) => d.is_system_noise).length;
 
     document.getElementById("sw-login").classList.toggle("on", !!summary.launch_at_login);
+    document.getElementById("sw-notif").classList.toggle("on", summary.notifications_enabled !== false);
 
     // Unified toolbar title & subtitle
     document.getElementById("view-title").textContent = VIEW_TITLES[state.view] || "Deployments";
@@ -1968,7 +2024,19 @@
       ? `<div class="mono-cell">${fmtMem(d.memory_mb)}</div><div class="sub-line">${d.cpu_percent.toFixed(1)}% · ${fmtUptime(d.uptime_secs)}</div>`
       : `<span class="mono-cell">—</span>`;
 
-    const subText = d.notes || d.cwd || d.command || "";
+    const subParts = [];
+    if (d.http_title && d.http_title.toLowerCase() !== d.name.toLowerCase()) {
+      subParts.push(d.http_title);
+    }
+    if (d.notes) subParts.push(d.notes);
+    else if (d.cwd) subParts.push(d.cwd);
+    else if (d.command) subParts.push(d.command);
+    const subText = subParts.join(" · ");
+
+    const aiLaunchers = ["Claude Code", "Codex", "OpenCode", "Antigravity", "T3 Code", "Aider"];
+    const isAiLauncher = d.launcher && aiLaunchers.includes(d.launcher);
+    const showLauncher = d.launcher && d.source === "process" && d.launcher !== "launchd";
+
     const healthMeta = d.health && d.health.last_ok === true
       ? `<span class="health-meta" style="color:var(--sys-green-text);font-size:10.5px;font-family:var(--font-mono);flex-shrink:0" title="Health OK (${d.health.last_latency_ms}ms)">${d.health.last_latency_ms}ms</span>`
       : d.health && d.health.last_ok === false
@@ -1983,7 +2051,9 @@
             <div class="name-line">
               ${d.pinned ? `<span class="pin-ic" title="Pinned">${IC.pinFill}</span>` : ""}
               <span class="dep-name">${esc(d.name)}</span>
+              ${d.framework ? `<span class="fw-pill" title="Detected framework">${esc(d.framework)}</span>` : ""}
               ${d.source !== "process" ? `<span class="badge badge-${esc(d.source)}">${esc(d.source)}</span>` : ""}
+              ${showLauncher ? `<span class="launcher-pill${isAiLauncher ? " ai" : ""}" title="Launched by ${esc(d.launcher)}">${esc(d.launcher)}</span>` : ""}
               ${lan ? `<span class="lan-pill" title="Bound to all interfaces (LAN reachable)">LAN</span>` : ""}
               ${healthMeta}
             </div>
@@ -2182,12 +2252,22 @@
       body.innerHTML = `
         <div class="group-box">
           <div class="group-row-kv"><span class="group-k">Status</span><span class="group-v"><span class="status-pill ${esc(dep.status)}">${esc(dep.status)}</span></span></div>
+          ${dep.framework ? `<div class="group-row-kv"><span class="group-k">Framework</span><span class="group-v">${esc(dep.framework)}</span></div>` : ""}
+          ${dep.http_title ? `<div class="group-row-kv"><span class="group-k">Page Title</span><span class="group-v" title="${esc(dep.http_title)}">${esc(dep.http_title)}</span></div>` : ""}
+          ${dep.launcher ? `<div class="group-row-kv"><span class="group-k">Launcher</span><span class="group-v">${esc(dep.launcher)}</span></div>` : ""}
           <div class="group-row-kv"><span class="group-k">Uptime</span><span class="group-v mono">${fmtUptime(dep.uptime_secs)}</span></div>
           <div class="group-row-kv"><span class="group-k">Memory (RSS)</span><span class="group-v mono">${fmtMem(dep.memory_mb)}</span></div>
           <div class="group-row-kv"><span class="group-k">CPU</span><span class="group-v mono">${dep.cpu_percent.toFixed(1)}%</span></div>
           ${dep.pid ? `<div class="group-row-kv"><span class="group-k">PID</span><span class="group-v mono">${dep.pid}</span></div>` : ""}
           ${dep.git ? `<div class="group-row-kv"><span class="group-k">Git</span><span class="group-v mono">${esc(dep.git.branch)}@${esc(dep.git.commit)} ${dep.git.dirty ? "• dirty" : ""}</span></div>` : ""}
         </div>
+
+        ${dep.process_chain && dep.process_chain.length > 0 ? `
+          <div class="section-label">Process Lineage</div>
+          <div class="chain-list">
+            ${dep.process_chain.map((a) => `<span class="chain-node" title="PID ${a.pid}">${esc(a.name)}</span>`).join(`<span class="chain-arrow">→</span>`)}
+          </div>
+        ` : ""}
 
         ${dep.ports && dep.ports.length > 0 ? `
           <div class="section-label">Listening Ports</div>
@@ -2554,6 +2634,16 @@
   document.querySelectorAll("#appearance-seg .seg-btn").forEach((b) => {
     b.onclick = () => applyAppearance(b.dataset.app, true);
   });
+
+  document.getElementById("toggle-notif").onclick = async () => {
+    const cur = state.snapshot?.summary.notifications_enabled !== false;
+    try {
+      const res = await rpc("set_settings", { notifications_enabled: !cur });
+      showToast(res.notifications_enabled ? "Desktop notifications enabled" : "Desktop notifications muted");
+    } catch (e) {
+      showToast(e.message, true);
+    }
+  };
 
   document.getElementById("toggle-login").onclick = async () => {
     const cur = !!state.snapshot?.summary.launch_at_login;

@@ -59,9 +59,13 @@ Manages a bundled SQLite database in WAL mode at `~/Library/Application Support/
 - `registry`: pinned/registered deployments (name, match rules, start command, CWD, URL, health URL, interval, tags, notes).
 - `health_checks`: recent HTTP probe results (status code, latency ms, ok/error, timestamp) pruned per deployment.
 - `events`: lifecycle and health transition log (`started`, `stopped`, `restarted`, `crashed`, `health_degraded`, `health_recovered`).
+- `settings`: key-value user preferences (`notifications_enabled`, `notifications_pinned_only`, `http_title_probe_enabled`).
 
-### `src/health.rs`
-Uses `reqwest` (`rustls-tls`) to run periodic and on-demand HTTP checks against pinned deployments (or any user-supplied endpoint in the Inspector). Computes rolling uptime percentage and records `health_degraded` / `health_recovered` events on state transitions.
+### `src/health.rs` & `src/notify.rs`
+Uses `reqwest` (`rustls-tls`) to run periodic and on-demand HTTP health checks and lightweight `GET /` HTML `<title>` probes (capped at 16 KB, 800 ms timeout, cached per `(pid, port)`). Computes rolling uptime percentage, records `health_degraded` / `health_recovered` events on state transitions, and dispatches debounced native macOS Notification Center alerts via `src/notify.rs`.
+
+### `src/mcp.rs`
+Implements a line-delimited JSON-RPC 2.0 MCP server over stdio (`deploydeck mcp`). Exposes read-only tools (`list_deployments`, `inspect_deployment`, `get_deployment_logs`, `get_deployment_events`, `check_health`) by default, and gates mutating lifecycle tools (`start_deployment`, `stop_deployment`, `restart_deployment`) behind `--allow-control`.
 
 ### `src/control.rs`
 Handles all mutating operations and deep inspection:

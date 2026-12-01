@@ -1,7 +1,8 @@
 use crate::models::{
-    DashboardSnapshot, Deployment, DeploymentSource, DeploymentStatus, GitInfo, HealthCheckRecord,
-    HealthSummary, PortBinding, RegistryEntry, SystemSummary,
+    AncestorProcess, DashboardSnapshot, Deployment, DeploymentSource, DeploymentStatus, GitInfo,
+    HealthCheckRecord, HealthSummary, PortBinding, RegistryEntry, SystemSummary,
 };
+use crate::notify;
 use crate::storage::Storage;
 use chrono::{Duration as ChronoDuration, Utc};
 use serde_json::Value;
@@ -94,6 +95,8 @@ struct CachedValue<T> {
 pub struct DiscoveryEngine {
     storage: Arc<Storage>,
     git_cache: Mutex<HashMap<String, CachedValue<Option<GitInfo>>>>,
+    framework_cache: Mutex<HashMap<String, CachedValue<Option<String>>>>,
+    http_title_cache: Mutex<HashMap<(u32, u16), CachedValue<Option<String>>>>,
     brew_cache: Mutex<Option<CachedValue<Vec<Deployment>>>>,
     docker_cache: Mutex<Option<CachedValue<(bool, Vec<Deployment>)>>>,
     launchd_cache: Mutex<Option<CachedValue<Vec<Deployment>>>>,
@@ -107,6 +110,8 @@ impl DiscoveryEngine {
         Self {
             storage,
             git_cache: Mutex::new(HashMap::new()),
+            framework_cache: Mutex::new(HashMap::new()),
+            http_title_cache: Mutex::new(HashMap::new()),
             brew_cache: Mutex::new(None),
             docker_cache: Mutex::new(None),
             launchd_cache: Mutex::new(None),
@@ -114,6 +119,37 @@ impl DiscoveryEngine {
             intentional_stops: Mutex::new(HashMap::new()),
             crashed_keys: Mutex::new(HashSet::new()),
         }
+    }
+
+    pub fn needs_http_title_probe(&self, pid: u32, port: u16) -> bool {
+        let guard = self.http_title_cache.lock().unwrap();
+        match guard.get(&(pid, port)) {
+            Some(c) => c.fetched_at.elapsed() >= Duration::from_secs(300),
+            None => true,
+        }
+    }
+
+    pub fn set_http_title(&self, pid: u32, port: u16, title: Option<String>) {
+        let mut guard = self.http_title_cache.lock().unwrap();
+        guard.insert(
+            (pid, port),
+            CachedValue {
+                fetched_at: Instant::now(),
+                value: title,
+            },
+        );
+        // Keep cache bounded
+        if guard.len() > 256 {
+            guard.retain(|_, v| v.fetched_at.elapsed() < Duration::from_secs(600));
+        }
+    }
+
+    fn get_cached_http_title(&self, pid: u32, port: u16) -> Option<String> {
+        let guard = self.http_title_cache.lock().unwrap();
+        guard
+            .get(&(pid, port))
+            .filter(|c| c.fetched_at.elapsed() < Duration::from_secs(600))
+            .and_then(|c| c.value.clone())
     }
 
     pub fn mark_intentional_stop(&self, key: &str) {
@@ -198,6 +234,8 @@ impl DiscoveryEngine {
                 total_cpu_percent: (total_cpu_percent * 10.0).round() / 10.0,
                 docker_available,
                 launch_at_login: crate::control::is_launch_at_login_enabled(),
+                notifications_enabled: notify::notifications_enabled(&self.storage),
+                http_title_probe_enabled: notify::http_title_probe_enabled(&self.storage),
                 updated_at: Utc::now(),
             },
             deployments,
@@ -247,6 +285,7 @@ impl DiscoveryEngine {
 
         let ps_map = fetch_ps_details(&pid_csv);
         let cwd_map = fetch_cwd_map(&pid_csv);
+        let proc_tree = fetch_process_tree_table();
 
         let mut out = Vec::new();
         let my_pid = std::process::id();
@@ -280,6 +319,29 @@ impl DiscoveryEngine {
 
             let git = if !is_system_noise {
                 self.resolve_git_cached(cwd.as_deref(), command.as_deref())
+            } else {
+                None
+            };
+
+            let (launcher, process_chain) = if !is_system_noise {
+                resolve_launcher_and_chain(pid, &proc_tree)
+            } else {
+                (None, Vec::new())
+            };
+
+            let framework = if !is_system_noise {
+                self.resolve_framework_cached(
+                    &binary_name,
+                    command.as_deref(),
+                    cwd.as_deref(),
+                    primary_port,
+                )
+            } else {
+                None
+            };
+
+            let http_title = if !is_system_noise {
+                primary_port.and_then(|port| self.get_cached_http_title(pid, port))
             } else {
                 None
             };
@@ -321,6 +383,10 @@ impl DiscoveryEngine {
                 memory_mb: (memory_mb * 10.0).round() / 10.0,
                 started_at,
                 uptime_secs,
+                framework,
+                http_title,
+                launcher,
+                process_chain,
                 git,
                 health: None,
                 health_url: None,
@@ -428,6 +494,37 @@ impl DiscoveryEngine {
         info
     }
 
+    fn resolve_framework_cached(
+        &self,
+        binary_name: &str,
+        command: Option<&str>,
+        cwd: Option<&str>,
+        port: Option<u16>,
+    ) -> Option<String> {
+        if let Some(fw) = detect_framework_from_cmd_and_port(binary_name, command, port) {
+            return Some(fw);
+        }
+        let dir = cwd.filter(|c| !c.is_empty() && *c != "/")?;
+        {
+            let guard = self.framework_cache.lock().unwrap();
+            if let Some(cached) = guard.get(dir) {
+                if cached.fetched_at.elapsed() < Duration::from_secs(60) {
+                    return cached.value.clone();
+                }
+            }
+        }
+        let detected = detect_framework_from_dir(dir);
+        let mut guard = self.framework_cache.lock().unwrap();
+        guard.insert(
+            dir.to_string(),
+            CachedValue {
+                fetched_at: Instant::now(),
+                value: detected.clone(),
+            },
+        );
+        detected
+    }
+
     fn reconcile_with_registry(
         &self,
         mut live: Vec<Deployment>,
@@ -530,6 +627,14 @@ impl DiscoveryEngine {
                 memory_mb: 0.0,
                 started_at: None,
                 uptime_secs: None,
+                framework: detect_framework_from_cmd_and_port(
+                    &reg.name,
+                    reg.start_cmd.as_deref(),
+                    reg.match_port,
+                ),
+                http_title: None,
+                launcher: None,
+                process_chain: Vec::new(),
                 git,
                 health: None,
                 health_url: reg.health_url.clone().filter(|u| !u.trim().is_empty()),
@@ -619,6 +724,15 @@ impl DiscoveryEngine {
                             old_key,
                             old_name,
                             "crashed",
+                            "Process disappeared unexpectedly between scans",
+                        );
+                        notify::notify_transition(
+                            &self.storage,
+                            old_key,
+                            old_name,
+                            dep.pinned,
+                            "crashed",
+                            "Deployment Crashed",
                             "Process disappeared unexpectedly between scans",
                         );
                     }
@@ -1004,6 +1118,7 @@ fn discover_docker() -> (bool, Vec<Deployment>) {
                 .map(|s| s.to_string())
         });
 
+        let framework = detect_framework_from_cmd_and_port(&name, Some(&image), primary_port);
         list.push(Deployment {
             key: format!("docker:{}", name),
             registry_id: None,
@@ -1029,6 +1144,10 @@ fn discover_docker() -> (bool, Vec<Deployment>) {
             memory_mb: 0.0,
             started_at: None,
             uptime_secs: None,
+            framework,
+            http_title: None,
+            launcher: Some("Docker".to_string()),
+            process_chain: Vec::new(),
             git: None,
             health: None,
             health_url: None,
@@ -1080,6 +1199,7 @@ fn discover_brew_services() -> Vec<Deployment> {
         };
         let plist = parts.get(3).map(|s| s.to_string());
 
+        let framework = detect_framework_from_cmd_and_port(&name, None, None);
         list.push(Deployment {
             key: format!("brew:{}", name),
             registry_id: None,
@@ -1105,6 +1225,10 @@ fn discover_brew_services() -> Vec<Deployment> {
             memory_mb: 0.0,
             started_at: None,
             uptime_secs: None,
+            framework,
+            http_title: None,
+            launcher: Some("Homebrew".to_string()),
+            process_chain: Vec::new(),
             git: None,
             health: None,
             health_url: None,
@@ -1202,6 +1326,7 @@ fn discover_launch_agents() -> Vec<Deployment> {
                 || label.contains("valvesoftware")
                 || label.contains("google.keystone");
 
+            let framework = detect_framework_from_cmd_and_port(&label, cmd.as_deref(), None);
             out.push(Deployment {
                 key: format!("launchd:{}", label),
                 registry_id: None,
@@ -1227,6 +1352,10 @@ fn discover_launch_agents() -> Vec<Deployment> {
                 memory_mb: 0.0,
                 started_at: None,
                 uptime_secs: None,
+                framework,
+                http_title: None,
+                launcher: Some("launchd".to_string()),
+                process_chain: Vec::new(),
                 git: None,
                 health: None,
                 health_url: None,
@@ -1236,6 +1365,305 @@ fn discover_launch_agents() -> Vec<Deployment> {
         }
     }
     out
+}
+
+fn fetch_process_tree_table() -> HashMap<u32, (u32, String)> {
+    let mut map = HashMap::new();
+    let Some(out) = run_cmd("/bin/ps", &["-axo", "pid=,ppid=,comm="]) else {
+        return map;
+    };
+    for line in out.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let mut parts = trimmed.split_whitespace();
+        let Some(pid) = parts.next().and_then(|s| s.parse::<u32>().ok()) else {
+            continue;
+        };
+        let Some(ppid) = parts.next().and_then(|s| s.parse::<u32>().ok()) else {
+            continue;
+        };
+        let comm_offset = find_nth_token_offset(trimmed, 2).unwrap_or(trimmed.len());
+        let comm_full = trimmed[comm_offset..].trim();
+        let short = Path::new(comm_full)
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or(comm_full)
+            .to_string();
+        map.insert(pid, (ppid, short));
+    }
+    map
+}
+
+fn resolve_launcher_and_chain(
+    pid: u32,
+    tree: &HashMap<u32, (u32, String)>,
+) -> (Option<String>, Vec<AncestorProcess>) {
+    let mut chain = Vec::new();
+    let mut visited = HashSet::new();
+    let mut cur = tree.get(&pid).map(|(ppid, _)| *ppid).unwrap_or(0);
+
+    for _ in 0..16 {
+        if cur == 0 || !visited.insert(cur) {
+            break;
+        }
+        if let Some((next_ppid, name)) = tree.get(&cur) {
+            chain.push(AncestorProcess {
+                pid: cur,
+                name: name.clone(),
+            });
+            if cur == 1 {
+                break;
+            }
+            cur = *next_ppid;
+        } else {
+            break;
+        }
+    }
+
+    // Prefer highest-priority launcher: AI coding agents > IDEs > Terminals/Multiplexers > launchd
+    let mut best: Option<(u8, String)> = None;
+    for anc in &chain {
+        if let Some((prio, label)) = classify_launcher(&anc.name) {
+            if best.as_ref().map(|(p, _)| prio < *p).unwrap_or(true) {
+                best = Some((prio, label.to_string()));
+            }
+        }
+    }
+
+    (best.map(|(_, l)| l), chain)
+}
+
+fn classify_launcher(proc_name: &str) -> Option<(u8, &'static str)> {
+    let lower = proc_name.to_ascii_lowercase();
+    // Priority 1: AI coding agents
+    if lower.contains("claude") {
+        return Some((1, "Claude Code"));
+    }
+    if lower.contains("codex") {
+        return Some((1, "Codex"));
+    }
+    if lower.contains("opencode") {
+        return Some((1, "OpenCode"));
+    }
+    if lower.contains("antigravity") {
+        return Some((1, "Antigravity"));
+    }
+    if lower.contains("t3-code") || lower.contains("t3 code") {
+        return Some((1, "T3 Code"));
+    }
+    if lower.contains("aider") {
+        return Some((1, "Aider"));
+    }
+
+    // Priority 2: IDEs & editors
+    if lower.contains("cursor") {
+        return Some((2, "Cursor"));
+    }
+    if lower.contains("windsurf") {
+        return Some((2, "Windsurf"));
+    }
+    if lower == "code" || lower.contains("code helper") || lower.contains("visual studio code") {
+        return Some((2, "VS Code"));
+    }
+    if lower == "zed" || lower.contains("zed-") {
+        return Some((2, "Zed"));
+    }
+    if lower.contains("xcode") {
+        return Some((2, "Xcode"));
+    }
+    if lower.contains("webstorm")
+        || lower.contains("intellij")
+        || lower.contains("idea")
+        || lower.contains("goland")
+        || lower.contains("pycharm")
+        || lower.contains("rustrover")
+    {
+        return Some((2, "JetBrains IDE"));
+    }
+
+    // Priority 3: Terminals & multiplexers
+    if lower.contains("ghostty") {
+        return Some((3, "Ghostty"));
+    }
+    if lower.contains("iterm") {
+        return Some((3, "iTerm2"));
+    }
+    if lower.contains("warp") {
+        return Some((3, "Warp"));
+    }
+    if lower == "terminal" {
+        return Some((3, "Terminal"));
+    }
+    if lower.contains("alacritty") {
+        return Some((3, "Alacritty"));
+    }
+    if lower.contains("wezterm") {
+        return Some((3, "WezTerm"));
+    }
+    if lower == "kitty" {
+        return Some((3, "Kitty"));
+    }
+    if lower == "tmux" || lower.starts_with("tmux:") {
+        return Some((4, "tmux"));
+    }
+    if lower == "screen" {
+        return Some((4, "screen"));
+    }
+
+    // Priority 5: Process managers / containers / launchd
+    if lower.contains("pm2") {
+        return Some((5, "PM2"));
+    }
+    if lower.contains("docker") || lower.contains("colima") || lower.contains("orbstack") {
+        return Some((5, "Docker"));
+    }
+    if lower == "launchd" {
+        return Some((6, "launchd"));
+    }
+    None
+}
+
+fn detect_framework_from_cmd_and_port(
+    binary: &str,
+    command: Option<&str>,
+    port: Option<u16>,
+) -> Option<String> {
+    let hay = format!(
+        "{} {}",
+        binary.to_ascii_lowercase(),
+        command.unwrap_or("").to_ascii_lowercase()
+    );
+
+    let rules: &[(&[&str], &str)] = &[
+        (&["next-server", "next dev", "next start", "/.bin/next"], "Next.js"),
+        (&["nuxt", "nitropack"], "Nuxt"),
+        (&["vite", "/.bin/vite"], "Vite"),
+        (&["astro"], "Astro"),
+        (&["svelte-kit", "sveltekit"], "SvelteKit"),
+        (&["remix"], "Remix"),
+        (&["webpack-dev-server"], "Webpack"),
+        (&["storybook"], "Storybook"),
+        (&["uvicorn", "fastapi"], "FastAPI"),
+        (&["gunicorn"], "Gunicorn"),
+        (&["manage.py runserver", "django"], "Django"),
+        (&["flask"], "Flask"),
+        (&["streamlit"], "Streamlit"),
+        (&["gradio"], "Gradio"),
+        (&["rails", "puma"], "Rails"),
+        (&["bun"], "Bun"),
+        (&["deno"], "Deno"),
+        (&["postgres", "postgresql"], "PostgreSQL"),
+        (&["redis-server", "redis"], "Redis"),
+        (&["valkey"], "Valkey"),
+        (&["mongod", "mongo"], "MongoDB"),
+        (&["mysqld", "mariadb", "mysql"], "MySQL"),
+        (&["clickhouse"], "ClickHouse"),
+        (&["nginx"], "Nginx"),
+        (&["caddy"], "Caddy"),
+        (&["traefik"], "Traefik"),
+        (&["ollama"], "Ollama"),
+        (&["llama-server", "vllm", "sglang"], "LLM Server"),
+        (&["minio"], "MinIO"),
+        (&["rabbitmq"], "RabbitMQ"),
+        (&["nats-server"], "NATS"),
+        (&["elasticsearch"], "Elasticsearch"),
+        (&["meilisearch"], "Meilisearch"),
+    ];
+
+    for (needles, label) in rules {
+        if needles.iter().any(|n| hay.contains(n)) {
+            return Some((*label).to_string());
+        }
+    }
+
+    if let Some(p) = port {
+        match p {
+            5432 => return Some("PostgreSQL".to_string()),
+            6379 => return Some("Redis".to_string()),
+            27017 => return Some("MongoDB".to_string()),
+            3306 => return Some("MySQL".to_string()),
+            11434 => return Some("Ollama".to_string()),
+            _ => {}
+        }
+    }
+
+    None
+}
+
+fn detect_framework_from_dir(dir: &str) -> Option<String> {
+    let root = Path::new(dir);
+
+    // Inspect package.json dependencies
+    if let Ok(raw) = std::fs::read_to_string(root.join("package.json")) {
+        let lower = raw.to_ascii_lowercase();
+        let pkg_rules: &[(&str, &str)] = &[
+            ("\"next\"", "Next.js"),
+            ("\"nuxt\"", "Nuxt"),
+            ("\"astro\"", "Astro"),
+            ("\"@sveltejs/kit\"", "SvelteKit"),
+            ("\"@remix-run/", "Remix"),
+            ("\"vite\"", "Vite"),
+            ("\"nestjs\"", "NestJS"),
+            ("\"@nestjs/core\"", "NestJS"),
+            ("\"fastify\"", "Fastify"),
+            ("\"hono\"", "Hono"),
+            ("\"express\"", "Express"),
+            ("\"elysia\"", "Elysia"),
+        ];
+        for (needle, label) in pkg_rules {
+            if lower.contains(needle) {
+                return Some((*label).to_string());
+            }
+        }
+    }
+
+    // Inspect Cargo.toml
+    if let Ok(raw) = std::fs::read_to_string(root.join("Cargo.toml")) {
+        let lower = raw.to_ascii_lowercase();
+        if lower.contains("axum") {
+            return Some("Axum".to_string());
+        }
+        if lower.contains("actix-web") {
+            return Some("Actix".to_string());
+        }
+        if lower.contains("rocket") {
+            return Some("Rocket".to_string());
+        }
+        if lower.contains("poem") {
+            return Some("Poem".to_string());
+        }
+        if lower.contains("tonic") {
+            return Some("Tonic gRPC".to_string());
+        }
+        return Some("Rust".to_string());
+    }
+
+    // Inspect pyproject.toml / requirements.txt
+    if let Ok(raw) = std::fs::read_to_string(root.join("pyproject.toml")) {
+        let lower = raw.to_ascii_lowercase();
+        if lower.contains("fastapi") {
+            return Some("FastAPI".to_string());
+        }
+        if lower.contains("django") {
+            return Some("Django".to_string());
+        }
+        if lower.contains("flask") {
+            return Some("Flask".to_string());
+        }
+        if lower.contains("litestar") {
+            return Some("Litestar".to_string());
+        }
+    }
+
+    if root.join("go.mod").exists() {
+        return Some("Go".to_string());
+    }
+    if root.join("Gemfile").exists() {
+        return Some("Rails".to_string());
+    }
+    None
 }
 
 fn sanitize_key_part(s: &str) -> String {

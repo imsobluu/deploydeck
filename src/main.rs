@@ -1,7 +1,9 @@
 mod control;
 mod discovery;
 mod health;
+mod mcp;
 mod models;
+mod notify;
 mod storage;
 mod tray;
 
@@ -66,6 +68,11 @@ struct AppContext {
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+
+    if args.iter().any(|a| a == "mcp" || a == "--mcp") {
+        let allow_control = args.iter().any(|a| a == "--allow-control");
+        return mcp::run_mcp_stdio(allow_control);
+    }
 
     if args.iter().any(|a| a == "status" || a == "list" || a == "--cli") {
         return run_cli_status();
@@ -172,16 +179,23 @@ fn main() -> anyhow::Result<()> {
                     .await
                     .unwrap_or_else(|_| bg_ctx.snapshot.read().unwrap().clone());
 
-                // Run due automatic health checks every second tick (~7s)
-                if tick_count % 2 == 1 {
-                    let ran = bg_ctx.health.run_due_checks(&snap.deployments, false).await;
-                    if ran > 0 {
-                        let d2 = Arc::clone(&bg_ctx.discovery);
-                        if let Ok(updated) = tokio::task::spawn_blocking(move || d2.scan()).await {
-                            *bg_ctx.snapshot.write().unwrap() = updated.clone();
-                            let _ = bg_proxy.send_event(UserEvent::SnapshotUpdated(updated));
-                            continue;
-                        }
+                // Run due automatic health checks & lightweight HTTP <title> probes
+                let probed_titles = bg_ctx
+                    .health
+                    .probe_http_titles(&snap.deployments, &bg_ctx.discovery)
+                    .await;
+                let ran_health = if tick_count % 2 == 1 {
+                    bg_ctx.health.run_due_checks(&snap.deployments, false).await
+                } else {
+                    0
+                };
+
+                if ran_health > 0 || probed_titles > 0 {
+                    let d2 = Arc::clone(&bg_ctx.discovery);
+                    if let Ok(updated) = tokio::task::spawn_blocking(move || d2.scan()).await {
+                        *bg_ctx.snapshot.write().unwrap() = updated.clone();
+                        let _ = bg_proxy.send_event(UserEvent::SnapshotUpdated(updated));
+                        continue;
                     }
                 }
 
@@ -564,6 +578,21 @@ async fn dispatch_ipc_request(
             let _ = proxy.send_event(UserEvent::SetAppearance(mode.clone()));
             Ok(json!({ "mode": mode }))
         }
+        "set_settings" => {
+            if let Some(enabled) = req.payload["notifications_enabled"].as_bool() {
+                ctx.storage
+                    .set_bool_setting(notify::SETTING_NOTIFICATIONS_ENABLED, enabled)?;
+            }
+            if let Some(enabled) = req.payload["http_title_probe_enabled"].as_bool() {
+                ctx.storage
+                    .set_bool_setting(notify::SETTING_HTTP_TITLE_PROBE_ENABLED, enabled)?;
+            }
+            let _ = refresh_now(&ctx, proxy).await;
+            Ok(json!({
+                "notifications_enabled": notify::notifications_enabled(&ctx.storage),
+                "http_title_probe_enabled": notify::http_title_probe_enabled(&ctx.storage),
+            }))
+        }
         other => Err(anyhow::anyhow!("Unknown command: {}", other)),
     }
 }
@@ -734,16 +763,20 @@ fn run_cli_status() -> anyhow::Result<()> {
         } else {
             "-".to_string()
         };
-        let extra = if let Some(g) = &d.git {
-            format!(
-                "{}@{} {}",
-                g.branch,
-                g.commit,
-                d.url.as_deref().unwrap_or("")
-            )
-        } else {
-            d.url.clone().unwrap_or_default()
-        };
+        let mut meta_parts = Vec::new();
+        if let Some(fw) = &d.framework {
+            meta_parts.push(fw.clone());
+        }
+        if let Some(l) = &d.launcher {
+            meta_parts.push(format!("via {}", l));
+        }
+        if let Some(g) = &d.git {
+            meta_parts.push(format!("{}@{}", g.branch, g.commit));
+        }
+        if let Some(u) = &d.url {
+            meta_parts.push(u.clone());
+        }
+        let extra = meta_parts.join(" · ");
         let pin = if d.pinned { "*" } else { " " };
         println!(
             "{}{:<23} {:<8} {:<10} {:<8} {:<8} {:<10} {}",
