@@ -11,47 +11,56 @@
     --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
     --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, monospace;
 
-    /* macOS 26 Tahoe — Light Appearance */
-    --bg-canvas: #f2f2f7;
-    --bg-rail-backdrop: #f2f2f7;
-    --bg-sidebar-glass: rgba(255, 255, 255, 0.72);
+    /* macOS 26 Tahoe — Light Appearance (Pure Neutral Palette) */
+    --bg-canvas: #f3f3f3;
+    --bg-rail-backdrop: transparent;
+    --bg-sidebar-glass: rgba(247, 247, 247, 0.80);
     --glass-border: rgba(0, 0, 0, 0.09);
     --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.92);
     --glass-shadow: 0 6px 20px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.05);
 
-    --bg-pill-glass: rgba(255, 255, 255, 0.78);
+    --bg-pill-glass: rgba(255, 255, 255, 0.82);
     --pill-glass-border: rgba(0, 0, 0, 0.09);
     --pill-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 0.5px 0 rgba(255, 255, 255, 0.85);
 
     --bg-card: #ffffff;
-    --bg-card-hover: #f7f7fa;
+    --bg-card-hover: #f5f5f5;
+    --bg-child-row: #f9f9f9;
     --bg-inspector-card: #ffffff;
     --bg-control: rgba(0, 0, 0, 0.05);
     --bg-control-hover: rgba(0, 0, 0, 0.085);
     --bg-search: rgba(0, 0, 0, 0.06);
     --bg-nav-hover: rgba(0, 0, 0, 0.05);
-    --bg-nav-active: #007aff;
+
+    /* Theme Accent Tokens (overridden dynamically by data-accent) */
+    --accent: #007aff;
+    --accent-hover: #0066d6;
+    --accent-text: #007aff;
+    --accent-soft: rgba(0, 122, 255, 0.13);
+
+    --bg-nav-active: var(--accent);
     --nav-active-fg: #ffffff;
-    --row-selected: #007aff;
+    --row-selected: var(--accent);
     --row-selected-fg: #ffffff;
-    --row-selected-sub: rgba(255, 255, 255, 0.80);
+    --row-selected-sub: rgba(255, 255, 255, 0.82);
 
     --seg-track: rgba(0, 0, 0, 0.065);
     --seg-thumb: #ffffff;
     --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
 
-    --separator: rgba(0, 0, 0, 0.075);
+    --separator: rgba(0, 0, 0, 0.07);
     --separator-strong: rgba(0, 0, 0, 0.12);
-    --card-border: rgba(0, 0, 0, 0.065);
+    --card-border: rgba(0, 0, 0, 0.06);
     --card-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.04);
 
     --label-primary: rgba(0, 0, 0, 0.88);
-    --label-secondary: rgba(0, 0, 0, 0.58);
-    --label-tertiary: rgba(0, 0, 0, 0.40);
+    --label-secondary: rgba(0, 0, 0, 0.56);
+    --label-tertiary: rgba(0, 0, 0, 0.38);
 
-    --sys-blue: #007aff;
-    --sys-blue-hover: #0066d6;
-    --sys-blue-soft: rgba(0, 122, 255, 0.12);
+    --sys-blue: var(--accent);
+    --sys-blue-hover: var(--accent-hover);
+    --sys-blue-text: var(--accent-text);
+    --sys-blue-soft: var(--accent-soft);
     --sys-green: #28cd41;
     --sys-green-text: #18962e;
     --sys-green-soft: rgba(40, 205, 65, 0.14);
@@ -67,57 +76,72 @@
     --sys-gray: #8e8e93;
     --sys-gray-soft: rgba(142, 142, 147, 0.15);
 
-    --code-bg: #1c1c1e;
-    --code-fg: #e5e5ea;
-    --popover-bg: rgba(250, 250, 252, 0.92);
+    --code-bg: #1a1a1a;
+    --code-fg: #e5e5e5;
+    --popover-bg: rgba(250, 250, 250, 0.92);
     --sheet-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.14);
     --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
-    --switch-off: rgba(120, 120, 128, 0.28);
-    --switch-on: #34c759;
+    --switch-off: rgba(120, 120, 120, 0.26);
+    --switch-on: var(--accent);
   }
 
+  /* Liquid Glass — Clear variant (Light) */
+  :root[data-glass="clear"] {
+    --bg-sidebar-glass: rgba(255, 255, 255, 0.52);
+    --bg-pill-glass: rgba(255, 255, 255, 0.58);
+  }
+
+  /* macOS 26 Tahoe — Dark Appearance (Pixel-matched to System Settings: #1E1E1E canvas, #252525 cards, #141415 smoked glass sidebar, #2458CA blue) */
   @media (prefers-color-scheme: dark) {
     :root:not([data-appearance="light"]) {
-      --bg-canvas: #1c1c1e;
+      --bg-canvas: #1e1e1e;
       --bg-rail-backdrop: transparent;
-      --bg-sidebar-glass: rgba(20, 20, 24, 0.58);
-      --glass-border: rgba(255, 255, 255, 0.155);
-      --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
-      --glass-shadow: 0 10px 32px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.30);
+      --bg-sidebar-glass: rgba(12, 12, 13, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+      --glass-shadow: 0 8px 26px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.34);
 
-      --bg-pill-glass: rgba(255, 255, 255, 0.07);
-      --pill-glass-border: rgba(255, 255, 255, 0.12);
-      --pill-glass-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12), 0 1px 3px rgba(0, 0, 0, 0.22);
+      --bg-pill-glass: #1a1a1a;
+      --pill-glass-border: rgba(255, 255, 255, 0.125);
+      --pill-glass-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.10), 0 1px 2px rgba(0, 0, 0, 0.28);
 
-      --bg-card: #262629;
-      --bg-card-hover: #2e2e32;
-      --bg-inspector-card: #232326;
-      --bg-control: rgba(255, 255, 255, 0.075);
-      --bg-control-hover: rgba(255, 255, 255, 0.125);
-      --bg-search: rgba(255, 255, 255, 0.085);
-      --bg-nav-hover: rgba(255, 255, 255, 0.07);
-      --bg-nav-active: #0a84ff;
+      --bg-card: #252525;
+      --bg-card-hover: #2c2c2c;
+      --bg-child-row: #212121;
+      --bg-inspector-card: #252525;
+      --bg-control: rgba(255, 255, 255, 0.065);
+      --bg-control-hover: rgba(255, 255, 255, 0.11);
+      --bg-search: rgba(255, 255, 255, 0.08);
+      --bg-nav-hover: rgba(255, 255, 255, 0.065);
+
+      --accent: #2458ca;
+      --accent-hover: #2d65dd;
+      --accent-text: #4d90ff;
+      --accent-soft: rgba(36, 88, 202, 0.26);
+
+      --bg-nav-active: var(--accent);
       --nav-active-fg: #ffffff;
-      --row-selected: #0a84ff;
+      --row-selected: var(--accent);
       --row-selected-fg: #ffffff;
-      --row-selected-sub: rgba(255, 255, 255, 0.84);
+      --row-selected-sub: rgba(255, 255, 255, 0.82);
 
-      --seg-track: rgba(255, 255, 255, 0.08);
-      --seg-thumb: rgba(255, 255, 255, 0.18);
-      --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+      --seg-track: rgba(255, 255, 255, 0.07);
+      --seg-thumb: rgba(255, 255, 255, 0.16);
+      --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
 
-      --separator: rgba(255, 255, 255, 0.08);
-      --separator-strong: rgba(255, 255, 255, 0.14);
-      --card-border: rgba(255, 255, 255, 0.075);
-      --card-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.25);
+      --separator: rgba(255, 255, 255, 0.055);
+      --separator-strong: rgba(255, 255, 255, 0.11);
+      --card-border: rgba(255, 255, 255, 0.045);
+      --card-shadow: none;
 
-      --label-primary: rgba(255, 255, 255, 0.93);
-      --label-secondary: rgba(255, 255, 255, 0.64);
-      --label-tertiary: rgba(255, 255, 255, 0.44);
+      --label-primary: rgba(255, 255, 255, 0.90);
+      --label-secondary: rgba(255, 255, 255, 0.58);
+      --label-tertiary: rgba(255, 255, 255, 0.40);
 
-      --sys-blue: #0a84ff;
-      --sys-blue-hover: #2994ff;
-      --sys-blue-soft: rgba(10, 132, 255, 0.18);
+      --sys-blue: var(--accent);
+      --sys-blue-hover: var(--accent-hover);
+      --sys-blue-text: var(--accent-text);
+      --sys-blue-soft: var(--accent-soft);
       --sys-green: #30d158;
       --sys-green-text: #30d158;
       --sys-green-soft: rgba(48, 209, 88, 0.16);
@@ -130,61 +154,73 @@
       --sys-purple-soft: rgba(191, 90, 242, 0.18);
       --sys-cyan: #64d2ff;
       --sys-cyan-soft: rgba(100, 210, 255, 0.17);
-      --sys-gray: #8e8e93;
-      --sys-gray-soft: rgba(142, 142, 147, 0.18);
+      --sys-gray: #8a8a8a;
+      --sys-gray-soft: rgba(142, 142, 142, 0.18);
 
-      --code-bg: #141416;
-      --code-fg: #e5e5ea;
-      --popover-bg: rgba(40, 40, 44, 0.92);
-      --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
-      --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
-      --switch-off: rgba(120, 120, 128, 0.38);
-      --switch-on: #30d158;
+      --code-bg: #171717;
+      --code-fg: #e5e5e5;
+      --popover-bg: rgba(34, 34, 34, 0.94);
+      --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+      --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+      --switch-off: rgba(255, 255, 255, 0.16);
+      --switch-on: var(--accent);
+    }
+    :root:not([data-appearance="light"])[data-glass="clear"] {
+      --bg-sidebar-glass: rgba(14, 14, 15, 0.48);
+      --bg-pill-glass: rgba(255, 255, 255, 0.06);
     }
   }
 
   :root[data-appearance="dark"] {
     color-scheme: dark;
-    --bg-canvas: #1c1c1e;
+    --bg-canvas: #1e1e1e;
     --bg-rail-backdrop: transparent;
-    --bg-sidebar-glass: rgba(20, 20, 24, 0.58);
-    --glass-border: rgba(255, 255, 255, 0.155);
-    --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
-    --glass-shadow: 0 10px 32px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.30);
+    --bg-sidebar-glass: rgba(12, 12, 13, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+    --glass-shadow: 0 8px 26px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.34);
 
-    --bg-pill-glass: rgba(255, 255, 255, 0.07);
-    --pill-glass-border: rgba(255, 255, 255, 0.12);
-    --pill-glass-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12), 0 1px 3px rgba(0, 0, 0, 0.22);
+    --bg-pill-glass: #1a1a1a;
+    --pill-glass-border: rgba(255, 255, 255, 0.125);
+    --pill-glass-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.10), 0 1px 2px rgba(0, 0, 0, 0.28);
 
-    --bg-card: #262629;
-    --bg-card-hover: #2e2e32;
-    --bg-inspector-card: #232326;
-    --bg-control: rgba(255, 255, 255, 0.075);
-    --bg-control-hover: rgba(255, 255, 255, 0.125);
-    --bg-search: rgba(255, 255, 255, 0.085);
-    --bg-nav-hover: rgba(255, 255, 255, 0.07);
-    --bg-nav-active: #0a84ff;
+    --bg-card: #252525;
+    --bg-card-hover: #2c2c2c;
+    --bg-child-row: #212121;
+    --bg-inspector-card: #252525;
+    --bg-control: rgba(255, 255, 255, 0.065);
+    --bg-control-hover: rgba(255, 255, 255, 0.11);
+    --bg-search: rgba(255, 255, 255, 0.08);
+    --bg-nav-hover: rgba(255, 255, 255, 0.065);
+
+    --accent: #2458ca;
+    --accent-hover: #2d65dd;
+    --accent-text: #4d90ff;
+    --accent-soft: rgba(36, 88, 202, 0.26);
+
+    --bg-nav-active: var(--accent);
     --nav-active-fg: #ffffff;
-    --row-selected: #0a84ff;
+    --row-selected: var(--accent);
     --row-selected-fg: #ffffff;
-    --row-selected-sub: rgba(255, 255, 255, 0.84);
+    --row-selected-sub: rgba(255, 255, 255, 0.82);
 
-    --seg-track: rgba(255, 255, 255, 0.08);
-    --seg-thumb: rgba(255, 255, 255, 0.18);
-    --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+    --seg-track: rgba(255, 255, 255, 0.07);
+    --seg-thumb: rgba(255, 255, 255, 0.16);
+    --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
 
-    --separator: rgba(255, 255, 255, 0.08);
-    --separator-strong: rgba(255, 255, 255, 0.14);
-    --card-border: rgba(255, 255, 255, 0.075);
-    --card-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.25);
+    --separator: rgba(255, 255, 255, 0.055);
+    --separator-strong: rgba(255, 255, 255, 0.11);
+    --card-border: rgba(255, 255, 255, 0.045);
+    --card-shadow: none;
 
-    --label-primary: rgba(255, 255, 255, 0.93);
-    --label-secondary: rgba(255, 255, 255, 0.64);
-    --label-tertiary: rgba(255, 255, 255, 0.44);
+    --label-primary: rgba(255, 255, 255, 0.90);
+    --label-secondary: rgba(255, 255, 255, 0.58);
+    --label-tertiary: rgba(255, 255, 255, 0.40);
 
-    --sys-blue: #0a84ff;
-    --sys-blue-hover: #2994ff;
-    --sys-blue-soft: rgba(10, 132, 255, 0.18);
+    --sys-blue: var(--accent);
+    --sys-blue-hover: var(--accent-hover);
+    --sys-blue-text: var(--accent-text);
+    --sys-blue-soft: var(--accent-soft);
     --sys-green: #30d158;
     --sys-green-text: #30d158;
     --sys-green-soft: rgba(48, 209, 88, 0.16);
@@ -197,19 +233,49 @@
     --sys-purple-soft: rgba(191, 90, 242, 0.18);
     --sys-cyan: #64d2ff;
     --sys-cyan-soft: rgba(100, 210, 255, 0.17);
-    --sys-gray: #8e8e93;
-    --sys-gray-soft: rgba(142, 142, 147, 0.18);
+    --sys-gray: #8a8a8a;
+    --sys-gray-soft: rgba(142, 142, 142, 0.18);
 
-    --code-bg: #141416;
-    --code-fg: #e5e5ea;
-    --popover-bg: rgba(40, 40, 44, 0.92);
-    --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
-    --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
-    --switch-off: rgba(120, 120, 128, 0.38);
-    --switch-on: #30d158;
+    --code-bg: #171717;
+    --code-fg: #e5e5e5;
+    --popover-bg: rgba(34, 34, 34, 0.94);
+    --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    --switch-off: rgba(255, 255, 255, 0.16);
+    --switch-on: var(--accent);
+  }
+  :root[data-appearance="dark"][data-glass="clear"] {
+    --bg-sidebar-glass: rgba(14, 14, 15, 0.48);
+    --bg-pill-glass: rgba(255, 255, 255, 0.06);
   }
 
   :root[data-appearance="light"] { color-scheme: light; }
+
+  /* macOS Theme Accent Colors (Light + Dark calibrated) */
+  :root[data-accent="purple"] { --accent: #9b51d4; --accent-hover: #863fc0; --accent-text: #9b51d4; --accent-soft: rgba(155, 81, 212, 0.18); }
+  :root[data-accent="pink"] { --accent: #d9417f; --accent-hover: #c4306d; --accent-text: #d9417f; --accent-soft: rgba(217, 65, 127, 0.18); }
+  :root[data-accent="red"] { --accent: #d8433e; --accent-hover: #c43430; --accent-text: #d8433e; --accent-soft: rgba(216, 67, 62, 0.18); }
+  :root[data-accent="orange"] { --accent: #d87a20; --accent-hover: #c46a14; --accent-text: #d87a20; --accent-soft: rgba(216, 122, 32, 0.18); }
+  :root[data-accent="yellow"] { --accent: #c99a16; --accent-hover: #b4880c; --accent-text: #c99a16; --accent-soft: rgba(201, 154, 22, 0.18); }
+  :root[data-accent="green"] { --accent: #2ea44f; --accent-hover: #248f42; --accent-text: #2ea44f; --accent-soft: rgba(46, 164, 79, 0.18); }
+  :root[data-accent="graphite"] { --accent: #6c6c6c; --accent-hover: #7c7c7c; --accent-text: #8c8c8c; --accent-soft: rgba(130, 130, 130, 0.22); }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-appearance="light"])[data-accent="purple"] { --accent: #8c4cc2; --accent-hover: #9e5ed4; --accent-text: #c68cff; --accent-soft: rgba(140, 76, 194, 0.28); }
+    :root:not([data-appearance="light"])[data-accent="pink"] { --accent: #c93d7a; --accent-hover: #dc4d8b; --accent-text: #ff70ac; --accent-soft: rgba(201, 61, 122, 0.28); }
+    :root:not([data-appearance="light"])[data-accent="red"] { --accent: #c9403b; --accent-hover: #dc504b; --accent-text: #ff6e68; --accent-soft: rgba(201, 64, 59, 0.28); }
+    :root:not([data-appearance="light"])[data-accent="orange"] { --accent: #c86f1c; --accent-hover: #db7f2a; --accent-text: #ffa54c; --accent-soft: rgba(200, 111, 28, 0.28); }
+    :root:not([data-appearance="light"])[data-accent="yellow"] { --accent: #b88b12; --accent-hover: #cc9d1e; --accent-text: #ffd04d; --accent-soft: rgba(184, 139, 18, 0.28); }
+    :root:not([data-appearance="light"])[data-accent="green"] { --accent: #2a9447; --accent-hover: #35a855; --accent-text: #4dd873; --accent-soft: rgba(42, 148, 71, 0.28); }
+    :root:not([data-appearance="light"])[data-accent="graphite"] { --accent: #606060; --accent-hover: #707070; --accent-text: #a8a8a8; --accent-soft: rgba(140, 140, 140, 0.25); }
+  }
+  :root[data-appearance="dark"][data-accent="purple"] { --accent: #8c4cc2; --accent-hover: #9e5ed4; --accent-text: #c68cff; --accent-soft: rgba(140, 76, 194, 0.28); }
+  :root[data-appearance="dark"][data-accent="pink"] { --accent: #c93d7a; --accent-hover: #dc4d8b; --accent-text: #ff70ac; --accent-soft: rgba(201, 61, 122, 0.28); }
+  :root[data-appearance="dark"][data-accent="red"] { --accent: #c9403b; --accent-hover: #dc504b; --accent-text: #ff6e68; --accent-soft: rgba(201, 64, 59, 0.28); }
+  :root[data-appearance="dark"][data-accent="orange"] { --accent: #c86f1c; --accent-hover: #db7f2a; --accent-text: #ffa54c; --accent-soft: rgba(200, 111, 28, 0.28); }
+  :root[data-appearance="dark"][data-accent="yellow"] { --accent: #b88b12; --accent-hover: #cc9d1e; --accent-text: #ffd04d; --accent-soft: rgba(184, 139, 18, 0.28); }
+  :root[data-appearance="dark"][data-accent="green"] { --accent: #2a9447; --accent-hover: #35a855; --accent-text: #4dd873; --accent-soft: rgba(42, 148, 71, 0.28); }
+  :root[data-appearance="dark"][data-accent="graphite"] { --accent: #606060; --accent-hover: #707070; --accent-text: #a8a8a8; --accent-soft: rgba(140, 140, 140, 0.25); }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -251,9 +317,10 @@
     background: var(--bg-sidebar-glass);
     border: 1px solid var(--glass-border);
     border-radius: 17px;
-    box-shadow: var(--glass-highlight), var(--glass-shadow);
-    -webkit-backdrop-filter: blur(28px) saturate(165%);
-    backdrop-filter: blur(28px) saturate(165%);
+    /* Outer 24px spread paints the exact window canvas around the rounded glass sidebar while keeping its interior live-translucent */
+    box-shadow: var(--glass-highlight), var(--glass-shadow), 0 0 0 24px var(--bg-canvas);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    backdrop-filter: blur(28px) saturate(160%);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -349,7 +416,6 @@
     font-size: 13px;
     font-weight: 450;
     margin-bottom: 1.5px;
-    transition: background 0.1s ease;
   }
   .nav-item:hover { background: var(--bg-nav-hover); }
   .nav-item.active {
@@ -385,6 +451,43 @@
   .sq-purple { background: linear-gradient(180deg, #c76bf5 0%, #9b42cc 100%); }
   .sq-pink { background: linear-gradient(180deg, #ff5b84 0%, #e03660 100%); }
   .sq-gray { background: linear-gradient(180deg, #98989f 0%, #76767d 100%); }
+
+  /* macOS 26 Icon Style variants: Dark, Clear, Tinted */
+  :root[data-icon-style="dark"] .sq-icon {
+    background: linear-gradient(180deg, #2e2e2e 0%, #1c1c1c 100%);
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.14), 0 0.5px 1.5px rgba(0, 0, 0, 0.45);
+  }
+  :root[data-icon-style="dark"] .sq-green { color: #34d35c; }
+  :root[data-icon-style="dark"] .sq-orange { color: #ffa824; }
+  :root[data-icon-style="dark"] .sq-red { color: #ff544a; }
+  :root[data-icon-style="dark"] .sq-blue { color: #4d90ff; }
+  :root[data-icon-style="dark"] .sq-cyan { color: #56ccf2; }
+  :root[data-icon-style="dark"] .sq-purple { color: #c76bf5; }
+  :root[data-icon-style="dark"] .sq-pink { color: #ff5b84; }
+  :root[data-icon-style="dark"] .sq-gray { color: #b8b8b8; }
+
+  :root[data-icon-style="clear"] .sq-icon {
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--label-primary);
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28), 0 0.5px 1px rgba(0, 0, 0, 0.15);
+  }
+  :root[data-appearance="light"][data-icon-style="clear"] .sq-icon {
+    background: rgba(0, 0, 0, 0.08);
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.8), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+  }
+  :root[data-icon-style="clear"] .nav-item.active .sq-icon {
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+  }
+
+  :root[data-icon-style="tinted"] .sq-icon {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #ffffff 12%) 0%, var(--accent) 100%);
+    color: #ffffff;
+  }
+  :root[data-icon-style="tinted"] .nav-item.active .sq-icon {
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+  }
 
   .nav-count {
     font-size: 11.5px;
@@ -507,7 +610,7 @@
   }
   .cap-btn svg { width: 14px; height: 14px; }
   .cap-btn:hover { background: var(--bg-control-hover); color: var(--label-primary); }
-  .cap-btn.active { background: var(--sys-blue-soft); color: var(--sys-blue); }
+  .cap-btn.active { background: var(--sys-blue-soft); color: var(--sys-blue-text); }
   .cap-sep {
     width: 1px;
     height: 14px;
@@ -697,7 +800,7 @@
   }
   .t-row.child-row {
     padding-left: 30px;
-    background: var(--bg-control);
+    background: var(--bg-child-row);
   }
   .t-row:hover { background: var(--bg-card-hover); }
 
@@ -813,7 +916,7 @@
   }
   .pill-fw { background: var(--bg-control); color: var(--label-secondary); }
   .pill-lan { background: var(--sys-orange-soft); color: var(--sys-orange-text); font-weight: 680; font-size: 9.5px; }
-  .pill-count { background: var(--sys-blue-soft); color: var(--sys-blue); }
+  .pill-count { background: var(--sys-blue-soft); color: var(--sys-blue-text); }
 
   /* Hide optional framework pill on narrow panes so service names NEVER truncate */
   @container (max-width: 520px) {
@@ -834,7 +937,7 @@
     padding: 2px 7px;
     border-radius: 6px;
     background: var(--bg-control);
-    color: var(--sys-blue);
+    color: var(--sys-blue-text);
     cursor: pointer;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -1098,41 +1201,173 @@
     box-shadow: var(--seg-shadow);
   }
 
-  .appearance-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    padding: 14px;
+  /* macOS 26 System Settings — Appearance & Theme Controls */
+  .pref-item-visual {
+    align-items: flex-start;
+    padding: 13px 15px;
   }
-  .swatch-btn {
+  .pref-item-visual .pref-copy {
+    padding-top: 2px;
+  }
+  .thumb-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    flex-shrink: 0;
+  }
+  .thumb-btn {
     appearance: none;
     border: none;
     background: transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     cursor: default;
     color: var(--label-secondary);
     font-family: var(--font-sans);
-    font-size: 12px;
+    font-size: 11px;
+    font-weight: 450;
+    padding: 0;
+  }
+  .thumb-btn:hover { color: var(--label-primary); }
+  .thumb-btn.active { color: var(--label-primary); font-weight: 600; }
+  .thumb-frame {
+    width: 64px;
+    height: 42px;
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    border: 2px solid transparent;
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 1px 3px rgba(0, 0, 0, 0.28);
+    transition: border-color 0.12s ease, transform 0.12s ease;
+  }
+  .thumb-btn.active .thumb-frame {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  .thumb-frame svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Theme Color Dots (macOS System Settings) */
+  .color-picker-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .color-dots {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .color-dot-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: default;
+  }
+  .color-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    position: relative;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(0, 0, 0, 0.24);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .color-dot-btn:hover .color-dot { transform: scale(1.08); }
+  .color-dot-btn.active .color-dot {
+    box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3.5px var(--accent-text);
+  }
+  .color-dot-btn.active .color-dot::after {
+    content: "";
+    position: absolute;
+    inset: 5.5px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.35);
+  }
+  .color-active-name {
+    font-size: 11px;
+    color: var(--label-secondary);
     font-weight: 500;
   }
-  .swatch-preview {
+
+  /* Icon Style Mini Tiles (macOS 26 Icon & Widget Style) */
+  .icon-style-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .icon-style-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: default;
+    color: var(--label-secondary);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 450;
+  }
+  .icon-style-btn:hover { color: var(--label-primary); }
+  .icon-style-btn.active { color: var(--label-primary); font-weight: 600; }
+  .icon-style-box {
+    width: 38px;
+    height: 38px;
+    padding: 2px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid transparent;
+    transition: border-color 0.12s ease;
+  }
+  .icon-style-btn.active .icon-style-box {
+    border-color: var(--accent);
+  }
+  .icon-style-tile {
     width: 100%;
-    height: 48px;
-    border-radius: 9px;
-    border: 2px solid var(--separator-strong);
-    overflow: hidden;
+    height: 100%;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
   }
-  .swatch-btn.active .swatch-preview {
-    border-color: var(--sys-blue);
-    box-shadow: 0 0 0 2px var(--sys-blue-soft);
+  .icon-style-tile svg { width: 15px; height: 15px; }
+  .ist-default {
+    background: linear-gradient(180deg, #3298ff 0%, #1566e0 100%);
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.32), 0 1px 2px rgba(0, 0, 0, 0.3);
   }
-  .swatch-btn.active { color: var(--label-primary); font-weight: 600; }
-  .sw-light { background: linear-gradient(90deg, #e7e7ec 0 32%, #f5f5f7 32% 100%); }
-  .sw-dark { background: linear-gradient(90deg, #2b2b30 0 32%, #1c1c1e 32% 100%); }
-  .sw-auto { background: linear-gradient(135deg, #f5f5f7 0 50%, #1c1c1e 50% 100%); }
+  .ist-dark {
+    background: linear-gradient(180deg, #343434 0%, #1e1e1e 100%);
+    color: #4d90ff;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+  .ist-clear {
+    background: linear-gradient(180deg, rgba(160, 160, 165, 0.38) 0%, rgba(120, 120, 125, 0.24) 100%);
+    color: var(--label-primary);
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.42), 0 1px 2px rgba(0, 0, 0, 0.18);
+  }
+  .ist-tinted {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 85%, #ffffff 15%) 0%, var(--accent) 100%);
+    color: #ffffff;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
 
   .log-console {
     background: var(--code-bg);
@@ -1162,7 +1397,7 @@
   .env-table tr { border-bottom: 1px solid var(--separator); }
   .env-table tr:last-child { border-bottom: none; }
   .env-table td { padding: 6.5px 9px; vertical-align: top; }
-  .env-key { color: var(--sys-blue); font-weight: 600; width: 38%; word-break: break-word; }
+  .env-key { color: var(--sys-blue-text); font-weight: 600; width: 38%; word-break: break-word; }
   .env-val { color: var(--label-secondary); word-break: break-all; }
 
   .sparkline-box {
@@ -1731,6 +1966,9 @@
     revealSecrets: false,
     envFilter: "",
     appearance: localStorage.getItem("dd_appearance") || "system",
+    glass: localStorage.getItem("dd_glass") || "tinted",
+    accent: localStorage.getItem("dd_accent") || "blue",
+    iconStyle: localStorage.getItem("dd_icon_style") || "default",
   };
 
   function applyAppearance(mode, notifyNative = true) {
@@ -1741,7 +1979,31 @@
     if (notifyNative) rpc("set_appearance", { mode }).catch(() => {});
     if (state.view === "settings") renderCanvas();
   }
+  function applyGlass(glass) {
+    state.glass = glass;
+    localStorage.setItem("dd_glass", glass);
+    if (glass === "tinted") document.documentElement.removeAttribute("data-glass");
+    else document.documentElement.setAttribute("data-glass", glass);
+    if (state.view === "settings") renderCanvas();
+  }
+  function applyAccent(accent) {
+    state.accent = accent;
+    localStorage.setItem("dd_accent", accent);
+    if (accent === "blue") document.documentElement.removeAttribute("data-accent");
+    else document.documentElement.setAttribute("data-accent", accent);
+    if (state.view === "settings") renderCanvas();
+  }
+  function applyIconStyle(style) {
+    state.iconStyle = style;
+    localStorage.setItem("dd_icon_style", style);
+    if (style === "default") document.documentElement.removeAttribute("data-icon-style");
+    else document.documentElement.setAttribute("data-icon-style", style);
+    if (state.view === "settings") renderCanvas();
+  }
   applyAppearance(state.appearance, true);
+  applyGlass(state.glass);
+  applyAccent(state.accent);
+  applyIconStyle(state.iconStyle);
 
   let toastTimer = null;
   function showToast(msg, isErr = false) {
@@ -1925,23 +2187,190 @@
         }
       }, null, 2);
 
+      const thumbLightSvg = `
+        <svg viewBox="0 0 64 42" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="tlBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#8ec5ff"/><stop offset="55%" stop-color="#5a9df5"/><stop offset="100%" stop-color="#c6ddf9"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="42" fill="url(#tlBg)"/>
+          <path d="M0 24 Q20 12 40 22 T64 16 L64 42 L0 42 Z" fill="rgba(255,255,255,0.34)"/>
+          <rect x="0" y="0" width="64" height="5" fill="rgba(255,255,255,0.58)"/>
+          <rect x="12" y="13" width="46" height="29" rx="4.5" fill="#f5f5f5" stroke="rgba(0,0,0,0.12)" stroke-width="0.6"/>
+          <rect x="12" y="13" width="13" height="29" rx="4.5" fill="#e8e8e8"/>
+          <circle cx="17" cy="18" r="1.4" fill="#ff5f57"/><circle cx="21" cy="18" r="1.4" fill="#febc2e"/><circle cx="25" cy="18" r="1.4" fill="#28c840"/>
+          <rect x="29" y="21" width="24" height="5" rx="2" fill="#ffffff"/>
+          <rect x="29" y="29" width="24" height="8" rx="2" fill="#ffffff"/>
+        </svg>`;
+      const thumbDarkSvg = `
+        <svg viewBox="0 0 64 42" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="tdBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1f46a8"/><stop offset="55%" stop-color="#112a6b"/><stop offset="100%" stop-color="#0b173a"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="42" fill="url(#tdBg)"/>
+          <path d="M0 23 Q22 10 42 20 T64 14 L64 42 L0 42 Z" fill="rgba(76,142,255,0.34)"/>
+          <rect x="0" y="0" width="64" height="5" fill="rgba(16,18,28,0.62)"/>
+          <rect x="12" y="13" width="46" height="29" rx="4.5" fill="#1e1e1e" stroke="rgba(255,255,255,0.16)" stroke-width="0.6"/>
+          <rect x="14" y="15" width="12" height="25" rx="3" fill="#131314" stroke="rgba(255,255,255,0.14)" stroke-width="0.5"/>
+          <circle cx="17.5" cy="18.5" r="1.3" fill="#ff5f57"/><circle cx="21" cy="18.5" r="1.3" fill="#febc2e"/><circle cx="24.5" cy="18.5" r="1.3" fill="#28c840"/>
+          <rect x="29" y="21" width="25" height="5" rx="2" fill="#282828"/>
+          <rect x="29" y="29" width="25" height="8" rx="2" fill="#282828"/>
+        </svg>`;
+      const thumbAutoSvg = `
+        <svg viewBox="0 0 64 42" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="autoL"><rect x="0" y="0" width="32" height="42"/></clipPath>
+            <clipPath id="autoR"><rect x="32" y="0" width="32" height="42"/></clipPath>
+            <linearGradient id="taL" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#8ec5ff"/><stop offset="100%" stop-color="#c4dcfa"/>
+            </linearGradient>
+            <linearGradient id="taR" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1f46a8"/><stop offset="100%" stop-color="#0b173a"/>
+            </linearGradient>
+          </defs>
+          <g clip-path="url(#autoL)">
+            <rect width="64" height="42" fill="url(#taL)"/>
+            <path d="M0 24 Q20 12 40 22 L40 42 L0 42 Z" fill="rgba(255,255,255,0.34)"/>
+            <rect x="0" y="0" width="64" height="5" fill="rgba(255,255,255,0.58)"/>
+            <rect x="8" y="13" width="48" height="29" rx="4.5" fill="#f5f5f5"/>
+            <circle cx="13.5" cy="18" r="1.3" fill="#ff5f57"/><circle cx="17.5" cy="18" r="1.3" fill="#febc2e"/><circle cx="21.5" cy="18" r="1.3" fill="#28c840"/>
+            <rect x="12" y="23" width="18" height="5" rx="1.8" fill="#ffffff"/>
+            <rect x="12" y="31" width="18" height="6" rx="1.8" fill="#ffffff"/>
+          </g>
+          <g clip-path="url(#autoR)">
+            <rect width="64" height="42" fill="url(#taR)"/>
+            <path d="M24 22 Q44 10 64 16 L64 42 L24 42 Z" fill="rgba(76,142,255,0.34)"/>
+            <rect x="0" y="0" width="64" height="5" fill="rgba(16,18,28,0.62)"/>
+            <rect x="8" y="13" width="48" height="29" rx="4.5" fill="#1e1e1e"/>
+            <circle cx="38" cy="18" r="1.3" fill="#ff5f57"/><circle cx="42" cy="18" r="1.3" fill="#febc2e"/><circle cx="46" cy="18" r="1.3" fill="#28c840"/>
+            <rect x="35" y="23" width="17" height="5" rx="1.8" fill="#282828"/>
+            <rect x="35" y="31" width="17" height="6" rx="1.8" fill="#282828"/>
+          </g>
+          <line x1="32" y1="0" x2="32" y2="42" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>
+        </svg>`;
+      const thumbClearSvg = `
+        <svg viewBox="0 0 64 42" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="tcBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3b52f5"/><stop offset="52%" stop-color="#5d3ef0"/><stop offset="100%" stop-color="#1a2c8a"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="42" fill="url(#tcBg)"/>
+          <path d="M-4 32 Q22 8 68 20 L68 44 L-4 44 Z" fill="rgba(130,195,255,0.42)"/>
+          <rect x="7" y="9" width="50" height="24" rx="10" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.52)" stroke-width="1"/>
+          <path d="M12 13 L52 13" stroke="rgba(255,255,255,0.38)" stroke-width="1" stroke-linecap="round"/>
+        </svg>`;
+      const thumbTintedSvg = `
+        <svg viewBox="0 0 64 42" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ttBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3b52f5"/><stop offset="52%" stop-color="#5d3ef0"/><stop offset="100%" stop-color="#1a2c8a"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="42" fill="url(#ttBg)"/>
+          <path d="M-4 32 Q22 8 68 20 L68 44 L-4 44 Z" fill="rgba(130,195,255,0.42)"/>
+          <rect x="7" y="9" width="50" height="24" rx="10" fill="rgba(16,18,32,0.68)" stroke="rgba(255,255,255,0.36)" stroke-width="1"/>
+          <path d="M12 13 L52 13" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-linecap="round"/>
+        </svg>`;
+
+      const accentColors = [
+        { id: "blue", label: "Blue", swatch: "#367cf5" },
+        { id: "purple", label: "Purple", swatch: "#a560d4" },
+        { id: "pink", label: "Pink", swatch: "#e85490" },
+        { id: "red", label: "Red", swatch: "#e85b55" },
+        { id: "orange", label: "Orange", swatch: "#ee8b34" },
+        { id: "yellow", label: "Yellow", swatch: "#f0c43e" },
+        { id: "green", label: "Green", swatch: "#5cc25d" },
+        { id: "graphite", label: "Graphite", swatch: "#8a8a8a" },
+      ];
+      const activeAccentObj = accentColors.find((c) => c.id === state.accent) || accentColors[0];
+      const iconStyleGlyph = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>`;
+
       root.innerHTML = `
         <div class="settings-section">
           <div class="settings-section-head"><span>Appearance</span></div>
           <div class="card">
-            <div class="appearance-grid">
-              <button class="swatch-btn ${state.appearance === "system" ? "active" : ""}" data-app="system">
-                <div class="swatch-preview sw-auto"></div>
-                <span>Auto</span>
-              </button>
-              <button class="swatch-btn ${state.appearance === "light" ? "active" : ""}" data-app="light">
-                <div class="swatch-preview sw-light"></div>
-                <span>Light</span>
-              </button>
-              <button class="swatch-btn ${state.appearance === "dark" ? "active" : ""}" data-app="dark">
-                <div class="swatch-preview sw-dark"></div>
-                <span>Dark</span>
-              </button>
+            <div class="pref-item pref-item-visual">
+              <div class="pref-copy">
+                <div class="pref-title">Appearance</div>
+              </div>
+              <div class="thumb-group">
+                <button class="thumb-btn ${state.appearance === "system" ? "active" : ""}" data-app="system">
+                  <div class="thumb-frame">${thumbAutoSvg}</div>
+                  <span>Auto</span>
+                </button>
+                <button class="thumb-btn ${state.appearance === "light" ? "active" : ""}" data-app="light">
+                  <div class="thumb-frame">${thumbLightSvg}</div>
+                  <span>Light</span>
+                </button>
+                <button class="thumb-btn ${state.appearance === "dark" ? "active" : ""}" data-app="dark">
+                  <div class="thumb-frame">${thumbDarkSvg}</div>
+                  <span>Dark</span>
+                </button>
+              </div>
+            </div>
+            <div class="pref-item pref-item-visual">
+              <div class="pref-copy">
+                <div class="pref-title">Liquid Glass</div>
+                <div class="pref-desc">Choose your preferred look for Liquid Glass.</div>
+              </div>
+              <div class="thumb-group">
+                <button class="thumb-btn ${state.glass === "clear" ? "active" : ""}" data-glass-opt="clear">
+                  <div class="thumb-frame">${thumbClearSvg}</div>
+                  <span>Clear</span>
+                </button>
+                <button class="thumb-btn ${state.glass === "tinted" ? "active" : ""}" data-glass-opt="tinted">
+                  <div class="thumb-frame">${thumbTintedSvg}</div>
+                  <span>Tinted</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-head"><span>Theme</span></div>
+          <div class="card">
+            <div class="pref-item">
+              <div class="pref-copy">
+                <div class="pref-title">Color</div>
+              </div>
+              <div class="color-picker-wrap">
+                <div class="color-dots">
+                  ${accentColors.map((c) => `
+                    <button class="color-dot-btn ${state.accent === c.id ? "active" : ""}" data-accent-opt="${c.id}" title="${c.label}">
+                      <span class="color-dot" style="background:${c.swatch}"></span>
+                    </button>
+                  `).join("")}
+                </div>
+                <span class="color-active-name">${activeAccentObj.label}</span>
+              </div>
+            </div>
+            <div class="pref-item pref-item-visual">
+              <div class="pref-copy">
+                <div class="pref-title">Sidebar icon style</div>
+              </div>
+              <div class="icon-style-group">
+                <button class="icon-style-btn ${state.iconStyle === "default" ? "active" : ""}" data-icon-opt="default">
+                  <div class="icon-style-box"><div class="icon-style-tile ist-default">${iconStyleGlyph}</div></div>
+                  <span>Default</span>
+                </button>
+                <button class="icon-style-btn ${state.iconStyle === "dark" ? "active" : ""}" data-icon-opt="dark">
+                  <div class="icon-style-box"><div class="icon-style-tile ist-dark">${iconStyleGlyph}</div></div>
+                  <span>Dark</span>
+                </button>
+                <button class="icon-style-btn ${state.iconStyle === "clear" ? "active" : ""}" data-icon-opt="clear">
+                  <div class="icon-style-box"><div class="icon-style-tile ist-clear">${iconStyleGlyph}</div></div>
+                  <span>Clear</span>
+                </button>
+                <button class="icon-style-btn ${state.iconStyle === "tinted" ? "active" : ""}" data-icon-opt="tinted">
+                  <div class="icon-style-box"><div class="icon-style-tile ist-tinted">${iconStyleGlyph}</div></div>
+                  <span>Tinted</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2002,6 +2431,15 @@
 
       root.querySelectorAll("[data-app]").forEach((b) => {
         b.onclick = () => applyAppearance(b.dataset.app, true);
+      });
+      root.querySelectorAll("[data-glass-opt]").forEach((b) => {
+        b.onclick = () => applyGlass(b.dataset.glassOpt);
+      });
+      root.querySelectorAll("[data-accent-opt]").forEach((b) => {
+        b.onclick = () => applyAccent(b.dataset.accentOpt);
+      });
+      root.querySelectorAll("[data-icon-opt]").forEach((b) => {
+        b.onclick = () => applyIconStyle(b.dataset.iconOpt);
       });
       document.getElementById("set-group").onclick = () => {
         state.groupSimilar = !state.groupSimilar;

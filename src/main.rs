@@ -658,6 +658,7 @@ fn apply_macos_vibrancy(window: &tao::window::Window) {
         // Attach a hidden unified toolbar so macOS positions traffic lights inside the floating glass sidebar
         let toolbar_id = NSString::from_str("DeployDeckToolbar");
         let toolbar = NSToolbar::initWithIdentifier(NSToolbar::alloc(mtm), &toolbar_id);
+        #[allow(deprecated)]
         toolbar.setShowsBaselineSeparator(false);
         ns_win.setToolbar(Some(&toolbar));
         ns_win.setToolbarStyle(NSWindowToolbarStyle::Unified);
