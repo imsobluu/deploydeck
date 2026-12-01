@@ -11,37 +11,36 @@
     --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
     --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, monospace;
 
-    /* macOS Light Appearance (Apple HIG System Colors) */
-    --bg-sidebar: rgba(242, 242, 247, 0.56);
-    --bg-content: #ffffff;
-    --bg-toolbar: rgba(255, 255, 255, 0.86);
-    --bg-inspector: #f7f7f9;
-    --bg-grouped: #ffffff;
-    --bg-elevated: #ffffff;
-    --bg-control: rgba(0, 0, 0, 0.045);
-    --bg-control-hover: rgba(0, 0, 0, 0.08);
-    --bg-row-alt: rgba(0, 0, 0, 0.022);
-    --bg-row-hover: rgba(0, 0, 0, 0.048);
-    --bg-nav-hover: rgba(0, 0, 0, 0.055);
-    --bg-nav-active: rgba(0, 122, 255, 0.14);
-    --bg-selection: #007aff;
-    --selection-fg: #ffffff;
-    --selection-sub: rgba(255, 255, 255, 0.78);
+    /* macOS System Settings — Light Appearance */
+    --bg-sidebar: rgba(236, 236, 241, 0.56);
+    --bg-canvas: #f5f5f7;
+    --bg-toolbar: rgba(245, 245, 247, 0.86);
+    --bg-card: #ffffff;
+    --bg-card-hover: #fafafa;
+    --bg-inspector: #f5f5f7;
+    --bg-control: rgba(0, 0, 0, 0.05);
+    --bg-control-hover: rgba(0, 0, 0, 0.085);
+    --bg-search: rgba(0, 0, 0, 0.065);
+    --bg-nav-hover: rgba(0, 0, 0, 0.05);
+    --bg-nav-active: #007aff;
+    --nav-active-fg: #ffffff;
+    --row-selected: rgba(0, 122, 255, 0.11);
     --seg-track: rgba(0, 0, 0, 0.065);
     --seg-thumb: #ffffff;
     --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
 
-    --separator: rgba(0, 0, 0, 0.085);
-    --separator-strong: rgba(0, 0, 0, 0.14);
-    --border-control: rgba(0, 0, 0, 0.11);
+    --separator: rgba(0, 0, 0, 0.08);
+    --separator-strong: rgba(0, 0, 0, 0.12);
+    --card-border: rgba(0, 0, 0, 0.065);
+    --card-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.04);
 
     --label-primary: rgba(0, 0, 0, 0.88);
-    --label-secondary: rgba(0, 0, 0, 0.56);
+    --label-secondary: rgba(0, 0, 0, 0.55);
     --label-tertiary: rgba(0, 0, 0, 0.36);
 
     --sys-blue: #007aff;
     --sys-blue-hover: #0066d6;
-    --sys-blue-soft: rgba(0, 122, 255, 0.12);
+    --sys-blue-soft: rgba(0, 122, 255, 0.11);
     --sys-green: #28cd41;
     --sys-green-text: #1b9e32;
     --sys-green-soft: rgba(40, 205, 65, 0.13);
@@ -49,17 +48,17 @@
     --sys-orange-text: #c96f00;
     --sys-orange-soft: rgba(255, 149, 0, 0.14);
     --sys-red: #ff3b30;
-    --sys-red-soft: rgba(255, 59, 48, 0.13);
+    --sys-red-soft: rgba(255, 59, 48, 0.12);
     --sys-purple: #af52de;
-    --sys-purple-soft: rgba(175, 82, 222, 0.13);
+    --sys-purple-soft: rgba(175, 82, 222, 0.12);
     --sys-cyan: #0099cc;
-    --sys-cyan-soft: rgba(50, 173, 230, 0.14);
+    --sys-cyan-soft: rgba(50, 173, 230, 0.13);
     --sys-gray: #8e8e93;
-    --sys-gray-soft: rgba(142, 142, 147, 0.15);
+    --sys-gray-soft: rgba(142, 142, 147, 0.14);
 
     --code-bg: #1c1c1e;
     --code-fg: #e5e5ea;
-    --popover-bg: rgba(248, 248, 250, 0.88);
+    --popover-bg: rgba(248, 248, 250, 0.90);
     --sheet-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.14);
     --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
     --switch-off: rgba(120, 120, 128, 0.28);
@@ -68,32 +67,31 @@
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-appearance="light"]) {
-      --bg-sidebar: rgba(34, 34, 38, 0.42);
-      --bg-content: #1e1e1e;
-      --bg-toolbar: rgba(30, 30, 30, 0.90);
-      --bg-inspector: #232326;
-      --bg-grouped: #2b2b2f;
-      --bg-elevated: #2c2c30;
-      --bg-control: rgba(255, 255, 255, 0.065);
-      --bg-control-hover: rgba(255, 255, 255, 0.11);
-      --bg-row-alt: rgba(255, 255, 255, 0.024);
-      --bg-row-hover: rgba(255, 255, 255, 0.055);
-      --bg-nav-hover: rgba(255, 255, 255, 0.07);
-      --bg-nav-active: rgba(10, 132, 255, 0.24);
-      --bg-selection: #0a84ff;
-      --selection-fg: #ffffff;
-      --selection-sub: rgba(255, 255, 255, 0.80);
+      --bg-sidebar: rgba(34, 34, 38, 0.44);
+      --bg-canvas: #1e1e20;
+      --bg-toolbar: rgba(30, 30, 32, 0.88);
+      --bg-card: #28282b;
+      --bg-card-hover: #2f2f33;
+      --bg-inspector: #1e1e20;
+      --bg-control: rgba(255, 255, 255, 0.07);
+      --bg-control-hover: rgba(255, 255, 255, 0.12);
+      --bg-search: rgba(255, 255, 255, 0.085);
+      --bg-nav-hover: rgba(255, 255, 255, 0.065);
+      --bg-nav-active: #0a84ff;
+      --nav-active-fg: #ffffff;
+      --row-selected: rgba(10, 132, 255, 0.18);
       --seg-track: rgba(255, 255, 255, 0.08);
       --seg-thumb: rgba(255, 255, 255, 0.18);
       --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
 
-      --separator: rgba(255, 255, 255, 0.09);
-      --separator-strong: rgba(255, 255, 255, 0.15);
-      --border-control: rgba(255, 255, 255, 0.12);
+      --separator: rgba(255, 255, 255, 0.085);
+      --separator-strong: rgba(255, 255, 255, 0.14);
+      --card-border: rgba(255, 255, 255, 0.075);
+      --card-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.25);
 
       --label-primary: rgba(255, 255, 255, 0.92);
-      --label-secondary: rgba(255, 255, 255, 0.58);
-      --label-tertiary: rgba(255, 255, 255, 0.36);
+      --label-secondary: rgba(255, 255, 255, 0.56);
+      --label-tertiary: rgba(255, 255, 255, 0.35);
 
       --sys-blue: #0a84ff;
       --sys-blue-hover: #2994ff;
@@ -115,7 +113,7 @@
 
       --code-bg: #141416;
       --code-fg: #e5e5ea;
-      --popover-bg: rgba(42, 42, 46, 0.88);
+      --popover-bg: rgba(42, 42, 46, 0.90);
       --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
       --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
       --switch-off: rgba(120, 120, 128, 0.38);
@@ -125,32 +123,31 @@
 
   :root[data-appearance="dark"] {
     color-scheme: dark;
-    --bg-sidebar: rgba(34, 34, 38, 0.42);
-    --bg-content: #1e1e1e;
-    --bg-toolbar: rgba(30, 30, 30, 0.90);
-    --bg-inspector: #232326;
-    --bg-grouped: #2b2b2f;
-    --bg-elevated: #2c2c30;
-    --bg-control: rgba(255, 255, 255, 0.065);
-    --bg-control-hover: rgba(255, 255, 255, 0.11);
-    --bg-row-alt: rgba(255, 255, 255, 0.024);
-    --bg-row-hover: rgba(255, 255, 255, 0.055);
-    --bg-nav-hover: rgba(255, 255, 255, 0.07);
-    --bg-nav-active: rgba(10, 132, 255, 0.24);
-    --bg-selection: #0a84ff;
-    --selection-fg: #ffffff;
-    --selection-sub: rgba(255, 255, 255, 0.80);
+    --bg-sidebar: rgba(34, 34, 38, 0.44);
+    --bg-canvas: #1e1e20;
+    --bg-toolbar: rgba(30, 30, 32, 0.88);
+    --bg-card: #28282b;
+    --bg-card-hover: #2f2f33;
+    --bg-inspector: #1e1e20;
+    --bg-control: rgba(255, 255, 255, 0.07);
+    --bg-control-hover: rgba(255, 255, 255, 0.12);
+    --bg-search: rgba(255, 255, 255, 0.085);
+    --bg-nav-hover: rgba(255, 255, 255, 0.065);
+    --bg-nav-active: #0a84ff;
+    --nav-active-fg: #ffffff;
+    --row-selected: rgba(10, 132, 255, 0.18);
     --seg-track: rgba(255, 255, 255, 0.08);
     --seg-thumb: rgba(255, 255, 255, 0.18);
     --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
 
-    --separator: rgba(255, 255, 255, 0.09);
-    --separator-strong: rgba(255, 255, 255, 0.15);
-    --border-control: rgba(255, 255, 255, 0.12);
+    --separator: rgba(255, 255, 255, 0.085);
+    --separator-strong: rgba(255, 255, 255, 0.14);
+    --card-border: rgba(255, 255, 255, 0.075);
+    --card-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.25);
 
     --label-primary: rgba(255, 255, 255, 0.92);
-    --label-secondary: rgba(255, 255, 255, 0.58);
-    --label-tertiary: rgba(255, 255, 255, 0.36);
+    --label-secondary: rgba(255, 255, 255, 0.56);
+    --label-tertiary: rgba(255, 255, 255, 0.35);
 
     --sys-blue: #0a84ff;
     --sys-blue-hover: #2994ff;
@@ -172,16 +169,14 @@
 
     --code-bg: #141416;
     --code-fg: #e5e5ea;
-    --popover-bg: rgba(42, 42, 46, 0.88);
+    --popover-bg: rgba(42, 42, 46, 0.90);
     --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
     --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
     --switch-off: rgba(120, 120, 128, 0.38);
     --switch-on: #30d158;
   }
 
-  :root[data-appearance="light"] {
-    color-scheme: light;
-  }
+  :root[data-appearance="light"] { color-scheme: light; }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -198,14 +193,16 @@
 
   .app {
     display: grid;
-    grid-template-columns: 224px 1fr;
+    grid-template-columns: 236px 1fr;
     height: 100vh;
     width: 100vw;
     overflow: hidden;
     background: transparent;
   }
 
-  /* Sidebar — Native Translucent macOS Source List */
+  /* =====================================================================
+     SIDEBAR — macOS System Settings Source List
+     ===================================================================== */
   .sidebar {
     background: var(--bg-sidebar);
     border-right: 1px solid var(--separator);
@@ -214,240 +211,18 @@
     overflow: hidden;
   }
 
-  .sidebar-drag {
-    height: 52px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 0 14px 0 78px;
-  }
-  .sidebar-app-tag {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--label-tertiary);
-  }
-
-  .sidebar-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 0 10px 10px;
-  }
-
-  .nav-section {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--label-tertiary);
-    padding: 12px 10px 4px;
-    letter-spacing: 0.01em;
-  }
-  .nav-section:first-child { padding-top: 2px; }
-
-  .nav-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 29px;
-    padding: 0 10px;
-    border-radius: 7px;
-    cursor: default;
-    color: var(--label-primary);
-    font-size: 13px;
-    font-weight: 450;
-    transition: background 0.1s ease;
-    margin-bottom: 1px;
-  }
-  .nav-item:hover { background: var(--bg-nav-hover); }
-  .nav-item.active {
-    background: var(--bg-nav-active);
-    font-weight: 560;
-  }
-  .nav-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .nav-icon {
-    width: 15px;
-    height: 15px;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--label-secondary);
-  }
-  .nav-icon svg { width: 15px; height: 15px; }
-  .nav-item.active .nav-icon { color: var(--sys-blue); }
-  .nav-icon.ic-green { color: var(--sys-green-text); }
-  .nav-icon.ic-orange { color: var(--sys-orange-text); }
-  .nav-icon.ic-red { color: var(--sys-red); }
-  .nav-icon.ic-blue { color: var(--sys-blue); }
-  .nav-icon.ic-cyan { color: var(--sys-cyan); }
-  .nav-icon.ic-purple { color: var(--sys-purple); }
-
-  .nav-count {
-    font-size: 11.5px;
-    font-variant-numeric: tabular-nums;
-    color: var(--label-tertiary);
-    font-weight: 500;
-    padding: 0 2px;
-  }
-  .nav-item.active .nav-count { color: var(--sys-blue); font-weight: 600; }
-  .nav-count.alert {
-    background: var(--sys-red);
-    color: #ffffff;
-    font-size: 10.5px;
-    font-weight: 650;
-    padding: 1px 6px;
-    border-radius: 99px;
-    min-width: 18px;
-    text-align: center;
-  }
-
-  .sidebar-footer {
-    padding: 10px 12px 12px;
-    border-top: 1px solid var(--separator);
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-
-  .pref-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 2px 2px;
-    font-size: 12px;
-    color: var(--label-secondary);
-    cursor: default;
-  }
-  .pref-row:hover { color: var(--label-primary); }
-
-  /* Native Apple NSSwitch */
-  .apple-switch {
-    width: 32px;
-    height: 18px;
-    border-radius: 99px;
-    background: var(--switch-off);
-    position: relative;
-    transition: background 0.18s ease;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
-  .apple-switch::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.25);
-    transition: transform 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
-  }
-  .apple-switch.on { background: var(--switch-on); }
-  .apple-switch.on::after { transform: translateX(14px); }
-
-  /* Segmented Control (Apple NSSegmentedControl) */
-  .segmented {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    background: var(--seg-track);
-    padding: 2px;
-    border-radius: 7px;
-    gap: 1px;
-  }
-  .seg-btn {
-    appearance: none;
-    border: none;
-    background: transparent;
-    color: var(--label-secondary);
-    font-family: var(--font-sans);
-    font-size: 11.5px;
-    font-weight: 500;
-    padding: 4px 8px;
-    border-radius: 5.5px;
-    cursor: default;
-    transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
-    white-space: nowrap;
-  }
-  .seg-btn:hover { color: var(--label-primary); }
-  .seg-btn.active {
-    background: var(--seg-thumb);
-    color: var(--label-primary);
-    font-weight: 600;
-    box-shadow: var(--seg-shadow);
-  }
-
-  /* Main Area — Solid macOS Content Canvas */
-  .main {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    overflow: hidden;
-    background: var(--bg-content);
-    position: relative;
-  }
-
-  /* Unified 52px macOS Toolbar */
-  .toolbar {
-    height: 52px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--separator);
-    background: var(--bg-toolbar);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
-  }
-
-  .toolbar-title-group {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .toolbar-title {
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-    color: var(--label-primary);
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .toolbar-subtitle {
-    font-size: 11px;
-    color: var(--label-secondary);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .toolbar-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .sidebar-top {
+    padding: 46px 12px 10px;
     flex-shrink: 0;
   }
 
-  /* Native macOS NSSearchField */
   .search-wrap {
     position: relative;
-    width: 226px;
+    width: 100%;
   }
   .search-icon {
     position: absolute;
-    left: 8px;
+    left: 9px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--label-tertiary);
@@ -457,45 +232,43 @@
   .search-icon svg { width: 13px; height: 13px; }
   .search-input {
     width: 100%;
-    height: 28px;
-    background: var(--bg-control);
+    height: 29px;
+    background: var(--bg-search);
     border: 1px solid transparent;
-    border-radius: 7px;
-    padding: 0 34px 0 26px;
+    border-radius: 8px;
+    padding: 0 32px 0 28px;
     color: var(--label-primary);
     font-family: var(--font-sans);
     font-size: 12.5px;
     outline: none;
-    transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+    transition: background 0.14s, border-color 0.14s, box-shadow 0.14s;
   }
   .search-input::placeholder { color: var(--label-tertiary); }
   .search-input:focus {
-    background: var(--bg-content);
+    background: var(--bg-card);
     border-color: var(--sys-blue);
     box-shadow: 0 0 0 3px var(--sys-blue-soft);
   }
   .search-kbd {
     position: absolute;
-    right: 7px;
+    right: 8px;
     top: 50%;
     transform: translateY(-50%);
     font-size: 10.5px;
-    font-family: var(--font-sans);
-    font-weight: 500;
     color: var(--label-tertiary);
     pointer-events: none;
   }
   .search-clear {
     position: absolute;
-    right: 6px;
+    right: 7px;
     top: 50%;
     transform: translateY(-50%);
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
     border: none;
     background: var(--label-tertiary);
-    color: var(--bg-content);
+    color: var(--bg-card);
     font-size: 11px;
     line-height: 1;
     display: none;
@@ -506,43 +279,167 @@
   .search-wrap.has-value .search-kbd { display: none; }
   .search-wrap.has-value .search-clear { display: flex; }
 
-  select.mac-select {
-    height: 28px;
-    background: var(--bg-control);
-    border: 1px solid var(--border-control);
+  .sidebar-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 2px 10px 10px;
+  }
+
+  .nav-sep {
+    height: 1px;
+    background: var(--separator);
+    margin: 9px 10px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 32px;
+    padding: 0 9px;
+    border-radius: 7.5px;
+    cursor: default;
     color: var(--label-primary);
-    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 450;
+    margin-bottom: 1.5px;
+    transition: background 0.1s ease;
+  }
+  .nav-item:hover { background: var(--bg-nav-hover); }
+  .nav-item.active {
+    background: var(--bg-nav-active);
+    color: var(--nav-active-fg);
+    font-weight: 560;
+  }
+  .nav-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  /* Iconic Apple System Settings Squircle Icon Tiles */
+  .sq-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 5.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25), 0 0.5px 1px rgba(0, 0, 0, 0.16);
+  }
+  .sq-icon svg { width: 13px; height: 13px; }
+  .sq-green { background: linear-gradient(180deg, #34d35c 0%, #24b347 100%); }
+  .sq-orange { background: linear-gradient(180deg, #ffa824 0%, #f08300 100%); }
+  .sq-red { background: linear-gradient(180deg, #ff544a 0%, #e62e24 100%); }
+  .sq-blue { background: linear-gradient(180deg, #2196ff 0%, #006ee6 100%); }
+  .sq-cyan { background: linear-gradient(180deg, #38c2f5 0%, #0a93d4 100%); }
+  .sq-purple { background: linear-gradient(180deg, #c76bf5 0%, #9b42cc 100%); }
+  .sq-pink { background: linear-gradient(180deg, #ff5b84 0%, #e03660 100%); }
+  .sq-gray { background: linear-gradient(180deg, #98989f 0%, #76767d 100%); }
+
+  .nav-count {
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--label-tertiary);
+    font-weight: 500;
+  }
+  .nav-item.active .nav-count { color: rgba(255, 255, 255, 0.85); }
+  .nav-count.alert {
+    background: var(--sys-red);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 650;
+    padding: 1px 6px;
+    border-radius: 99px;
+    min-width: 18px;
+    text-align: center;
+  }
+  .nav-item.active .nav-count.alert {
+    background: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+  }
+
+  .sidebar-footer {
+    padding: 8px 10px 10px;
+    border-top: 1px solid var(--separator);
+  }
+
+  /* =====================================================================
+     MAIN SETTINGS PANE
+     ===================================================================== */
+  .main {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg-canvas);
+    position: relative;
+  }
+
+  .toolbar {
+    height: 52px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--separator);
+    background: var(--bg-toolbar);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+
+  .toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .toolbar-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--label-primary);
+    white-space: nowrap;
+  }
+
+  .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  select.mac-select {
+    height: 27px;
+    background: var(--bg-card);
+    border: 1px solid var(--separator-strong);
+    color: var(--label-primary);
+    border-radius: 6.5px;
     padding: 0 8px;
     font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 500;
     outline: none;
     cursor: default;
-  }
-  select.mac-select:hover { background: var(--bg-control-hover); }
-
-  .toolbar-divider {
-    width: 1px;
-    height: 18px;
-    background: var(--separator);
-    margin: 0 1px;
+    box-shadow: var(--card-shadow);
   }
 
-  /* Native macOS Buttons */
   .tb-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    height: 28px;
-    padding: 0 8px;
-    border-radius: 7px;
+    width: 28px;
+    height: 27px;
+    border-radius: 6.5px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--label-secondary);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 500;
     cursor: default;
     transition: background 0.12s, color 0.12s;
   }
@@ -558,43 +455,47 @@
     height: 27px;
     padding: 0 11px;
     border-radius: 6.5px;
-    border: 1px solid var(--border-control);
-    background: var(--bg-control);
+    border: 1px solid var(--separator-strong);
+    background: var(--bg-card);
     color: var(--label-primary);
     font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 500;
     cursor: default;
-    transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+    box-shadow: var(--card-shadow);
+    transition: background 0.12s, opacity 0.12s;
     white-space: nowrap;
   }
   .btn svg { width: 13px; height: 13px; flex-shrink: 0; }
-  .btn:hover { background: var(--bg-control-hover); }
-  .btn:active { opacity: 0.8; }
-  .btn:disabled { opacity: 0.4; }
+  .btn:hover { background: var(--bg-card-hover); }
+  .btn:active { opacity: 0.78; }
   .btn-primary {
     background: var(--sys-blue);
     border-color: transparent;
     color: #ffffff;
     font-weight: 560;
+    box-shadow: none;
   }
   .btn-primary:hover { background: var(--sys-blue-hover); }
   .btn-danger {
     color: var(--sys-red);
     border-color: transparent;
     background: var(--sys-red-soft);
+    box-shadow: none;
   }
   .btn-danger:hover { background: rgba(255, 69, 58, 0.24); }
   .btn-success {
     color: var(--sys-green-text);
     border-color: transparent;
     background: var(--sys-green-soft);
+    box-shadow: none;
   }
   .btn-success:hover { background: rgba(48, 209, 88, 0.24); }
-  .btn-sm { height: 24px; padding: 0 8px; font-size: 11.5px; border-radius: 6px; }
+  .btn-sm { height: 24px; padding: 0 8.5px; font-size: 11.5px; border-radius: 6px; }
+
   .btn-ghost-icon {
-    width: 24px;
-    height: 24px;
+    width: 25px;
+    height: 25px;
     padding: 0;
     border-radius: 6px;
     border: none;
@@ -610,272 +511,298 @@
   .btn-ghost-icon.danger:hover { background: var(--sys-red-soft); color: var(--sys-red); }
   .btn-ghost-icon.success:hover { background: var(--sys-green-soft); color: var(--sys-green-text); }
 
-  /* Compact macOS Status Ribbon */
-  .status-ribbon {
-    height: 32px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--separator);
-    background: var(--bg-row-alt);
-    font-size: 11.5px;
-    color: var(--label-secondary);
-    gap: 12px;
-  }
-  .ribbon-metrics {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .ribbon-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .ribbon-chip.clickable { cursor: pointer; }
-  .ribbon-chip.clickable:hover { color: var(--label-primary); }
-  .ribbon-chip.alert { color: var(--sys-red); font-weight: 600; }
-  .ribbon-dot {
-    width: 6.5px;
-    height: 6.5px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .ribbon-right {
-    font-size: 11px;
-    color: var(--label-tertiary);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  /* Split Workspace: List + Right Inspector */
+  /* Workspace: Scrollable Settings Canvas + Optional Right Detail Inspector */
   .workspace {
     display: flex;
     flex: 1;
-    overflow: hidden;
     min-height: 0;
+    overflow: hidden;
   }
 
-  .list-pane {
+  .canvas-pane {
     flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 18px 22px 28px;
+  }
+
+  .canvas-inner {
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* Apple Settings Grouped Section & Inset Card */
+  .settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .settings-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--label-secondary);
+  }
+  .settings-section-foot {
+    padding: 0 12px;
+    font-size: 11.5px;
+    color: var(--label-tertiary);
+    line-height: 1.45;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--card-border);
+    border-radius: 11px;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+
+  /* Top Hero Summary Card (Apple Settings About/Status Header) */
+  .summary-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .summary-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 15px;
+  }
+  .summary-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .summary-badge-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.14);
+  }
+  .summary-badge-icon svg { width: 19px; height: 19px; }
+  .summary-title {
+    font-size: 14px;
+    font-weight: 620;
+    color: var(--label-primary);
+    letter-spacing: -0.01em;
+  }
+  .summary-sub {
+    font-size: 12px;
+    color: var(--label-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .summary-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--separator);
+  }
+  .summary-stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 8.5px 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .summary-stat + .summary-stat {
+    border-left: 1px solid var(--separator);
+  }
+  .summary-stat span {
+    font-size: 11.5px;
+    color: var(--label-secondary);
+  }
+  .summary-stat strong {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--label-primary);
+    font-family: var(--font-mono);
+  }
+
+  /* Settings-Style Deployment Row with Inset Hairlines */
+  .s-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    cursor: default;
+    transition: background 0.08s ease;
+  }
+  .s-row + .s-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 56px;
+    right: 0;
+    height: 1px;
+    background: var(--separator);
+  }
+  .s-row.child-row {
+    padding-left: 34px;
+    background: var(--bg-control);
+  }
+  .s-row.child-row + .s-row.child-row::before {
+    left: 74px;
+  }
+  .s-row:hover { background: var(--bg-card-hover); }
+  .s-row.selected { background: var(--row-selected); }
+
+  .s-row-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  /* Runtime Squircle with Live Status Dot */
+  .dep-tile {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 7.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 0.5px 1.5px rgba(0, 0, 0, 0.14);
+  }
+  .dep-tile svg { width: 15px; height: 15px; }
+  .dep-tile.stopped { opacity: 0.52; }
+  .tile-dot {
+    position: absolute;
+    right: -2.5px;
+    bottom: -2.5px;
+    width: 9.5px;
+    height: 9.5px;
+    border-radius: 50%;
+    border: 2px solid var(--bg-card);
+    background: var(--sys-gray);
+  }
+  .tile-dot.running { background: var(--sys-green); }
+  .tile-dot.degraded { background: var(--sys-orange); }
+  .tile-dot.crashed, .tile-dot.error { background: var(--sys-red); }
+
+  .s-meta {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    background: var(--bg-content);
-    container-type: inline-size;
+    gap: 2px;
   }
-
-  .list-header {
-    display: grid;
-    grid-template-columns: minmax(190px, 2fr) 86px 128px 110px 82px 116px;
-    gap: 8px;
-    height: 28px;
+  .s-title-line {
+    display: flex;
     align-items: center;
-    padding: 0 18px;
-    border-bottom: 1px solid var(--separator);
-    font-size: 11px;
+    gap: 6px;
+    min-width: 0;
+  }
+  .s-name {
+    font-size: 13.5px;
     font-weight: 560;
-    color: var(--label-tertiary);
-    background: var(--bg-content);
-    flex-shrink: 0;
-  }
-  .col-sort {
-    cursor: default;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .col-sort:hover { color: var(--label-primary); }
-
-  .list-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 5px 8px 10px;
-  }
-
-  .dep-row, .group-row {
-    display: grid;
-    grid-template-columns: minmax(190px, 2fr) 86px 128px 110px 82px 116px;
-    gap: 8px;
-    align-items: center;
-    padding: 7px 10px;
-    border-radius: 7px;
-    cursor: default;
-    margin-bottom: 1px;
-    transition: background 0.08s ease;
-  }
-
-  /* Responsive column collapse when Inspector opens or window narrows */
-  @container (max-width: 790px) {
-    .list-header, .dep-row, .group-row {
-      grid-template-columns: minmax(180px, 2fr) 96px 108px 96px;
-    }
-    .col-git, .col-status { display: none; }
-  }
-  @container (max-width: 630px) {
-    .list-header, .dep-row, .group-row {
-      grid-template-columns: minmax(170px, 1fr) 98px 108px;
-    }
-    .col-git, .col-status, .col-actions, .row-actions.col-actions { display: none; }
-  }
-  .dep-row:nth-child(even) { background: var(--bg-row-alt); }
-  .dep-row:hover { background: var(--bg-row-hover); }
-  .dep-row.child-row { padding-left: 28px; }
-
-  .group-row {
-    background: var(--bg-control);
-    font-weight: 560;
-    margin-top: 2px;
-  }
-  .group-row:hover { background: var(--bg-control-hover); }
-
-  .dep-row.selected {
-    background: var(--bg-selection);
-    color: var(--selection-fg);
-  }
-  .dep-row.selected .sub-line,
-  .dep-row.selected .mono-cell,
-  .dep-row.selected .git-chip { color: var(--selection-sub); }
-  .dep-row.selected .port-pill {
-    background: rgba(255, 255, 255, 0.20);
-    border-color: rgba(255, 255, 255, 0.25);
-    color: #ffffff;
-  }
-  .dep-row.selected .badge,
-  .dep-row.selected .status-pill,
-  .dep-row.selected .lan-pill,
-  .dep-row.selected .fw-pill,
-  .dep-row.selected .launcher-pill {
-    background: rgba(255, 255, 255, 0.20);
-    color: #ffffff;
-  }
-  .dep-row.selected .btn-ghost-icon { color: rgba(255, 255, 255, 0.88); }
-  .dep-row.selected .btn-ghost-icon:hover { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
-  .dep-row.selected .status-dot.running { background: #ffffff; }
-  .dep-row.selected .health-meta { color: rgba(255, 255, 255, 0.92) !important; }
-
-  .name-cell { display: flex; align-items: center; gap: 9px; min-width: 0; }
-  .status-dot {
-    width: 7.5px;
-    height: 7.5px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .status-dot.running { background: var(--sys-green); }
-  .status-dot.degraded { background: var(--sys-orange); }
-  .status-dot.crashed, .status-dot.error { background: var(--sys-red); }
-  .status-dot.stopped { background: var(--sys-gray); opacity: 0.65; }
-
-  .name-meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-  .name-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
-  .dep-name {
-    font-weight: 560;
-    font-size: 13px;
+    color: var(--label-primary);
+    letter-spacing: -0.01em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    letter-spacing: -0.005em;
   }
+  .s-sub {
+    font-size: 11.5px;
+    color: var(--label-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .s-sub .mono-part {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--label-tertiary);
+  }
+
   .pin-ic { color: var(--sys-orange); display: inline-flex; flex-shrink: 0; }
   .pin-ic svg { width: 11px; height: 11px; }
-  .dep-row.selected .pin-ic { color: #ffffff; }
 
-  .sub-line {
-    font-size: 11px;
-    color: var(--label-tertiary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-mono);
-  }
-
-  .badge {
+  .pill {
     display: inline-flex;
     align-items: center;
     padding: 1px 6px;
     border-radius: 5px;
     font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-weight: 580;
     flex-shrink: 0;
   }
-  .badge-process { background: var(--sys-blue-soft); color: var(--sys-blue); }
-  .badge-docker { background: var(--sys-cyan-soft); color: var(--sys-cyan); }
-  .badge-brew { background: var(--sys-orange-soft); color: var(--sys-orange-text); }
-  .badge-launchd { background: var(--sys-purple-soft); color: var(--sys-purple); }
+  .pill-fw { background: var(--bg-control); color: var(--label-secondary); }
+  .pill-ai { background: var(--sys-purple-soft); color: var(--sys-purple); }
+  .pill-lan { background: var(--sys-orange-soft); color: var(--sys-orange-text); font-weight: 680; font-size: 9.5px; }
+  .pill-count { background: var(--sys-blue-soft); color: var(--sys-blue); }
 
-  .lan-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 5px;
-    border-radius: 4px;
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    background: var(--sys-orange-soft);
-    color: var(--sys-orange-text);
-    flex-shrink: 0;
-  }
-
-  .fw-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 6px;
-    border-radius: 5px;
-    font-size: 10px;
-    font-weight: 560;
-    background: var(--bg-control);
-    color: var(--label-secondary);
-    flex-shrink: 0;
-  }
-
-  .launcher-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 6px;
-    border-radius: 5px;
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    background: var(--bg-control);
-    color: var(--label-secondary);
-    flex-shrink: 0;
-  }
-  .launcher-pill.ai {
-    background: var(--sys-purple-soft);
-    color: var(--sys-purple);
-  }
-
-  .chain-list {
+  .s-row-right {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
-    margin-bottom: 14px;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .s-metrics {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     font-family: var(--font-mono);
     font-size: 11px;
     color: var(--label-secondary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
   }
-  .chain-node {
-    padding: 2px 7px;
+  .s-metrics span:last-child { color: var(--label-tertiary); font-size: 10.5px; }
+
+  .port-pill {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 560;
+    padding: 2.5px 8px;
     border-radius: 6px;
-    background: var(--bg-grouped);
-    border: 1px solid var(--separator);
-    color: var(--label-primary);
+    background: var(--bg-control);
+    color: var(--sys-blue);
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  .chain-arrow { color: var(--label-tertiary); }
+  .port-pill:hover { background: var(--sys-blue-soft); }
+
+  .row-actions {
+    display: none;
+    align-items: center;
+    gap: 2px;
+  }
+  .s-row:hover .row-actions { display: flex; }
+  .s-row:hover .s-metrics { display: none; }
+
+  .chevron {
+    color: var(--label-tertiary);
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .chevron svg { width: 13px; height: 13px; }
 
   .status-pill {
     display: inline-flex;
     align-items: center;
-    padding: 2px 7px;
+    padding: 2px 8px;
     border-radius: 99px;
     font-size: 11px;
     font-weight: 560;
@@ -886,58 +813,138 @@
   .status-pill.crashed, .status-pill.error { background: var(--sys-red-soft); color: var(--sys-red); }
   .status-pill.stopped { background: var(--sys-gray-soft); color: var(--label-secondary); }
 
-  .port-pill {
-    display: inline-flex;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 560;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background: var(--bg-control);
-    border: 1px solid var(--border-control);
-    color: var(--sys-blue);
-    cursor: pointer;
-    font-variant-numeric: tabular-nums;
-  }
-  .port-pill:hover { background: var(--sys-blue-soft); border-color: var(--sys-blue); }
-
-  .git-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--label-secondary);
-    max-width: 132px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .dirty-dot { width: 5.5px; height: 5.5px; border-radius: 50%; background: var(--sys-orange); flex-shrink: 0; }
-
-  .mono-cell {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--label-secondary);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .row-actions {
+  /* Apple Settings Preference Rows (for Settings View & Inspector) */
+  .pref-item {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 2px;
-    opacity: 0.15;
-    transition: opacity 0.12s ease;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 14px;
+    min-height: 44px;
   }
-  .dep-row:hover .row-actions,
-  .dep-row.selected .row-actions { opacity: 1; }
+  .pref-item + .pref-item::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 14px;
+    right: 0;
+    height: 1px;
+    background: var(--separator);
+  }
+  .pref-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5px;
+    min-width: 0;
+  }
+  .pref-title { font-size: 13px; font-weight: 500; color: var(--label-primary); }
+  .pref-desc { font-size: 11.5px; color: var(--label-secondary); }
 
-  /* Right Inspector Pane — Native macOS Inspector */
+  /* Native Apple NSSwitch */
+  .apple-switch {
+    width: 34px;
+    height: 19px;
+    border-radius: 99px;
+    background: var(--switch-off);
+    position: relative;
+    transition: background 0.18s ease;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .apple-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+  .apple-switch.on { background: var(--switch-on); }
+  .apple-switch.on::after { transform: translateX(15px); }
+
+  /* Segmented Control */
+  .segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: var(--seg-track);
+    padding: 2px;
+    border-radius: 7.5px;
+    gap: 1px;
+  }
+  .seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--label-secondary);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4.5px 10px;
+    border-radius: 5.5px;
+    cursor: default;
+    transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--label-primary); }
+  .seg-btn.active {
+    background: var(--seg-thumb);
+    color: var(--label-primary);
+    font-weight: 600;
+    box-shadow: var(--seg-shadow);
+  }
+
+  /* Appearance Visual Swatches (like macOS System Settings -> Appearance!) */
+  .appearance-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+  .swatch-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: default;
+    color: var(--label-secondary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .swatch-preview {
+    width: 100%;
+    height: 48px;
+    border-radius: 8px;
+    border: 2px solid var(--separator-strong);
+    overflow: hidden;
+    position: relative;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+  .swatch-btn.active .swatch-preview {
+    border-color: var(--sys-blue);
+    box-shadow: 0 0 0 2px var(--sys-blue-soft);
+  }
+  .swatch-btn.active { color: var(--label-primary); font-weight: 600; }
+  .sw-light { background: linear-gradient(90deg, #e7e7ec 0 32%, #f5f5f7 32% 100%); }
+  .sw-dark { background: linear-gradient(90deg, #2b2b30 0 32%, #1c1c1e 32% 100%); }
+  .sw-auto {
+    background: linear-gradient(135deg, #f5f5f7 0 50%, #1c1c1e 50% 100%);
+  }
+
+  /* =====================================================================
+     RIGHT INSPECTOR — Apple Settings Detail Sub-Pane
+     ===================================================================== */
   .inspector {
-    width: 364px;
+    width: 372px;
     flex-shrink: 0;
     background: var(--bg-inspector);
     border-left: 1px solid var(--separator);
@@ -949,7 +956,6 @@
 
   .insp-header {
     padding: 14px 16px 12px;
-    border-bottom: 1px solid var(--separator);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -967,43 +973,50 @@
     letter-spacing: -0.015em;
     word-break: break-word;
   }
+  .insp-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--label-secondary);
+    margin-top: 2px;
+  }
   .insp-controls {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
   }
   .insp-tabs-wrap {
-    padding: 10px 16px 0;
+    padding: 0 16px 10px;
+    border-bottom: 1px solid var(--separator);
     flex-shrink: 0;
   }
 
   .insp-body {
     flex: 1;
     overflow-y: auto;
-    padding: 14px 16px 18px;
+    padding: 14px 16px 20px;
     user-select: text;
   }
 
-  /* Apple System Settings Grouped Inset Form */
-  .group-box {
-    background: var(--bg-grouped);
-    border: 1px solid var(--separator);
-    border-radius: 10px;
-    overflow: hidden;
-    margin-bottom: 14px;
-  }
-  .group-row-kv {
+  .kv-row {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 8.5px 12px;
+    padding: 9px 12px;
     font-size: 12.5px;
-    border-bottom: 1px solid var(--separator);
   }
-  .group-row-kv:last-child { border-bottom: none; }
-  .group-k { color: var(--label-secondary); flex-shrink: 0; }
-  .group-v {
+  .kv-row + .kv-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 0;
+    height: 1px;
+    background: var(--separator);
+  }
+  .kv-k { color: var(--label-secondary); flex-shrink: 0; }
+  .kv-v {
     color: var(--label-primary);
     font-weight: 520;
     font-variant-numeric: tabular-nums;
@@ -1012,44 +1025,62 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .group-v.mono { font-family: var(--font-mono); font-size: 11.5px; }
+  .kv-v.mono { font-family: var(--font-mono); font-size: 11.5px; }
 
   .section-label {
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--label-secondary);
-    margin: 0 0 6px 2px;
+    margin: 14px 0 6px 4px;
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
+  .section-label:first-child { margin-top: 0; }
 
   .code-box {
-    background: var(--bg-grouped);
-    border: 1px solid var(--separator);
-    border-radius: 9px;
+    background: var(--bg-card);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
     padding: 9px 11px;
     font-family: var(--font-mono);
     font-size: 11.5px;
     color: var(--label-primary);
     word-break: break-all;
     white-space: pre-wrap;
-    margin-bottom: 14px;
-    line-height: 1.45;
+    line-height: 1.48;
+    box-shadow: var(--card-shadow);
   }
+
+  .chain-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .chain-node {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--card-border);
+    color: var(--label-primary);
+  }
+  .chain-arrow { color: var(--label-tertiary); }
 
   .log-console {
     background: var(--code-bg);
     color: var(--code-fg);
     border: 1px solid var(--separator);
-    border-radius: 9px;
+    border-radius: 10px;
     padding: 10px 11px;
     font-family: var(--font-mono);
     font-size: 11px;
     line-height: 1.5;
     white-space: pre-wrap;
     word-break: break-word;
-    max-height: 460px;
+    max-height: 440px;
     overflow-y: auto;
   }
 
@@ -1058,23 +1089,23 @@
     border-collapse: collapse;
     font-family: var(--font-mono);
     font-size: 11px;
-    background: var(--bg-grouped);
-    border: 1px solid var(--separator);
-    border-radius: 9px;
+    background: var(--bg-card);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
     overflow: hidden;
   }
   .env-table tr { border-bottom: 1px solid var(--separator); }
   .env-table tr:last-child { border-bottom: none; }
-  .env-table td { padding: 6.5px 9px; vertical-align: top; }
+  .env-table td { padding: 7px 10px; vertical-align: top; }
   .env-key { color: var(--sys-blue); font-weight: 600; width: 38%; word-break: break-word; }
   .env-val { color: var(--label-secondary); word-break: break-all; }
 
   .sparkline-box {
-    background: var(--bg-grouped);
-    border: 1px solid var(--separator);
-    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--card-border);
+    border-radius: 11px;
     padding: 11px 12px;
-    margin-bottom: 14px;
+    margin-top: 12px;
   }
   .spark-bars {
     display: flex;
@@ -1091,32 +1122,22 @@
   .spark-bar.ok { background: var(--sys-green); }
   .spark-bar.fail { background: var(--sys-red); }
 
-  /* Events view */
-  .events-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 16px;
-    border-bottom: 1px solid var(--separator);
-    font-size: 12px;
-    font-weight: 560;
-    color: var(--label-secondary);
-  }
-  .events-list {
-    padding: 10px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-  .event-item {
+  .event-row {
+    position: relative;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 12px;
-    border-radius: 9px;
-    background: var(--bg-grouped);
-    border: 1px solid var(--separator);
+    padding: 10px 14px;
+  }
+  .event-row + .event-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 14px;
+    right: 0;
+    height: 1px;
+    background: var(--separator);
   }
   .event-type {
     font-size: 10px;
@@ -1135,7 +1156,7 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.36);
+    background: rgba(0, 0, 0, 0.34);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     display: none;
@@ -1144,10 +1165,10 @@
   }
   .modal-backdrop.open { display: grid; }
   .modal {
-    width: 520px;
+    width: 512px;
     max-width: 92vw;
     max-height: 88vh;
-    background: var(--bg-inspector);
+    background: var(--bg-canvas);
     border-radius: 13px;
     box-shadow: var(--sheet-shadow);
     display: flex;
@@ -1183,14 +1204,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: var(--bg-content);
+    background: var(--bg-card);
   }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-field { display: flex; flex-direction: column; gap: 4px; }
   .form-field label { font-size: 11.5px; font-weight: 560; color: var(--label-secondary); }
   .form-input, .form-textarea {
-    background: var(--bg-grouped);
-    border: 1px solid var(--border-control);
+    background: var(--bg-card);
+    border: 1px solid var(--separator-strong);
     border-radius: 7px;
     padding: 6.5px 9px;
     color: var(--label-primary);
@@ -1204,7 +1225,7 @@
     box-shadow: 0 0 0 3px var(--sys-blue-soft);
   }
 
-  /* Native macOS Context Menu */
+  /* Native Context Menu */
   .ctx-menu {
     position: fixed;
     min-width: 196px;
@@ -1236,8 +1257,8 @@
   .ctx-item.danger:hover { background: var(--sys-red); color: #ffffff; }
   .ctx-sep { height: 1px; background: var(--separator); margin: 4px 6px; }
 
-  .empty-state {
-    padding: 60px 24px;
+  .empty-card {
+    padding: 44px 20px;
     text-align: center;
     color: var(--label-secondary);
     display: flex;
@@ -1245,8 +1266,8 @@
     align-items: center;
     gap: 6px;
   }
-  .empty-state strong { font-size: 14px; font-weight: 600; color: var(--label-primary); }
-  .empty-state span { font-size: 12.5px; max-width: 340px; line-height: 1.5; }
+  .empty-card strong { font-size: 14px; font-weight: 600; color: var(--label-primary); }
+  .empty-card span { font-size: 12.5px; max-width: 340px; line-height: 1.5; }
 
   .toast {
     position: fixed;
@@ -1287,18 +1308,24 @@
 </head>
 <body>
 <div class="app">
-  <!-- Native Translucent Sidebar -->
+  <!-- macOS System Settings Sidebar -->
   <aside class="sidebar">
-    <div class="sidebar-drag" data-drag="1">
-      <span class="sidebar-app-tag">DeployDeck</span>
+    <div class="sidebar-top" data-drag="1">
+      <div class="search-wrap" id="search-wrap">
+        <span class="search-icon">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+        </span>
+        <input id="search-input" class="search-input" type="text" placeholder="Search" />
+        <span class="search-kbd">⌘K</span>
+        <button class="search-clear" id="search-clear" title="Clear">×</button>
+      </div>
     </div>
 
     <div class="sidebar-scroll">
-      <div class="nav-section">Deployments</div>
       <div class="nav-item active" data-view="active">
         <span class="nav-left">
-          <span class="nav-icon ic-green">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2" fill="currentColor" stroke="none"/></svg>
+          <span class="sq-icon sq-green">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="5.2"/><circle cx="8" cy="8" r="1.9" fill="currentColor" stroke="none"/></svg>
           </span>
           Active
         </span>
@@ -1306,8 +1333,8 @@
       </div>
       <div class="nav-item" data-view="pinned">
         <span class="nav-left">
-          <span class="nav-icon ic-orange">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5h5l-.8 4 2.3 2v1.2H4V8.5l2.3-2-.8-4Z"/><path d="M8 9.7V14"/></svg>
+          <span class="sq-icon sq-orange">
+            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.4 2.4h5.2l-.75 3.9 2.15 1.9v1.3H8.7V13.8H7.3V9.5H4V8.2l2.15-1.9-.75-3.9Z"/></svg>
           </span>
           Pinned
         </span>
@@ -1315,19 +1342,20 @@
       </div>
       <div class="nav-item" data-view="attention">
         <span class="nav-left">
-          <span class="nav-icon ic-red">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 14 13H2L8 2.2Z"/><path d="M8 6.2v3.3"/><circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/></svg>
+          <span class="sq-icon sq-red">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.4 13.8 12.8H2.2L8 2.4Z"/><path d="M8 6.2v3"/><circle cx="8" cy="11.1" r="0.65" fill="currentColor" stroke="none"/></svg>
           </span>
           Attention
         </span>
         <span class="nav-count" id="cnt-attention">0</span>
       </div>
 
-      <div class="nav-section">Sources</div>
+      <div class="nav-sep"></div>
+
       <div class="nav-item" data-view="process">
         <span class="nav-left">
-          <span class="nav-icon ic-blue">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.7-2 1.7M8.5 10h2.5"/></svg>
+          <span class="sq-icon sq-blue">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.6-2 1.6M8.5 10h2.5"/></svg>
           </span>
           Processes
         </span>
@@ -1335,8 +1363,8 @@
       </div>
       <div class="nav-item" data-view="docker">
         <span class="nav-left">
-          <span class="nav-icon ic-cyan">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 13.5 5v6L8 14 2.5 11V5L8 2Z"/><path d="M2.5 5 8 8l5.5-3M8 8v6"/></svg>
+          <span class="sq-icon sq-cyan">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 13.3 5v6L8 13.8 2.7 11V5L8 2.2Z"/><path d="M2.7 5 8 7.8 13.3 5M8 7.8v6"/></svg>
           </span>
           Containers
         </span>
@@ -1344,8 +1372,8 @@
       </div>
       <div class="nav-item" data-view="brew">
         <span class="nav-left">
-          <span class="nav-icon ic-orange">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h7v6a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-6Z"/><path d="M10.5 6.8h1.4a1.6 1.6 0 0 1 0 3.2h-1.4"/><path d="M5.5 3.3c.3-.8 1.2-.8 1.5 0M8.5 3.3c.3-.8 1.2-.8 1.5 0"/></svg>
+          <span class="sq-icon sq-orange">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.6h7v5.8a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5.6Z"/><path d="M10.5 6.9h1.3a1.5 1.5 0 0 1 0 3h-1.3"/></svg>
           </span>
           Homebrew
         </span>
@@ -1353,19 +1381,20 @@
       </div>
       <div class="nav-item" data-view="launchd">
         <span class="nav-left">
-          <span class="nav-icon ic-purple">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M3.9 3.9l1.1 1.1M11 11l1.1 1.1M12.1 3.9 11 5M5 11l-1.1 1.1"/></svg>
+          <span class="sq-icon sq-purple">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.3v1.6M8 12.1v1.6M2.3 8h1.6M12.1 8h1.6M4 4l1.1 1.1M10.9 10.9 12 12M12 4l-1.1 1.1M5.1 10.9 4 12"/></svg>
           </span>
           LaunchAgents
         </span>
         <span class="nav-count" id="cnt-launchd">0</span>
       </div>
 
-      <div class="nav-section">Observability</div>
+      <div class="nav-sep"></div>
+
       <div class="nav-item" data-view="events">
         <span class="nav-left">
-          <span class="nav-icon">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.2 2.4 7.4 1.8-4.7 1.2 1.5h2.9"/></svg>
+          <span class="sq-icon sq-pink">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.1 2.3 7.2 1.8-4.5 1.2 1.4h3"/></svg>
           </span>
           Activity
         </span>
@@ -1373,8 +1402,8 @@
       </div>
       <div class="nav-item" data-view="system">
         <span class="nav-left">
-          <span class="nav-icon">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 8s2.2-3.8 5.8-3.8S13.8 8 13.8 8s-2.2 3.8-5.8 3.8S2.2 8 2.2 8Z"/><circle cx="8" cy="8" r="1.6"/></svg>
+          <span class="sq-icon sq-gray">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M2.2 8s2.2-3.6 5.8-3.6S13.8 8 13.8 8s-2.2 3.6-5.8 3.6S2.2 8 2.2 8Z"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>
           </span>
           System
         </span>
@@ -1383,44 +1412,25 @@
     </div>
 
     <div class="sidebar-footer">
-      <div class="pref-row" id="toggle-group">
-        <span>Group similar</span>
-        <span class="apple-switch on" id="sw-group"></span>
-      </div>
-      <div class="pref-row" id="toggle-notif">
-        <span>Notifications</span>
-        <span class="apple-switch on" id="sw-notif"></span>
-      </div>
-      <div class="pref-row" id="toggle-login">
-        <span>Launch at login</span>
-        <span class="apple-switch" id="sw-login"></span>
-      </div>
-      <div class="segmented" id="appearance-seg" title="Appearance">
-        <button class="seg-btn active" data-app="system">Auto</button>
-        <button class="seg-btn" data-app="light">Light</button>
-        <button class="seg-btn" data-app="dark">Dark</button>
+      <div class="nav-item" data-view="settings" style="margin-bottom:0">
+        <span class="nav-left">
+          <span class="sq-icon sq-gray">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.3"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
+          </span>
+          Settings
+        </span>
       </div>
     </div>
   </aside>
 
-  <!-- Main Pane -->
+  <!-- Main Content -->
   <main class="main">
     <header class="toolbar" data-drag="1">
-      <div class="toolbar-title-group">
-        <div class="toolbar-title" id="view-title">Active Deployments</div>
-        <div class="toolbar-subtitle" id="view-subtitle">Scanning Mac…</div>
+      <div class="toolbar-left">
+        <div class="toolbar-title" id="view-title">Active</div>
       </div>
 
       <div class="toolbar-right">
-        <div class="search-wrap" id="search-wrap">
-          <span class="search-icon">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
-          </span>
-          <input id="search-input" class="search-input" type="text" placeholder="Search" />
-          <span class="search-kbd">⌘K</span>
-          <button class="search-clear" id="search-clear" title="Clear">×</button>
-        </div>
-
         <select id="sort-select" class="mac-select" title="Sort deployments">
           <option value="default">Sort: Status</option>
           <option value="name">Sort: Name</option>
@@ -1429,16 +1439,14 @@
           <option value="cpu">Sort: CPU</option>
         </select>
 
-        <div class="toolbar-divider"></div>
-
         <button class="tb-btn" id="btn-health-all" title="Run HTTP health checks">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.2 2.4 7.4 1.8-4.7 1.2 1.5h2.9"/></svg>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.2 2.4 7.4 1.8-4.7 1.2 1.5h2.9"/></svg>
         </button>
         <button class="tb-btn" id="btn-refresh" title="Refresh (⌘R)">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.3 8a5.3 5.3 0 1 1-1.3-3.5"/><path d="M13.3 2.7v2.4h-2.4"/></svg>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M13.3 8a5.3 5.3 0 1 1-1.3-3.5"/><path d="M13.3 2.7v2.4h-2.4"/></svg>
         </button>
         <button class="tb-btn" id="btn-toggle-insp" title="Toggle Inspector (⌘I)">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M10.2 2.5v11"/></svg>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M10.2 2.5v11"/></svg>
         </button>
         <button class="btn btn-primary" id="btn-new" title="Register Deployment (⌘N)">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
@@ -1447,51 +1455,18 @@
       </div>
     </header>
 
-    <div class="status-ribbon">
-      <div class="ribbon-metrics">
-        <span class="ribbon-chip clickable" data-jump="active">
-          <span class="ribbon-dot" style="background:var(--sys-green)"></span>
-          <span id="rb-active">— active</span>
-        </span>
-        <span class="ribbon-chip clickable" data-jump="pinned">
-          <span class="ribbon-dot" style="background:var(--sys-orange)"></span>
-          <span id="rb-pinned">0 pinned</span>
-        </span>
-        <span class="ribbon-chip clickable" id="rb-att-wrap" data-jump="attention">
-          <span class="ribbon-dot" id="rb-att-dot" style="background:var(--sys-gray)"></span>
-          <span id="rb-attention">0 attention</span>
-        </span>
-        <span class="ribbon-chip">
-          <span id="rb-resources">—</span>
-        </span>
-        <span class="ribbon-chip">
-          <span class="ribbon-dot" id="rb-docker-dot" style="background:var(--sys-gray)"></span>
-          <span id="rb-docker">Docker —</span>
-        </span>
-      </div>
-      <div class="ribbon-right" id="rb-updated">Updated —</div>
-    </div>
-
     <section class="workspace">
-      <div class="list-pane" id="list-pane">
-        <div class="list-header" id="list-header">
-          <div class="col-sort" data-sort="name">Deployment</div>
-          <div class="col-sort" data-sort="port">Port</div>
-          <div class="col-git">Git / Source</div>
-          <div class="col-sort" data-sort="memory">Resources</div>
-          <div class="col-sort col-status" data-sort="default">Status</div>
-          <div class="col-actions" style="text-align:right">Actions</div>
-        </div>
-        <div class="list-body" id="list-body"></div>
+      <div class="canvas-pane" id="canvas-pane">
+        <div class="canvas-inner" id="canvas-inner"></div>
       </div>
 
-      <!-- Native macOS Inspector -->
+      <!-- Apple Settings-Style Inspector -->
       <aside class="inspector hidden" id="inspector">
         <div class="insp-header">
           <div class="insp-title-row">
             <div style="min-width:0">
               <div class="insp-title" id="insp-title">Deployment</div>
-              <div class="sub-line" id="insp-subtitle" style="margin-top:2px"></div>
+              <div class="insp-sub" id="insp-subtitle"></div>
             </div>
             <button class="btn-ghost-icon" id="btn-close-insp" title="Close Inspector (Esc)">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg>
@@ -1529,7 +1504,7 @@
       <div class="form-row">
         <div class="form-field">
           <label>Name</label>
-          <input id="f-name" class="form-input" placeholder="e.g. Media Vision API" />
+          <input id="f-name" class="form-input" placeholder="e.g. API Gateway" />
         </div>
         <div class="form-field">
           <label>Source</label>
@@ -1600,15 +1575,19 @@
   </div>
 </div>
 
-<!-- Native Context Menu -->
 <div class="ctx-menu" id="ctx-menu"></div>
-
 <div class="toast" id="toast"></div>
 
 <script>
 (() => {
-  // Crisp SF-style monoline SVGs
   const IC = {
+    process: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.6-2 1.6M8.5 10h2.5"/></svg>`,
+    docker: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 13.3 5v6L8 13.8 2.7 11V5L8 2.2Z"/><path d="M2.7 5 8 7.8 13.3 5M8 7.8v6"/></svg>`,
+    brew: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.6h7v5.8a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5.6Z"/><path d="M10.5 6.9h1.3a1.5 1.5 0 0 1 0 3h-1.3"/></svg>`,
+    launchd: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.3v1.6M8 12.1v1.6M2.3 8h1.6M12.1 8h1.6M4 4l1.1 1.1M10.9 10.9 12 12M12 4l-1.1 1.1M5.1 10.9 4 12"/></svg>`,
+    stack: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.2 8 2.4l5.5 2.8L8 8 2.5 5.2Z"/><path d="m2.5 8.2 5.5 2.8 5.5-2.8M2.5 11.1 8 13.8l5.5-2.7"/></svg>`,
+    ok: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.3 3 3 6-6.2"/></svg>`,
+    warn: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.4 13.8 12.8H2.2L8 2.4Z"/><path d="M8 6.2v3"/><circle cx="8" cy="11.1" r="0.65" fill="currentColor" stroke="none"/></svg>`,
     open: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 3.2H3.8a1.3 1.3 0 0 0-1.3 1.3v7.7a1.3 1.3 0 0 0 1.3 1.3h7.7a1.3 1.3 0 0 0 1.3-1.3V9.8"/><path d="M9.5 2.5h4v4M13.3 2.7 7.6 8.4"/></svg>`,
     copy: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="7.5" height="8" rx="1.4"/><path d="M10.5 5.5V3.9a1.4 1.4 0 0 0-1.4-1.4H4.4A1.4 1.4 0 0 0 3 3.9v6.2a1.4 1.4 0 0 0 1.4 1.4h1.1"/></svg>`,
     restart: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 8a5.2 5.2 0 1 1-1.3-3.4"/><path d="M13.2 2.8v2.3h-2.3"/></svg>`,
@@ -1623,16 +1602,19 @@
   };
 
   const VIEW_TITLES = {
-    active: "Active Deployments",
-    pinned: "Pinned Registry",
-    attention: "Needs Attention",
+    active: "Active",
+    pinned: "Pinned",
+    attention: "Attention",
     process: "Processes",
     docker: "Containers",
-    brew: "Homebrew Services",
+    brew: "Homebrew",
     launchd: "LaunchAgents",
-    events: "Activity & Health",
-    system: "System Listeners",
+    events: "Activity",
+    system: "System",
+    settings: "Settings",
   };
+
+  const AI_LAUNCHERS = new Set(["Claude Code", "Codex", "OpenCode", "Antigravity", "T3 Code", "Aider"]);
 
   // IPC Bridge
   let reqSeq = 1;
@@ -1660,13 +1642,13 @@
   };
 
   window.__deploydeckSelect = (key) => {
+    if (state.view === "settings" || state.view === "events") setView("active");
     state.selectedKey = key;
     state.inspectorTab = "overview";
     renderAll();
     loadInspection(key);
   };
 
-  // State
   const state = {
     snapshot: null,
     view: "active",
@@ -1693,16 +1675,12 @@
     } else {
       document.documentElement.setAttribute("data-appearance", mode);
     }
-    document.querySelectorAll("#appearance-seg .seg-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.app === mode);
-    });
     if (notifyNative) {
       rpc("set_appearance", { mode }).catch(() => {});
     }
+    if (state.view === "settings") renderCanvas();
   }
-
   applyAppearance(state.appearance, true);
-  document.getElementById("sw-group").classList.toggle("on", state.groupSimilar);
 
   let toastTimer = null;
   function showToast(msg, isErr = false) {
@@ -1750,6 +1728,13 @@
       const a = (p.bind_addr || "").trim();
       return a === "*" || a === "0.0.0.0" || a === "::" || a === "[::]";
     });
+  }
+
+  function tileMeta(source) {
+    if (source === "docker") return { cls: "sq-cyan", icon: IC.docker };
+    if (source === "brew") return { cls: "sq-orange", icon: IC.brew };
+    if (source === "launchd") return { cls: "sq-purple", icon: IC.launchd };
+    return { cls: "sq-blue", icon: IC.process };
   }
 
   function getSelectedDeployment() {
@@ -1813,6 +1798,9 @@
     document.querySelectorAll(".nav-item").forEach((n) => {
       n.classList.toggle("active", n.dataset.view === view);
     });
+    if (view === "settings" || view === "events") {
+      state.selectedKey = null;
+    }
     renderAll();
   }
 
@@ -1820,7 +1808,6 @@
     if (!state.snapshot) return;
     const { summary, deployments, events } = state.snapshot;
 
-    // Sidebar counts
     document.getElementById("cnt-active").textContent = deployments.filter(
       (d) => !d.is_system_noise && (d.status !== "stopped" || d.pinned)
     ).length;
@@ -1835,92 +1822,272 @@
     document.getElementById("cnt-events").textContent = events.length;
     document.getElementById("cnt-system").textContent = deployments.filter((d) => d.is_system_noise).length;
 
-    document.getElementById("sw-login").classList.toggle("on", !!summary.launch_at_login);
-    document.getElementById("sw-notif").classList.toggle("on", summary.notifications_enabled !== false);
-
-    // Unified toolbar title & subtitle
     document.getElementById("view-title").textContent = VIEW_TITLES[state.view] || "Deployments";
-    const visibleCount = state.view === "events" ? events.length : filteredDeployments().length;
-    document.getElementById("view-subtitle").textContent =
-      state.view === "events"
-        ? `${events.length} recorded event${events.length === 1 ? "" : "s"}`
-        : `${visibleCount} item${visibleCount === 1 ? "" : "s"} · ${fmtMem(summary.total_memory_mb)} RAM · ${summary.total_cpu_percent.toFixed(1)}% CPU`;
-
-    // Status ribbon
-    document.getElementById("rb-active").textContent = `${summary.active_deployments} active`;
-    document.getElementById("rb-pinned").textContent = summary.total_pinned > 0
-      ? `${summary.pinned_running}/${summary.total_pinned} pinned up`
-      : "0 pinned";
-    document.getElementById("rb-attention").textContent = summary.attention_count > 0
-      ? `${summary.attention_count} need attention`
-      : "All healthy";
-    document.getElementById("rb-att-wrap").classList.toggle("alert", summary.attention_count > 0);
-    document.getElementById("rb-att-dot").style.background = summary.attention_count > 0 ? "var(--sys-red)" : "var(--sys-green)";
-    document.getElementById("rb-resources").textContent = `${fmtMem(summary.total_memory_mb)} · ${summary.total_cpu_percent.toFixed(1)}% CPU`;
-    document.getElementById("rb-docker").textContent = summary.docker_available ? "Docker online" : "Docker offline";
-    document.getElementById("rb-docker-dot").style.background = summary.docker_available ? "var(--sys-cyan)" : "var(--sys-gray)";
-    document.getElementById("rb-updated").textContent = `Updated ${fmtTime(summary.updated_at)}`;
-
+    const isList = state.view !== "settings" && state.view !== "events";
+    document.getElementById("sort-select").style.display = isList ? "" : "none";
+    document.getElementById("btn-toggle-insp").style.display = isList ? "" : "none";
     document.getElementById("btn-toggle-insp").classList.toggle("active", !!getSelectedDeployment());
 
-    renderList();
+    renderCanvas();
     renderInspector();
   }
 
-  function renderList() {
-    const header = document.getElementById("list-header");
-    const body = document.getElementById("list-body");
+  function renderCanvas() {
+    const root = document.getElementById("canvas-inner");
+    const { summary, events } = state.snapshot;
 
-    if (state.view === "events") {
-      header.style.display = "none";
-      const events = state.snapshot.events || [];
-      if (events.length === 0) {
-        body.innerHTML = `<div class="empty-state"><strong>No Activity Yet</strong><span>Starts, stops, unexpected crashes, and HTTP health transitions will appear here automatically.</span></div>`;
-        return;
-      }
-      body.innerHTML = `
-        <div class="events-bar">
-          <span>Timeline (${events.length})</span>
-          <button class="btn btn-sm" id="btn-clear-events">Clear History</button>
-        </div>
-        <div class="events-list">
-          ${events.map((ev) => `
-            <div class="event-item">
-              <div>
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
-                  <span class="event-type ${esc(ev.event_type)}">${esc(ev.event_type.replace("_", " "))}</span>
-                  <strong style="font-size:13px">${esc(ev.deployment_name)}</strong>
-                </div>
-                <div style="color:var(--label-secondary);font-size:12px">${esc(ev.message)}</div>
-              </div>
-              <div class="mono-cell" style="white-space:nowrap">${fmtTime(ev.created_at)}</div>
+    // 1. Settings Preference Pane
+    if (state.view === "settings") {
+      const mcpConfig = JSON.stringify({
+        mcpServers: {
+          deploydeck: {
+            command: "/Users/you/Applications/DeployDeck.app/Contents/MacOS/deploydeck",
+            args: ["mcp"]
+          }
+        }
+      }, null, 2);
+
+      root.innerHTML = `
+        <div class="settings-section">
+          <div class="settings-section-head"><span>Appearance</span></div>
+          <div class="card">
+            <div class="appearance-grid">
+              <button class="swatch-btn ${state.appearance === "system" ? "active" : ""}" data-app="system">
+                <div class="swatch-preview sw-auto"></div>
+                <span>Auto</span>
+              </button>
+              <button class="swatch-btn ${state.appearance === "light" ? "active" : ""}" data-app="light">
+                <div class="swatch-preview sw-light"></div>
+                <span>Light</span>
+              </button>
+              <button class="swatch-btn ${state.appearance === "dark" ? "active" : ""}" data-app="dark">
+                <div class="swatch-preview sw-dark"></div>
+                <span>Dark</span>
+              </button>
             </div>
-          `).join("")}
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-head"><span>Discovery & General</span></div>
+          <div class="card">
+            <div class="pref-item">
+              <div class="pref-copy">
+                <div class="pref-title">Group similar workers</div>
+                <div class="pref-desc">Collapse 3 or more instances of the same binary into an expandable row.</div>
+              </div>
+              <span class="apple-switch ${state.groupSimilar ? "on" : ""}" id="set-group"></span>
+            </div>
+            <div class="pref-item">
+              <div class="pref-copy">
+                <div class="pref-title">Probe HTTP page titles</div>
+                <div class="pref-desc">Read lightweight &lt;title&gt; tags from local HTTP ports to label generic servers.</div>
+              </div>
+              <span class="apple-switch ${summary.http_title_probe_enabled !== false ? "on" : ""}" id="set-title-probe"></span>
+            </div>
+            <div class="pref-item">
+              <div class="pref-copy">
+                <div class="pref-title">Launch at login</div>
+                <div class="pref-desc">Start DeployDeck quietly in the menu bar when you sign in to macOS.</div>
+              </div>
+              <span class="apple-switch ${summary.launch_at_login ? "on" : ""}" id="set-login"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-head"><span>Notifications</span></div>
+          <div class="card">
+            <div class="pref-item">
+              <div class="pref-copy">
+                <div class="pref-title">Desktop notifications</div>
+                <div class="pref-desc">Show macOS Notification Center alerts when pinned deployments crash or fail health checks.</div>
+              </div>
+              <span class="apple-switch ${summary.notifications_enabled !== false ? "on" : ""}" id="set-notif"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <span>AI Coding Agents (MCP Server)</span>
+            <button class="btn btn-sm" id="btn-copy-mcp">Copy Config</button>
+          </div>
+          <div class="card" style="padding:12px 14px">
+            <div class="pref-desc" style="margin-bottom:8px">
+              Run <code style="font-family:var(--font-mono)">deploydeck mcp</code> over stdio (read-only by default; add <code style="font-family:var(--font-mono)">--allow-control</code> to enable start/stop/restart).
+            </div>
+            <pre class="code-box" style="margin:0;border:none;padding:10px;background:var(--bg-control)">${esc(mcpConfig)}</pre>
+          </div>
         </div>
       `;
-      const clearBtn = document.getElementById("btn-clear-events");
-      if (clearBtn) clearBtn.onclick = async () => {
+
+      root.querySelectorAll("[data-app]").forEach((b) => {
+        b.onclick = () => applyAppearance(b.dataset.app, true);
+      });
+      document.getElementById("set-group").onclick = () => {
+        state.groupSimilar = !state.groupSimilar;
+        localStorage.setItem("dd_group", state.groupSimilar ? "1" : "0");
+        renderCanvas();
+      };
+      document.getElementById("set-title-probe").onclick = async () => {
+        const cur = summary.http_title_probe_enabled !== false;
+        try {
+          const res = await rpc("set_settings", { http_title_probe_enabled: !cur });
+          showToast(res.http_title_probe_enabled ? "HTTP title probing enabled" : "HTTP title probing disabled");
+        } catch (e) { showToast(e.message, true); }
+      };
+      document.getElementById("set-notif").onclick = async () => {
+        const cur = summary.notifications_enabled !== false;
+        try {
+          const res = await rpc("set_settings", { notifications_enabled: !cur });
+          showToast(res.notifications_enabled ? "Notifications enabled" : "Notifications muted");
+        } catch (e) { showToast(e.message, true); }
+      };
+      document.getElementById("set-login").onclick = async () => {
+        try {
+          const res = await rpc("set_launch_at_login", { enabled: !summary.launch_at_login });
+          showToast(res.launch_at_login ? "Launch at login enabled" : "Launch at login disabled");
+        } catch (e) { showToast(e.message, true); }
+      };
+      document.getElementById("btn-copy-mcp").onclick = () => copyText(mcpConfig);
+      return;
+    }
+
+    // 2. Activity Timeline Pane
+    if (state.view === "events") {
+      if (events.length === 0) {
+        root.innerHTML = `<div class="card"><div class="empty-card"><strong>No Activity Yet</strong><span>Starts, stops, unexpected crashes, and HTTP health transitions will appear here automatically.</span></div></div>`;
+        return;
+      }
+      root.innerHTML = `
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <span>Recent Events (${events.length})</span>
+            <button class="btn btn-sm" id="btn-clear-events">Clear History</button>
+          </div>
+          <div class="card">
+            ${events.map((ev) => `
+              <div class="event-row">
+                <div style="min-width:0">
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+                    <span class="event-type ${esc(ev.event_type)}">${esc(ev.event_type.replace("_", " "))}</span>
+                    <strong style="font-size:13px">${esc(ev.deployment_name)}</strong>
+                  </div>
+                  <div style="color:var(--label-secondary);font-size:12px">${esc(ev.message)}</div>
+                </div>
+                <div style="font-family:var(--font-mono);font-size:11px;color:var(--label-tertiary);white-space:nowrap">${fmtTime(ev.created_at)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+      const clr = document.getElementById("btn-clear-events");
+      if (clr) clr.onclick = async () => {
         await rpc("clear_events");
         showToast("Activity history cleared");
       };
       return;
     }
 
-    header.style.display = "grid";
+    // 3. Deployment List Panes (Grouped Apple Settings Cards)
     const items = filteredDeployments();
-    if (items.length === 0) {
-      let hint = "No matching deployments found.";
-      if (state.view === "docker" && !state.snapshot.summary.docker_available) {
-        hint = "Docker or Colima daemon is not currently running.";
-      } else if (state.view === "pinned") {
-        hint = "Pin any discovered deployment or click Register to monitor crashes, uptime, and restart commands.";
-      } else if (state.view === "attention") {
-        hint = "Everything looks healthy right now.";
-      }
-      body.innerHTML = `<div class="empty-state"><strong>Nothing Here</strong><span>${esc(hint)}</span></div>`;
-      return;
+    const sections = [];
+
+    // Summary overview card on Active view
+    if (state.view === "active" && !state.search.trim()) {
+      const healthy = summary.attention_count === 0;
+      sections.push(`
+        <div class="card">
+          <div class="summary-card">
+            <div class="summary-top">
+              <div class="summary-left">
+                <div class="summary-badge-icon ${healthy ? "sq-green" : "sq-red"}">
+                  ${healthy ? IC.ok : IC.warn}
+                </div>
+                <div>
+                  <div class="summary-title">${healthy ? "All Deployments Healthy" : `${summary.attention_count} Deployment${summary.attention_count === 1 ? "" : "s"} Need Attention`}</div>
+                  <div class="summary-sub">${summary.active_deployments} active · Docker ${summary.docker_available ? "online" : "offline"} · Updated ${fmtTime(summary.updated_at)}</div>
+                </div>
+              </div>
+            </div>
+            <div class="summary-stats">
+              <div class="summary-stat">
+                <span>Pinned</span>
+                <strong>${summary.total_pinned > 0 ? `${summary.pinned_running}/${summary.total_pinned}` : "0"}</strong>
+              </div>
+              <div class="summary-stat">
+                <span>Memory</span>
+                <strong>${fmtMem(summary.total_memory_mb)}</strong>
+              </div>
+              <div class="summary-stat">
+                <span>CPU</span>
+                <strong>${summary.total_cpu_percent.toFixed(1)}%</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      `);
     }
 
+    if (items.length === 0) {
+      let hint = "No matching deployments found.";
+      if (state.view === "docker" && !summary.docker_available) hint = "Docker or Colima daemon is not currently running.";
+      else if (state.view === "pinned") hint = "Pin any discovered service or click Register to track crashes, uptime, and restart commands.";
+      else if (state.view === "attention") hint = "Everything looks healthy right now.";
+      sections.push(`<div class="card"><div class="empty-card"><strong>Nothing Here</strong><span>${esc(hint)}</span></div></div>`);
+    } else if (state.view === "active") {
+      const pinnedItems = items.filter((d) => d.pinned);
+      const liveItems = items.filter((d) => !d.pinned);
+      if (pinnedItems.length > 0) {
+        sections.push(renderCardSection("Pinned", pinnedItems));
+      }
+      if (liveItems.length > 0) {
+        sections.push(renderCardSection(pinnedItems.length > 0 ? "Discovered Services" : "Running Services", liveItems));
+      }
+    } else {
+      sections.push(renderCardSection(`${VIEW_TITLES[state.view] || "Services"} (${items.length})`, items));
+    }
+
+    root.innerHTML = sections.join("");
+
+    // Bind row & group interactions
+    root.querySelectorAll("[data-group]").forEach((el) => {
+      el.onclick = () => {
+        const g = el.dataset.group;
+        if (state.expandedGroups.has(g)) state.expandedGroups.delete(g);
+        else state.expandedGroups.add(g);
+        renderCanvas();
+      };
+    });
+
+    root.querySelectorAll(".s-row[data-key]").forEach((el) => {
+      el.onclick = (e) => {
+        if (e.target.closest("[data-action]")) return;
+        const key = el.dataset.key;
+        state.selectedKey = key;
+        renderAll();
+        loadInspection(key);
+      };
+      el.oncontextmenu = (e) => {
+        e.preventDefault();
+        const key = el.dataset.key;
+        state.selectedKey = key;
+        renderAll();
+        loadInspection(key);
+        openContextMenu(e.clientX, e.clientY, key);
+      };
+    });
+
+    root.querySelectorAll("[data-action]").forEach((el) => {
+      el.onclick = async (e) => {
+        e.stopPropagation();
+        await runRowAction(el.dataset.action, el.dataset.key, el.dataset.url);
+      };
+    });
+  }
+
+  function renderCardSection(title, items) {
     const rowsHtml = [];
     if (state.groupSimilar) {
       const buckets = new Map();
@@ -1939,23 +2106,32 @@
           const totalCpu = list.reduce((a, b) => a + (b.cpu_percent || 0), 0);
           const first = list[0];
           rowsHtml.push(`
-            <div class="group-row" data-group="${esc(gKey)}">
-              <div class="name-cell">
-                <span style="display:inline-flex;color:var(--label-tertiary);width:13px">${expanded ? IC.chevDown : IC.chevRight}</span>
-                <span class="status-dot running"></span>
-                <div class="name-meta">
-                  <div class="name-line">
-                    <span class="dep-name">${esc(first.name)}</span>
-                    <span class="badge badge-process">${list.length} instances</span>
+            <div class="s-row" data-group="${esc(gKey)}">
+              <div class="s-row-left">
+                <div class="dep-tile sq-blue">
+                  ${IC.stack}
+                  <span class="tile-dot running"></span>
+                </div>
+                <div class="s-meta">
+                  <div class="s-title-line">
+                    <span class="s-name">${esc(first.name)}</span>
+                    <span class="pill pill-count">${list.length} instances</span>
+                    ${first.framework ? `<span class="pill pill-fw">${esc(first.framework)}</span>` : ""}
                   </div>
-                  <div class="sub-line">${esc(first.cwd || first.command || "")}</div>
+                  <div class="s-sub">
+                    ${first.git ? `<span class="mono-part">${esc(first.git.branch)}@${esc(first.git.commit)}</span> · ` : ""}
+                    <span class="mono-part">${esc(first.cwd || first.command || "")}</span>
+                  </div>
                 </div>
               </div>
-              <div class="mono-cell">${esc(portLabel)}</div>
-              <div class="col-git">${first.git ? `<span class="git-chip">${esc(first.git.branch)}@${esc(first.git.commit)}</span>` : `<span class="badge badge-process">process</span>`}</div>
-              <div class="mono-cell">${fmtMem(totalMem)} · ${totalCpu.toFixed(0)}%</div>
-              <div class="col-status"><span class="status-pill running">running</span></div>
-              <div class="row-actions col-actions" style="opacity:0.8;font-size:11.5px;color:var(--label-secondary)">${expanded ? "Collapse" : "Expand"}</div>
+              <div class="s-row-right">
+                <span class="port-pill" style="cursor:default">${esc(portLabel)}</span>
+                <div class="s-metrics">
+                  <span>${fmtMem(totalMem)}</span>
+                  <span>${totalCpu.toFixed(1)}% CPU</span>
+                </div>
+                <span class="chevron">${expanded ? IC.chevDown : IC.chevRight}</span>
+              </div>
             </div>
           `);
           if (expanded) {
@@ -1969,41 +2145,12 @@
       for (const d of items) rowsHtml.push(renderDepRow(d, false));
     }
 
-    body.innerHTML = rowsHtml.join("");
-
-    body.querySelectorAll(".group-row").forEach((el) => {
-      el.onclick = () => {
-        const g = el.dataset.group;
-        if (state.expandedGroups.has(g)) state.expandedGroups.delete(g);
-        else state.expandedGroups.add(g);
-        renderList();
-      };
-    });
-
-    body.querySelectorAll(".dep-row").forEach((el) => {
-      el.onclick = (e) => {
-        if (e.target.closest("[data-action]")) return;
-        const key = el.dataset.key;
-        state.selectedKey = key;
-        renderAll();
-        loadInspection(key);
-      };
-      el.oncontextmenu = (e) => {
-        e.preventDefault();
-        const key = el.dataset.key;
-        state.selectedKey = key;
-        renderAll();
-        loadInspection(key);
-        openContextMenu(e.clientX, e.clientY, key);
-      };
-    });
-
-    body.querySelectorAll("[data-action]").forEach((el) => {
-      el.onclick = async (e) => {
-        e.stopPropagation();
-        await runRowAction(el.dataset.action, el.dataset.key, el.dataset.url);
-      };
-    });
+    return `
+      <div class="settings-section">
+        <div class="settings-section-head"><span>${esc(title)}</span></div>
+        <div class="card">${rowsHtml.join("")}</div>
+      </div>
+    `;
   }
 
   function renderDepRow(d, isChild) {
@@ -2011,73 +2158,72 @@
     const childCls = isChild ? " child-row" : "";
     const isUp = d.status === "running" || d.status === "degraded";
     const lan = isUp && isLanExposed(d);
+    const tm = tileMeta(d.source);
+
+    const subBits = [];
+    if (d.http_title && d.http_title.toLowerCase() !== d.name.toLowerCase()) {
+      subBits.push(esc(d.http_title));
+    }
+    if (d.git) {
+      subBits.push(`<span class="mono-part">${esc(d.git.branch)}@${esc(d.git.commit)}${d.git.dirty ? " •" : ""}</span>`);
+    }
+    if (d.notes) {
+      subBits.push(esc(d.notes));
+    } else if (d.cwd) {
+      subBits.push(`<span class="mono-part">${esc(d.cwd)}</span>`);
+    } else if (d.command) {
+      subBits.push(`<span class="mono-part">${esc(d.command)}</span>`);
+    }
+
+    const showLauncher = d.launcher && d.source === "process" && d.launcher !== "launchd";
+    const isAi = d.launcher && AI_LAUNCHERS.has(d.launcher);
 
     const portHtml = d.primary_port
       ? `<span class="port-pill" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url || `http://127.0.0.1:${d.primary_port}`)}" title="Open in browser">:${d.primary_port}${d.ports.length > 1 ? `+${d.ports.length - 1}` : ""}</span>`
-      : `<span class="mono-cell">—</span>`;
-
-    const gitHtml = d.git
-      ? `<span class="git-chip" title="${esc(d.git.repo_name)} (${esc(d.git.branch)} @ ${esc(d.git.commit)})">${d.git.dirty ? `<span class="dirty-dot"></span>` : ""}${esc(d.git.branch)}@${esc(d.git.commit)}</span>`
-      : `<span class="badge badge-${esc(d.source)}">${esc(d.source)}</span>`;
-
-    const resHtml = isUp && (d.memory_mb > 0 || d.uptime_secs != null)
-      ? `<div class="mono-cell">${fmtMem(d.memory_mb)}</div><div class="sub-line">${d.cpu_percent.toFixed(1)}% · ${fmtUptime(d.uptime_secs)}</div>`
-      : `<span class="mono-cell">—</span>`;
-
-    const subParts = [];
-    if (d.http_title && d.http_title.toLowerCase() !== d.name.toLowerCase()) {
-      subParts.push(d.http_title);
-    }
-    if (d.notes) subParts.push(d.notes);
-    else if (d.cwd) subParts.push(d.cwd);
-    else if (d.command) subParts.push(d.command);
-    const subText = subParts.join(" · ");
-
-    const aiLaunchers = ["Claude Code", "Codex", "OpenCode", "Antigravity", "T3 Code", "Aider"];
-    const isAiLauncher = d.launcher && aiLaunchers.includes(d.launcher);
-    const showLauncher = d.launcher && d.source === "process" && d.launcher !== "launchd";
-
-    const healthMeta = d.health && d.health.last_ok === true
-      ? `<span class="health-meta" style="color:var(--sys-green-text);font-size:10.5px;font-family:var(--font-mono);flex-shrink:0" title="Health OK (${d.health.last_latency_ms}ms)">${d.health.last_latency_ms}ms</span>`
-      : d.health && d.health.last_ok === false
-      ? `<span class="health-meta" style="color:var(--sys-red);font-size:10.5px;font-weight:600;flex-shrink:0" title="${esc(d.health.last_error || 'Health failed')}">!</span>`
       : "";
 
+    const metricsHtml = isUp && (d.memory_mb > 0 || d.uptime_secs != null)
+      ? `<div class="s-metrics"><span>${fmtMem(d.memory_mb)}</span><span>${fmtUptime(d.uptime_secs)}</span></div>`
+      : `<span class="status-pill ${esc(d.status)}">${esc(d.status)}</span>`;
+
     return `
-      <div class="dep-row${selected}${childCls}" data-key="${esc(d.key)}">
-        <div class="name-cell">
-          <span class="status-dot ${esc(d.status)}"></span>
-          <div class="name-meta">
-            <div class="name-line">
+      <div class="s-row${selected}${childCls}" data-key="${esc(d.key)}">
+        <div class="s-row-left">
+          <div class="dep-tile ${tm.cls}${isUp ? "" : " stopped"}">
+            ${tm.icon}
+            <span class="tile-dot ${esc(d.status)}"></span>
+          </div>
+          <div class="s-meta">
+            <div class="s-title-line">
               ${d.pinned ? `<span class="pin-ic" title="Pinned">${IC.pinFill}</span>` : ""}
-              <span class="dep-name">${esc(d.name)}</span>
-              ${d.framework ? `<span class="fw-pill" title="Detected framework">${esc(d.framework)}</span>` : ""}
-              ${d.source !== "process" ? `<span class="badge badge-${esc(d.source)}">${esc(d.source)}</span>` : ""}
-              ${showLauncher ? `<span class="launcher-pill${isAiLauncher ? " ai" : ""}" title="Launched by ${esc(d.launcher)}">${esc(d.launcher)}</span>` : ""}
-              ${lan ? `<span class="lan-pill" title="Bound to all interfaces (LAN reachable)">LAN</span>` : ""}
-              ${healthMeta}
+              <span class="s-name">${esc(d.name)}</span>
+              ${d.framework ? `<span class="pill pill-fw">${esc(d.framework)}</span>` : ""}
+              ${showLauncher ? `<span class="pill ${isAi ? "pill-ai" : "pill-fw"}" title="Launched via ${esc(d.launcher)}">${esc(d.launcher)}</span>` : ""}
+              ${lan ? `<span class="pill pill-lan" title="Listening on all interfaces (LAN)">LAN</span>` : ""}
+              ${d.health && d.health.last_ok === true ? `<span style="font-family:var(--font-mono);font-size:10.5px;color:var(--sys-green-text)">${d.health.last_latency_ms}ms</span>` : ""}
+              ${d.health && d.health.last_ok === false ? `<span style="font-size:10.5px;font-weight:700;color:var(--sys-red)">Unhealthy</span>` : ""}
             </div>
-            <div class="sub-line">${esc(subText)}</div>
+            <div class="s-sub">${subBits.join(" · ")}</div>
           </div>
         </div>
-        <div>${portHtml}</div>
-        <div class="col-git">${gitHtml}</div>
-        <div>${resHtml}</div>
-        <div class="col-status"><span class="status-pill ${esc(d.status)}">${esc(d.status)}</span></div>
-        <div class="row-actions col-actions">
-          ${d.url ? `<button class="btn-ghost-icon" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url)}" title="Open URL">${IC.open}</button>` : ""}
-          ${d.url ? `<button class="btn-ghost-icon" data-action="copy_url" data-key="${esc(d.key)}" data-url="${esc(d.url)}" title="Copy URL">${IC.copy}</button>` : ""}
-          ${isUp
-            ? `<button class="btn-ghost-icon" data-action="restart" data-key="${esc(d.key)}" title="Restart">${IC.restart}</button>
-               <button class="btn-ghost-icon danger" data-action="stop" data-key="${esc(d.key)}" title="Stop">${IC.stop}</button>`
-            : `<button class="btn-ghost-icon success" data-action="start" data-key="${esc(d.key)}" title="Start">${IC.start}</button>`}
-          <button class="btn-ghost-icon" data-action="pin" data-key="${esc(d.key)}" title="${d.pinned ? "Edit Pinned Entry" : "Pin to Registry"}">${d.pinned ? IC.pinFill : IC.pin}</button>
+        <div class="s-row-right">
+          <div class="row-actions">
+            ${d.url ? `<button class="btn-ghost-icon" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url)}" title="Open URL">${IC.open}</button>` : ""}
+            ${isUp
+              ? `<button class="btn-ghost-icon" data-action="restart" data-key="${esc(d.key)}" title="Restart">${IC.restart}</button>
+                 <button class="btn-ghost-icon danger" data-action="stop" data-key="${esc(d.key)}" title="Stop">${IC.stop}</button>`
+              : `<button class="btn-ghost-icon success" data-action="start" data-key="${esc(d.key)}" title="Start">${IC.start}</button>`}
+            <button class="btn-ghost-icon" data-action="pin" data-key="${esc(d.key)}" title="${d.pinned ? "Edit Pinned Entry" : "Pin"}">${d.pinned ? IC.pinFill : IC.pin}</button>
+          </div>
+          ${portHtml}
+          ${metricsHtml}
+          <span class="chevron">${IC.chevRight}</span>
         </div>
       </div>
     `;
   }
 
-  // Native-feeling macOS Context Menu
+  // Context menu
   function closeContextMenu() {
     document.getElementById("ctx-menu").classList.remove("open");
   }
@@ -2117,10 +2263,8 @@
 
     const mw = menu.offsetWidth;
     const mh = menu.offsetHeight;
-    const left = Math.min(x, window.innerWidth - mw - 10);
-    const top = Math.min(y, window.innerHeight - mh - 10);
-    menu.style.left = `${Math.max(8, left)}px`;
-    menu.style.top = `${Math.max(8, top)}px`;
+    menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - mw - 10))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - mh - 10))}px`;
 
     menu.querySelectorAll("[data-ctx]").forEach((el) => {
       el.onclick = async () => {
@@ -2182,9 +2326,7 @@
       state.inspection = details;
       if (details.log_sources && details.log_sources.length > 0) {
         state.selectedLogSource = details.log_sources[0].id;
-        if (state.inspectorTab === "logs") {
-          await loadLogs();
-        }
+        if (state.inspectorTab === "logs") await loadLogs();
       }
       renderInspector();
     } catch {}
@@ -2250,32 +2392,32 @@
 
     if (state.inspectorTab === "overview") {
       body.innerHTML = `
-        <div class="group-box">
-          <div class="group-row-kv"><span class="group-k">Status</span><span class="group-v"><span class="status-pill ${esc(dep.status)}">${esc(dep.status)}</span></span></div>
-          ${dep.framework ? `<div class="group-row-kv"><span class="group-k">Framework</span><span class="group-v">${esc(dep.framework)}</span></div>` : ""}
-          ${dep.http_title ? `<div class="group-row-kv"><span class="group-k">Page Title</span><span class="group-v" title="${esc(dep.http_title)}">${esc(dep.http_title)}</span></div>` : ""}
-          ${dep.launcher ? `<div class="group-row-kv"><span class="group-k">Launcher</span><span class="group-v">${esc(dep.launcher)}</span></div>` : ""}
-          <div class="group-row-kv"><span class="group-k">Uptime</span><span class="group-v mono">${fmtUptime(dep.uptime_secs)}</span></div>
-          <div class="group-row-kv"><span class="group-k">Memory (RSS)</span><span class="group-v mono">${fmtMem(dep.memory_mb)}</span></div>
-          <div class="group-row-kv"><span class="group-k">CPU</span><span class="group-v mono">${dep.cpu_percent.toFixed(1)}%</span></div>
-          ${dep.pid ? `<div class="group-row-kv"><span class="group-k">PID</span><span class="group-v mono">${dep.pid}</span></div>` : ""}
-          ${dep.git ? `<div class="group-row-kv"><span class="group-k">Git</span><span class="group-v mono">${esc(dep.git.branch)}@${esc(dep.git.commit)} ${dep.git.dirty ? "• dirty" : ""}</span></div>` : ""}
+        <div class="card">
+          <div class="kv-row"><span class="kv-k">Status</span><span class="kv-v"><span class="status-pill ${esc(dep.status)}">${esc(dep.status)}</span></span></div>
+          ${dep.framework ? `<div class="kv-row"><span class="kv-k">Framework</span><span class="kv-v">${esc(dep.framework)}</span></div>` : ""}
+          ${dep.http_title ? `<div class="kv-row"><span class="kv-k">Page Title</span><span class="kv-v" title="${esc(dep.http_title)}">${esc(dep.http_title)}</span></div>` : ""}
+          ${dep.launcher ? `<div class="kv-row"><span class="kv-k">Launcher</span><span class="kv-v">${esc(dep.launcher)}</span></div>` : ""}
+          <div class="kv-row"><span class="kv-k">Uptime</span><span class="kv-v mono">${fmtUptime(dep.uptime_secs)}</span></div>
+          <div class="kv-row"><span class="kv-k">Memory (RSS)</span><span class="kv-v mono">${fmtMem(dep.memory_mb)}</span></div>
+          <div class="kv-row"><span class="kv-k">CPU</span><span class="kv-v mono">${dep.cpu_percent.toFixed(1)}%</span></div>
+          ${dep.pid ? `<div class="kv-row"><span class="kv-k">PID</span><span class="kv-v mono">${dep.pid}</span></div>` : ""}
+          ${dep.git ? `<div class="kv-row"><span class="kv-k">Git</span><span class="kv-v mono">${esc(dep.git.branch)}@${esc(dep.git.commit)}${dep.git.dirty ? " •" : ""}</span></div>` : ""}
         </div>
+
+        ${dep.ports && dep.ports.length > 0 ? `
+          <div class="section-label">Listening Ports</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${dep.ports.map((p) => {
+              const exposed = p.bind_addr === "*" || p.bind_addr === "0.0.0.0" || p.bind_addr === "::";
+              return `<span class="port-pill" data-open-port="http://127.0.0.1:${p.port}">${esc(p.bind_addr)}:${p.port}${exposed ? " (LAN)" : ""}</span>`;
+            }).join("")}
+          </div>
+        ` : ""}
 
         ${dep.process_chain && dep.process_chain.length > 0 ? `
           <div class="section-label">Process Lineage</div>
           <div class="chain-list">
             ${dep.process_chain.map((a) => `<span class="chain-node" title="PID ${a.pid}">${esc(a.name)}</span>`).join(`<span class="chain-arrow">→</span>`)}
-          </div>
-        ` : ""}
-
-        ${dep.ports && dep.ports.length > 0 ? `
-          <div class="section-label">Listening Ports</div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
-            ${dep.ports.map((p) => {
-              const exposed = p.bind_addr === "*" || p.bind_addr === "0.0.0.0" || p.bind_addr === "::";
-              return `<span class="port-pill" data-open-port="http://127.0.0.1:${p.port}">${esc(p.bind_addr)}:${p.port}${exposed ? " (LAN)" : ""}</span>`;
-            }).join("")}
           </div>
         ` : ""}
 
@@ -2312,15 +2454,15 @@
 
       body.innerHTML = `
         <div class="section-label">HTTP Health Endpoint</div>
-        <div style="display:flex;gap:6px;margin-bottom:14px">
+        <div style="display:flex;gap:6px;margin-bottom:12px">
           <input id="health-url-input" class="form-input mono" style="flex:1" value="${esc(targetUrl)}" placeholder="http://127.0.0.1:8080/health" />
           <button class="btn btn-primary" id="btn-ping-now">Ping</button>
         </div>
 
-        <div class="group-box">
-          <div class="group-row-kv"><span class="group-k">Last Result</span><span class="group-v mono">${h?.last_ok == null ? "—" : h.last_ok ? `<span style="color:var(--sys-green-text)">HTTP ${h.last_status_code || "OK"}</span>` : `<span style="color:var(--sys-red)">${esc(h.last_error || "Failed")}</span>`}</span></div>
-          <div class="group-row-kv"><span class="group-k">Latency</span><span class="group-v mono">${h?.last_latency_ms != null ? `${h.last_latency_ms} ms` : "—"}</span></div>
-          <div class="group-row-kv"><span class="group-k">Uptime</span><span class="group-v mono">${h?.uptime_pct != null ? `${h.uptime_pct}%` : "—"}</span></div>
+        <div class="card">
+          <div class="kv-row"><span class="kv-k">Last Result</span><span class="kv-v mono">${h?.last_ok == null ? "—" : h.last_ok ? `<span style="color:var(--sys-green-text)">HTTP ${h.last_status_code || "OK"}</span>` : `<span style="color:var(--sys-red)">${esc(h.last_error || "Failed")}</span>`}</span></div>
+          <div class="kv-row"><span class="kv-k">Latency</span><span class="kv-v mono">${h?.last_latency_ms != null ? `${h.last_latency_ms} ms` : "—"}</span></div>
+          <div class="kv-row"><span class="kv-k">Uptime</span><span class="kv-v mono">${h?.uptime_pct != null ? `${h.uptime_pct}%` : "—"}</span></div>
         </div>
 
         <div class="sparkline-box">
@@ -2340,15 +2482,15 @@
         </div>
 
         <div class="section-label">Status & Crash History</div>
-        ${depEvents.length > 0 ? depEvents.map((ev) => `
-          <div class="event-item" style="margin-bottom:6px;padding:8px 10px">
+        ${depEvents.length > 0 ? `<div class="card">${depEvents.map((ev) => `
+          <div class="event-row" style="padding:8px 11px">
             <div>
               <span class="event-type ${esc(ev.event_type)}">${esc(ev.event_type.replace("_", " "))}</span>
               <span style="font-size:12px;margin-left:6px;color:var(--label-secondary)">${esc(ev.message)}</span>
             </div>
-            <span class="mono-cell">${fmtTime(ev.created_at)}</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--label-tertiary)">${fmtTime(ev.created_at)}</span>
           </div>
-        `).join("") : `<div style="color:var(--label-tertiary);font-size:12px">No events recorded for this deployment yet.</div>`}
+        `).join("")}</div>` : `<div style="color:var(--label-tertiary);font-size:12px">No events recorded yet.</div>`}
       `;
 
       document.getElementById("btn-ping-now").onclick = async () => {
@@ -2366,12 +2508,7 @@
     } else if (state.inspectorTab === "logs") {
       const sources = state.inspection?.log_sources || [];
       if (sources.length === 0) {
-        body.innerHTML = `
-          <div class="empty-state">
-            <strong>No Log File Detected</strong>
-            <span>Deployments started by DeployDeck automatically stream stdout & stderr here, alongside open .log files, LaunchAgent logs, and Docker logs.</span>
-          </div>
-        `;
+        body.innerHTML = `<div class="card"><div class="empty-card"><strong>No Log File Detected</strong><span>Deployments started by DeployDeck stream stdout & stderr here, alongside open .log files, LaunchAgent logs, and Docker logs.</span></div></div>`;
         return;
       }
 
@@ -2386,7 +2523,7 @@
           <label style="display:flex;align-items:center;gap:6px;cursor:default">
             <input type="checkbox" id="chk-autotail" ${state.autoTail ? "checked" : ""} /> Auto-tail (3s)
           </label>
-          <span class="mono-cell">${state.logsData ? `${state.logsData.line_count} lines` : "Loading…"}</span>
+          <span style="font-family:var(--font-mono);font-size:11px">${state.logsData ? `${state.logsData.line_count} lines` : "Loading…"}</span>
         </div>
         <div class="log-console" id="log-console">${esc(state.logsData ? state.logsData.content || "(Log file is empty)" : "Loading logs…")}</div>
       `;
@@ -2424,7 +2561,7 @@
         ` : `<div style="color:var(--label-tertiary);font-size:12px;margin-bottom:14px">Environment variables are available for running local processes owned by your user.</div>`}
 
         ${files.length > 0 ? `
-          <div class="section-label" style="margin-top:14px">Open Files (${files.length})</div>
+          <div class="section-label">Open Files (${files.length})</div>
           <div class="code-box" style="max-height:180px;overflow-y:auto">${files.map(esc).join("\n")}</div>
         ` : ""}
       `;
@@ -2493,36 +2630,28 @@
     el.onclick = () => setView(el.dataset.view);
   });
 
-  document.querySelectorAll("[data-jump]").forEach((el) => {
-    el.onclick = () => setView(el.dataset.jump);
-  });
-
-  document.querySelectorAll(".col-sort").forEach((el) => {
-    el.onclick = () => {
-      state.sort = el.dataset.sort;
-      document.getElementById("sort-select").value = state.sort;
-      renderList();
-    };
-  });
-
   const searchInput = document.getElementById("search-input");
   const searchWrap = document.getElementById("search-wrap");
   searchInput.oninput = (e) => {
     state.search = e.target.value;
     searchWrap.classList.toggle("has-value", state.search.length > 0);
-    renderAll();
+    if (state.search && (state.view === "settings" || state.view === "events")) {
+      setView("active");
+    } else {
+      renderCanvas();
+    }
   };
   document.getElementById("search-clear").onclick = () => {
     state.search = "";
     searchInput.value = "";
     searchWrap.classList.remove("has-value");
-    renderAll();
+    renderCanvas();
     searchInput.focus();
   };
 
   document.getElementById("sort-select").onchange = (e) => {
     state.sort = e.target.value;
-    renderList();
+    renderCanvas();
   };
 
   document.getElementById("btn-refresh").onclick = async () => {
@@ -2618,44 +2747,11 @@
     t.onclick = () => {
       state.inspectorTab = t.dataset.tab;
       renderInspector();
-      if (state.inspectorTab === "logs" && state.selectedLogSource) {
-        loadLogs();
-      }
+      if (state.inspectorTab === "logs" && state.selectedLogSource) loadLogs();
     };
   });
 
-  document.getElementById("toggle-group").onclick = () => {
-    state.groupSimilar = !state.groupSimilar;
-    localStorage.setItem("dd_group", state.groupSimilar ? "1" : "0");
-    document.getElementById("sw-group").classList.toggle("on", state.groupSimilar);
-    renderList();
-  };
-
-  document.querySelectorAll("#appearance-seg .seg-btn").forEach((b) => {
-    b.onclick = () => applyAppearance(b.dataset.app, true);
-  });
-
-  document.getElementById("toggle-notif").onclick = async () => {
-    const cur = state.snapshot?.summary.notifications_enabled !== false;
-    try {
-      const res = await rpc("set_settings", { notifications_enabled: !cur });
-      showToast(res.notifications_enabled ? "Desktop notifications enabled" : "Desktop notifications muted");
-    } catch (e) {
-      showToast(e.message, true);
-    }
-  };
-
-  document.getElementById("toggle-login").onclick = async () => {
-    const cur = !!state.snapshot?.summary.launch_at_login;
-    try {
-      const res = await rpc("set_launch_at_login", { enabled: !cur });
-      showToast(res.launch_at_login ? "Launch at login enabled" : "Launch at login disabled");
-    } catch (e) {
-      showToast(e.message, true);
-    }
-  };
-
-  // Native macOS keyboard shortcuts & list arrow navigation
+  // Keyboard shortcuts
   window.addEventListener("keydown", (e) => {
     const inField = e.target.matches("input, textarea, select");
     if (e.metaKey && e.key.toLowerCase() === "k") {
@@ -2671,6 +2767,9 @@
     } else if (e.metaKey && e.key.toLowerCase() === "i") {
       e.preventDefault();
       document.getElementById("btn-toggle-insp").click();
+    } else if (e.metaKey && e.key === ",") {
+      e.preventDefault();
+      setView("settings");
     } else if (e.key === "Escape") {
       closeContextMenu();
       if (document.getElementById("reg-modal").classList.contains("open")) {
@@ -2679,8 +2778,8 @@
         state.selectedKey = null;
         renderAll();
       }
-    } else if (!inField && (e.key === "ArrowDown" || e.key === "ArrowUp") && state.view !== "events") {
-      const rows = Array.from(document.querySelectorAll(".dep-row"));
+    } else if (!inField && (e.key === "ArrowDown" || e.key === "ArrowUp") && state.view !== "events" && state.view !== "settings") {
+      const rows = Array.from(document.querySelectorAll(".s-row[data-key]"));
       if (rows.length === 0) return;
       e.preventDefault();
       const idx = rows.findIndex((r) => r.dataset.key === state.selectedKey);
@@ -2695,7 +2794,7 @@
     }
   });
 
-  // Auto-tail logs while Logs tab is open
+  // Auto-tail logs
   setInterval(() => {
     if (state.selectedKey && state.inspectorTab === "logs" && state.autoTail && state.selectedLogSource) {
       loadLogs();
@@ -2707,11 +2806,8 @@
     el.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
       if (e.target.closest("input, button, select, textarea, a")) return;
-      if (e.detail === 2) {
-        rpc("toggle_maximize");
-      } else {
-        rpc("drag_window");
-      }
+      if (e.detail === 2) rpc("toggle_maximize");
+      else rpc("drag_window");
     });
   });
 
