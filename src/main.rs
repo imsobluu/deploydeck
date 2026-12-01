@@ -19,7 +19,9 @@ use tao::dpi::LogicalSize;
 use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 #[cfg(target_os = "macos")]
-use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS, WindowBuilderExtMacOS};
+use tao::platform::macos::{
+    ActivationPolicy, EventLoopExtMacOS, WindowBuilderExtMacOS, WindowExtMacOS,
+};
 use tao::window::WindowBuilder;
 use wry::WebViewBuilder;
 
@@ -33,6 +35,8 @@ enum UserEvent {
     MenuActivated(String),
     ShowAndInspect(Option<String>),
     DragWindow,
+    ToggleMaximize,
+    SetAppearance(String),
 }
 
 #[derive(Debug, Deserialize)]
@@ -126,9 +130,11 @@ fn main() -> anyhow::Result<()> {
     }
 
     let window = win_builder.build(&event_loop)?;
+    apply_macos_vibrancy(&window);
 
     let ipc_proxy = proxy.clone();
     let webview = WebViewBuilder::new()
+        .with_transparent(true)
         .with_custom_protocol("deploydeck".into(), move |_webview_id, request| {
             let path = request.uri().path();
             if path == "/" || path.is_empty() || path == "/index.html" {
@@ -240,6 +246,12 @@ fn main() -> anyhow::Result<()> {
             }
             Event::UserEvent(UserEvent::DragWindow) => {
                 let _ = window.drag_window();
+            }
+            Event::UserEvent(UserEvent::ToggleMaximize) => {
+                window.set_maximized(!window.is_maximized());
+            }
+            Event::UserEvent(UserEvent::SetAppearance(mode)) => {
+                apply_macos_appearance(&window, &mode);
             }
             Event::UserEvent(UserEvent::IpcMessage(raw)) => {
                 let ctx_clone = Arc::clone(&ctx);
@@ -540,6 +552,18 @@ async fn dispatch_ipc_request(
             let _ = proxy.send_event(UserEvent::DragWindow);
             Ok(json!({ "ok": true }))
         }
+        "toggle_maximize" => {
+            let _ = proxy.send_event(UserEvent::ToggleMaximize);
+            Ok(json!({ "ok": true }))
+        }
+        "set_appearance" => {
+            let mode = req.payload["mode"]
+                .as_str()
+                .unwrap_or("system")
+                .to_string();
+            let _ = proxy.send_event(UserEvent::SetAppearance(mode.clone()));
+            Ok(json!({ "mode": mode }))
+        }
         other => Err(anyhow::anyhow!("Unknown command: {}", other)),
     }
 }
@@ -578,6 +602,81 @@ fn init_macos_app_menu() {
 
 #[cfg(not(target_os = "macos"))]
 fn init_macos_app_menu() {}
+
+#[cfg(target_os = "macos")]
+fn apply_macos_vibrancy(window: &tao::window::Window) {
+    use objc2::{MainThreadMarker, MainThreadOnly};
+    use objc2_app_kit::{
+        NSAutoresizingMaskOptions, NSColor, NSVisualEffectBlendingMode, NSVisualEffectMaterial,
+        NSVisualEffectState, NSVisualEffectView, NSWindow, NSWindowOrderingMode,
+    };
+
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let ns_win_ptr = window.ns_window() as *const NSWindow;
+    if ns_win_ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let ns_win = &*ns_win_ptr;
+        ns_win.setOpaque(false);
+        let clear = NSColor::clearColor();
+        ns_win.setBackgroundColor(Some(&clear));
+
+        if let Some(content_view) = ns_win.contentView() {
+            let bounds = content_view.bounds();
+            let vfx = NSVisualEffectView::initWithFrame(NSVisualEffectView::alloc(mtm), bounds);
+            vfx.setMaterial(NSVisualEffectMaterial::Sidebar);
+            vfx.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
+            vfx.setState(NSVisualEffectState::FollowsWindowActiveState);
+            vfx.setAutoresizingMask(
+                NSAutoresizingMaskOptions::ViewWidthSizable
+                    | NSAutoresizingMaskOptions::ViewHeightSizable,
+            );
+            content_view.addSubview_positioned_relativeTo(
+                &vfx,
+                NSWindowOrderingMode::Below,
+                None,
+            );
+        }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn apply_macos_vibrancy(_window: &tao::window::Window) {}
+
+#[cfg(target_os = "macos")]
+fn apply_macos_appearance(window: &tao::window::Window, mode: &str) {
+    use objc2_app_kit::{
+        NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
+        NSWindow,
+    };
+
+    let ns_win_ptr = window.ns_window() as *const NSWindow;
+    if ns_win_ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let ns_win = &*ns_win_ptr;
+        match mode {
+            "light" => {
+                let app = NSAppearance::appearanceNamed(NSAppearanceNameAqua);
+                ns_win.setAppearance(app.as_deref());
+            }
+            "dark" => {
+                let app = NSAppearance::appearanceNamed(NSAppearanceNameDarkAqua);
+                ns_win.setAppearance(app.as_deref());
+            }
+            _ => {
+                ns_win.setAppearance(None);
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn apply_macos_appearance(_window: &tao::window::Window, _mode: &str) {}
 
 #[cfg(target_os = "macos")]
 fn activate_macos_app() {

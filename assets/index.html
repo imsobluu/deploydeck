@@ -1,79 +1,197 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>DeployDeck</title>
 <style>
   :root {
-    --bg-app: #0d1016;
-    --bg-sidebar: #11151d;
-    --bg-surface: #151a24;
-    --bg-surface-2: #1b2230;
-    --bg-hover: #202838;
-    --bg-selected: rgba(59, 130, 246, 0.14);
-    --border: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.14);
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --accent: #3b82f6;
-    --accent-hover: #2563eb;
-    --accent-soft: rgba(59, 130, 246, 0.15);
-    --green: #22c55e;
-    --green-soft: rgba(34, 197, 94, 0.14);
-    --amber: #f59e0b;
-    --amber-soft: rgba(245, 158, 11, 0.15);
-    --red: #ef4444;
-    --red-soft: rgba(239, 68, 68, 0.15);
-    --slate: #64748b;
-    --slate-soft: rgba(100, 116, 139, 0.16);
-    --purple: #a855f7;
-    --purple-soft: rgba(168, 85, 247, 0.15);
-    --code-bg: #0a0d12;
-    --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-    --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    color-scheme: light dark;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, monospace;
+
+    /* macOS Light Appearance (Apple HIG System Colors) */
+    --bg-sidebar: rgba(242, 242, 247, 0.56);
+    --bg-content: #ffffff;
+    --bg-toolbar: rgba(255, 255, 255, 0.86);
+    --bg-inspector: #f7f7f9;
+    --bg-grouped: #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-control: rgba(0, 0, 0, 0.045);
+    --bg-control-hover: rgba(0, 0, 0, 0.08);
+    --bg-row-alt: rgba(0, 0, 0, 0.022);
+    --bg-row-hover: rgba(0, 0, 0, 0.048);
+    --bg-nav-hover: rgba(0, 0, 0, 0.055);
+    --bg-nav-active: rgba(0, 122, 255, 0.14);
+    --bg-selection: #007aff;
+    --selection-fg: #ffffff;
+    --selection-sub: rgba(255, 255, 255, 0.78);
+    --seg-track: rgba(0, 0, 0, 0.065);
+    --seg-thumb: #ffffff;
+    --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+
+    --separator: rgba(0, 0, 0, 0.085);
+    --separator-strong: rgba(0, 0, 0, 0.14);
+    --border-control: rgba(0, 0, 0, 0.11);
+
+    --label-primary: rgba(0, 0, 0, 0.88);
+    --label-secondary: rgba(0, 0, 0, 0.56);
+    --label-tertiary: rgba(0, 0, 0, 0.36);
+
+    --sys-blue: #007aff;
+    --sys-blue-hover: #0066d6;
+    --sys-blue-soft: rgba(0, 122, 255, 0.12);
+    --sys-green: #28cd41;
+    --sys-green-text: #1b9e32;
+    --sys-green-soft: rgba(40, 205, 65, 0.13);
+    --sys-orange: #ff9500;
+    --sys-orange-text: #c96f00;
+    --sys-orange-soft: rgba(255, 149, 0, 0.14);
+    --sys-red: #ff3b30;
+    --sys-red-soft: rgba(255, 59, 48, 0.13);
+    --sys-purple: #af52de;
+    --sys-purple-soft: rgba(175, 82, 222, 0.13);
+    --sys-cyan: #0099cc;
+    --sys-cyan-soft: rgba(50, 173, 230, 0.14);
+    --sys-gray: #8e8e93;
+    --sys-gray-soft: rgba(142, 142, 147, 0.15);
+
+    --code-bg: #1c1c1e;
+    --code-fg: #e5e5ea;
+    --popover-bg: rgba(248, 248, 250, 0.88);
+    --sheet-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+    --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+    --switch-off: rgba(120, 120, 128, 0.28);
+    --switch-on: #34c759;
   }
 
-  [data-theme="light"] {
-    --bg-app: #f4f6f9;
-    --bg-sidebar: #eceff4;
-    --bg-surface: #ffffff;
-    --bg-surface-2: #f8fafc;
-    --bg-hover: #f1f5f9;
-    --bg-selected: rgba(37, 99, 235, 0.1);
-    --border: rgba(15, 23, 42, 0.09);
-    --border-strong: rgba(15, 23, 42, 0.16);
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --accent-soft: rgba(37, 99, 235, 0.1);
-    --green: #16a34a;
-    --green-soft: rgba(22, 163, 74, 0.12);
-    --amber: #d97706;
-    --amber-soft: rgba(217, 119, 6, 0.12);
-    --red: #dc2626;
-    --red-soft: rgba(220, 38, 38, 0.12);
-    --slate: #64748b;
-    --slate-soft: rgba(100, 116, 139, 0.12);
-    --purple: #7c3aed;
-    --purple-soft: rgba(124, 58, 237, 0.12);
-    --code-bg: #0f172a;
-    --shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-appearance="light"]) {
+      --bg-sidebar: rgba(34, 34, 38, 0.42);
+      --bg-content: #1e1e1e;
+      --bg-toolbar: rgba(30, 30, 30, 0.90);
+      --bg-inspector: #232326;
+      --bg-grouped: #2b2b2f;
+      --bg-elevated: #2c2c30;
+      --bg-control: rgba(255, 255, 255, 0.065);
+      --bg-control-hover: rgba(255, 255, 255, 0.11);
+      --bg-row-alt: rgba(255, 255, 255, 0.024);
+      --bg-row-hover: rgba(255, 255, 255, 0.055);
+      --bg-nav-hover: rgba(255, 255, 255, 0.07);
+      --bg-nav-active: rgba(10, 132, 255, 0.24);
+      --bg-selection: #0a84ff;
+      --selection-fg: #ffffff;
+      --selection-sub: rgba(255, 255, 255, 0.80);
+      --seg-track: rgba(255, 255, 255, 0.08);
+      --seg-thumb: rgba(255, 255, 255, 0.18);
+      --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+
+      --separator: rgba(255, 255, 255, 0.09);
+      --separator-strong: rgba(255, 255, 255, 0.15);
+      --border-control: rgba(255, 255, 255, 0.12);
+
+      --label-primary: rgba(255, 255, 255, 0.92);
+      --label-secondary: rgba(255, 255, 255, 0.58);
+      --label-tertiary: rgba(255, 255, 255, 0.36);
+
+      --sys-blue: #0a84ff;
+      --sys-blue-hover: #2994ff;
+      --sys-blue-soft: rgba(10, 132, 255, 0.18);
+      --sys-green: #30d158;
+      --sys-green-text: #30d158;
+      --sys-green-soft: rgba(48, 209, 88, 0.16);
+      --sys-orange: #ff9f0a;
+      --sys-orange-text: #ff9f0a;
+      --sys-orange-soft: rgba(255, 159, 10, 0.17);
+      --sys-red: #ff453a;
+      --sys-red-soft: rgba(255, 69, 58, 0.17);
+      --sys-purple: #bf5af2;
+      --sys-purple-soft: rgba(191, 90, 242, 0.17);
+      --sys-cyan: #64d2ff;
+      --sys-cyan-soft: rgba(100, 210, 255, 0.17);
+      --sys-gray: #8e8e93;
+      --sys-gray-soft: rgba(142, 142, 147, 0.18);
+
+      --code-bg: #141416;
+      --code-fg: #e5e5ea;
+      --popover-bg: rgba(42, 42, 46, 0.88);
+      --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+      --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+      --switch-off: rgba(120, 120, 128, 0.38);
+      --switch-on: #30d158;
+    }
+  }
+
+  :root[data-appearance="dark"] {
+    color-scheme: dark;
+    --bg-sidebar: rgba(34, 34, 38, 0.42);
+    --bg-content: #1e1e1e;
+    --bg-toolbar: rgba(30, 30, 30, 0.90);
+    --bg-inspector: #232326;
+    --bg-grouped: #2b2b2f;
+    --bg-elevated: #2c2c30;
+    --bg-control: rgba(255, 255, 255, 0.065);
+    --bg-control-hover: rgba(255, 255, 255, 0.11);
+    --bg-row-alt: rgba(255, 255, 255, 0.024);
+    --bg-row-hover: rgba(255, 255, 255, 0.055);
+    --bg-nav-hover: rgba(255, 255, 255, 0.07);
+    --bg-nav-active: rgba(10, 132, 255, 0.24);
+    --bg-selection: #0a84ff;
+    --selection-fg: #ffffff;
+    --selection-sub: rgba(255, 255, 255, 0.80);
+    --seg-track: rgba(255, 255, 255, 0.08);
+    --seg-thumb: rgba(255, 255, 255, 0.18);
+    --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+
+    --separator: rgba(255, 255, 255, 0.09);
+    --separator-strong: rgba(255, 255, 255, 0.15);
+    --border-control: rgba(255, 255, 255, 0.12);
+
+    --label-primary: rgba(255, 255, 255, 0.92);
+    --label-secondary: rgba(255, 255, 255, 0.58);
+    --label-tertiary: rgba(255, 255, 255, 0.36);
+
+    --sys-blue: #0a84ff;
+    --sys-blue-hover: #2994ff;
+    --sys-blue-soft: rgba(10, 132, 255, 0.18);
+    --sys-green: #30d158;
+    --sys-green-text: #30d158;
+    --sys-green-soft: rgba(48, 209, 88, 0.16);
+    --sys-orange: #ff9f0a;
+    --sys-orange-text: #ff9f0a;
+    --sys-orange-soft: rgba(255, 159, 10, 0.17);
+    --sys-red: #ff453a;
+    --sys-red-soft: rgba(255, 69, 58, 0.17);
+    --sys-purple: #bf5af2;
+    --sys-purple-soft: rgba(191, 90, 242, 0.17);
+    --sys-cyan: #64d2ff;
+    --sys-cyan-soft: rgba(100, 210, 255, 0.17);
+    --sys-gray: #8e8e93;
+    --sys-gray-soft: rgba(142, 142, 147, 0.18);
+
+    --code-bg: #141416;
+    --code-fg: #e5e5ea;
+    --popover-bg: rgba(42, 42, 46, 0.88);
+    --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+    --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+    --switch-off: rgba(120, 120, 128, 0.38);
+    --switch-on: #30d158;
+  }
+
+  :root[data-appearance="light"] {
+    color-scheme: light;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     height: 100%;
     overflow: hidden;
-    background: var(--bg-app);
-    color: var(--text-primary);
+    background: transparent;
+    color: var(--label-primary);
     font-family: var(--font-sans);
     font-size: 13px;
-    line-height: 1.45;
+    line-height: 1.4;
     -webkit-font-smoothing: antialiased;
     user-select: none;
   }
@@ -84,381 +202,695 @@
     height: 100vh;
     width: 100vw;
     overflow: hidden;
+    background: transparent;
   }
 
-  /* Sidebar */
+  /* Sidebar — Native Translucent macOS Source List */
   .sidebar {
     background: var(--bg-sidebar);
-    border-right: 1px solid var(--border);
+    border-right: 1px solid var(--separator);
     display: flex;
     flex-direction: column;
-    padding: 40px 10px 12px;
-    overflow-y: auto;
+    overflow: hidden;
   }
 
-  .brand {
+  .sidebar-drag {
+    height: 52px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 4px 10px 16px;
+    justify-content: flex-end;
+    padding: 0 14px 0 78px;
   }
-  .brand-icon {
-    width: 24px;
-    height: 24px;
-    border-radius: 7px;
-    background: linear-gradient(135deg, #3b82f6, #6366f1);
-    display: grid;
-    place-items: center;
-    color: white;
-    font-weight: 700;
-    font-size: 12px;
-    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+  .sidebar-app-tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--label-tertiary);
   }
-  .brand-title { font-weight: 650; font-size: 14px; letter-spacing: -0.01em; }
-  .brand-sub { font-size: 10px; color: var(--text-muted); margin-top: -1px; }
+
+  .sidebar-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 10px 10px;
+  }
 
   .nav-section {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-    padding: 12px 10px 5px;
+    color: var(--label-tertiary);
+    padding: 12px 10px 4px;
+    letter-spacing: 0.01em;
   }
+  .nav-section:first-child { padding-top: 2px; }
 
   .nav-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 7px 10px;
+    height: 29px;
+    padding: 0 10px;
     border-radius: 7px;
-    cursor: pointer;
-    color: var(--text-secondary);
-    font-weight: 500;
-    transition: background 0.12s, color 0.12s;
-    margin-bottom: 2px;
+    cursor: default;
+    color: var(--label-primary);
+    font-size: 13px;
+    font-weight: 450;
+    transition: background 0.1s ease;
+    margin-bottom: 1px;
   }
-  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
-  .nav-item.active { background: var(--bg-selected); color: var(--accent); font-weight: 600; }
-  .nav-left { display: flex; align-items: center; gap: 8px; }
-  .nav-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-  .nav-badge {
-    font-size: 11px;
-    font-family: var(--font-mono);
+  .nav-item:hover { background: var(--bg-nav-hover); }
+  .nav-item.active {
+    background: var(--bg-nav-active);
+    font-weight: 560;
+  }
+  .nav-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .nav-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--label-secondary);
+  }
+  .nav-icon svg { width: 15px; height: 15px; }
+  .nav-item.active .nav-icon { color: var(--sys-blue); }
+  .nav-icon.ic-green { color: var(--sys-green-text); }
+  .nav-icon.ic-orange { color: var(--sys-orange-text); }
+  .nav-icon.ic-red { color: var(--sys-red); }
+  .nav-icon.ic-blue { color: var(--sys-blue); }
+  .nav-icon.ic-cyan { color: var(--sys-cyan); }
+  .nav-icon.ic-purple { color: var(--sys-purple); }
+
+  .nav-count {
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--label-tertiary);
+    font-weight: 500;
+    padding: 0 2px;
+  }
+  .nav-item.active .nav-count { color: var(--sys-blue); font-weight: 600; }
+  .nav-count.alert {
+    background: var(--sys-red);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 650;
     padding: 1px 6px;
     border-radius: 99px;
-    background: var(--bg-surface-2);
-    color: var(--text-secondary);
+    min-width: 18px;
+    text-align: center;
   }
-  .nav-item.active .nav-badge { background: var(--accent-soft); color: var(--accent); }
-  .nav-badge.alert { background: var(--red-soft); color: var(--red); }
 
   .sidebar-footer {
-    margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--separator);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
   }
 
-  .toggle-row {
+  .pref-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 5px 8px;
-    border-radius: 6px;
+    padding: 2px 2px;
     font-size: 12px;
-    color: var(--text-secondary);
+    color: var(--label-secondary);
+    cursor: default;
+  }
+  .pref-row:hover { color: var(--label-primary); }
+
+  /* Native Apple NSSwitch */
+  .apple-switch {
+    width: 32px;
+    height: 18px;
+    border-radius: 99px;
+    background: var(--switch-off);
+    position: relative;
+    transition: background 0.18s ease;
+    flex-shrink: 0;
     cursor: pointer;
   }
-  .toggle-row:hover { background: var(--bg-hover); color: var(--text-primary); }
-  .switch {
-    width: 30px;
-    height: 17px;
-    border-radius: 99px;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border-strong);
-    position: relative;
-    transition: background 0.15s;
-  }
-  .switch::after {
+  .apple-switch::after {
     content: "";
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 11px;
-    height: 11px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    background: var(--text-secondary);
-    transition: transform 0.15s, background 0.15s;
+    background: #ffffff;
+    box-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s cubic-bezier(0.25, 0.8, 0.25, 1);
   }
-  .switch.on { background: var(--accent); border-color: var(--accent); }
-  .switch.on::after { transform: translateX(13px); background: white; }
+  .apple-switch.on { background: var(--switch-on); }
+  .apple-switch.on::after { transform: translateX(14px); }
 
-  /* Main Area */
+  /* Segmented Control (Apple NSSegmentedControl) */
+  .segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: var(--seg-track);
+    padding: 2px;
+    border-radius: 7px;
+    gap: 1px;
+  }
+  .seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--label-secondary);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 5.5px;
+    cursor: default;
+    transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--label-primary); }
+  .seg-btn.active {
+    background: var(--seg-thumb);
+    color: var(--label-primary);
+    font-weight: 600;
+    box-shadow: var(--seg-shadow);
+  }
+
+  /* Main Area — Solid macOS Content Canvas */
   .main {
     display: flex;
     flex-direction: column;
     height: 100vh;
     overflow: hidden;
+    background: var(--bg-content);
     position: relative;
   }
 
-  .topbar {
+  /* Unified 52px macOS Toolbar */
+  .toolbar {
+    height: 52px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 20px 12px;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-app);
+    padding: 0 16px;
+    border-bottom: 1px solid var(--separator);
+    background: var(--bg-toolbar);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
   }
-  .topbar-left { display: flex; align-items: center; gap: 10px; flex: 1; max-width: 520px; }
-  .search-wrap { position: relative; flex: 1; }
-  .search-input {
-    width: 100%;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 36px 7px 11px;
-    color: var(--text-primary);
-    font-size: 12.5px;
-    outline: none;
-    transition: border-color 0.15s;
+
+  .toolbar-title-group {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
-  .search-input:focus { border-color: var(--accent); }
-  .search-kbd {
+  .toolbar-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--label-primary);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toolbar-subtitle {
+    font-size: 11px;
+    color: var(--label-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Native macOS NSSearchField */
+  .search-wrap {
+    position: relative;
+    width: 226px;
+  }
+  .search-icon {
     position: absolute;
-    right: 8px;
+    left: 8px;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 10px;
-    font-family: var(--font-mono);
-    color: var(--text-muted);
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 1px 5px;
+    color: var(--label-tertiary);
+    display: flex;
+    pointer-events: none;
   }
-
-  select.ctrl-select {
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    border-radius: 8px;
-    padding: 6.5px 9px;
-    font-size: 12px;
+  .search-icon svg { width: 13px; height: 13px; }
+  .search-input {
+    width: 100%;
+    height: 28px;
+    background: var(--bg-control);
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 0 34px 0 26px;
+    color: var(--label-primary);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
     outline: none;
+    transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
+  }
+  .search-input::placeholder { color: var(--label-tertiary); }
+  .search-input:focus {
+    background: var(--bg-content);
+    border-color: var(--sys-blue);
+    box-shadow: 0 0 0 3px var(--sys-blue-soft);
+  }
+  .search-kbd {
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 10.5px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    color: var(--label-tertiary);
+    pointer-events: none;
+  }
+  .search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: none;
+    background: var(--label-tertiary);
+    color: var(--bg-content);
+    font-size: 11px;
+    line-height: 1;
+    display: none;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
   }
+  .search-wrap.has-value .search-kbd { display: none; }
+  .search-wrap.has-value .search-clear { display: flex; }
 
-  .topbar-actions { display: flex; align-items: center; gap: 7px; }
+  select.mac-select {
+    height: 28px;
+    background: var(--bg-control);
+    border: 1px solid var(--border-control);
+    color: var(--label-primary);
+    border-radius: 7px;
+    padding: 0 8px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    outline: none;
+    cursor: default;
+  }
+  select.mac-select:hover { background: var(--bg-control-hover); }
+
+  .toolbar-divider {
+    width: 1px;
+    height: 18px;
+    background: var(--separator);
+    margin: 0 1px;
+  }
+
+  /* Native macOS Buttons */
+  .tb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--label-secondary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: default;
+    transition: background 0.12s, color 0.12s;
+  }
+  .tb-btn svg { width: 15px; height: 15px; }
+  .tb-btn:hover { background: var(--bg-control-hover); color: var(--label-primary); }
+  .tb-btn.active { background: var(--sys-blue-soft); color: var(--sys-blue); }
 
   .btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 5px;
-    padding: 6px 11px;
-    border-radius: 7px;
-    border: 1px solid var(--border);
-    background: var(--bg-surface);
-    color: var(--text-primary);
+    height: 27px;
+    padding: 0 11px;
+    border-radius: 6.5px;
+    border: 1px solid var(--border-control);
+    background: var(--bg-control);
+    color: var(--label-primary);
+    font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 500;
-    cursor: pointer;
-    transition: background 0.12s, border-color 0.12s;
+    cursor: default;
+    transition: background 0.12s, border-color 0.12s, opacity 0.12s;
     white-space: nowrap;
   }
-  .btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
-  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .btn-danger { color: var(--red); border-color: rgba(239, 68, 68, 0.3); background: var(--red-soft); }
-  .btn-danger:hover { background: rgba(239, 68, 68, 0.24); }
-  .btn-success { color: var(--green); border-color: rgba(34, 197, 94, 0.3); background: var(--green-soft); }
-  .btn-success:hover { background: rgba(34, 197, 94, 0.24); }
-  .btn-sm { padding: 4px 8px; font-size: 11.5px; border-radius: 6px; }
-  .btn-icon { padding: 4px 7px; font-size: 11.5px; }
-
-  /* KPI Strip */
-  .kpi-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    padding: 12px 20px;
+  .btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .btn:hover { background: var(--bg-control-hover); }
+  .btn:active { opacity: 0.8; }
+  .btn:disabled { opacity: 0.4; }
+  .btn-primary {
+    background: var(--sys-blue);
+    border-color: transparent;
+    color: #ffffff;
+    font-weight: 560;
   }
-  .kpi-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 13px;
+  .btn-primary:hover { background: var(--sys-blue-hover); }
+  .btn-danger {
+    color: var(--sys-red);
+    border-color: transparent;
+    background: var(--sys-red-soft);
+  }
+  .btn-danger:hover { background: rgba(255, 69, 58, 0.24); }
+  .btn-success {
+    color: var(--sys-green-text);
+    border-color: transparent;
+    background: var(--sys-green-soft);
+  }
+  .btn-success:hover { background: rgba(48, 209, 88, 0.24); }
+  .btn-sm { height: 24px; padding: 0 8px; font-size: 11.5px; border-radius: 6px; }
+  .btn-ghost-icon {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--label-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+  }
+  .btn-ghost-icon svg { width: 13.5px; height: 13.5px; }
+  .btn-ghost-icon:hover { background: var(--bg-control-hover); color: var(--label-primary); }
+  .btn-ghost-icon.danger:hover { background: var(--sys-red-soft); color: var(--sys-red); }
+  .btn-ghost-icon.success:hover { background: var(--sys-green-soft); color: var(--sys-green-text); }
+
+  /* Compact macOS Status Ribbon */
+  .status-ribbon {
+    height: 32px;
+    flex-shrink: 0;
     display: flex;
-    flex-direction: column;
-    gap: 3px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--separator);
+    background: var(--bg-row-alt);
+    font-size: 11.5px;
+    color: var(--label-secondary);
+    gap: 12px;
   }
-  .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 500; }
-  .kpi-value { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .kpi-sub { font-size: 11px; color: var(--text-secondary); }
-  .kpi-card.warn { border-color: rgba(239, 68, 68, 0.35); background: linear-gradient(180deg, var(--red-soft), var(--bg-surface)); }
+  .ribbon-metrics {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .ribbon-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .ribbon-chip.clickable { cursor: pointer; }
+  .ribbon-chip.clickable:hover { color: var(--label-primary); }
+  .ribbon-chip.alert { color: var(--sys-red); font-weight: 600; }
+  .ribbon-dot {
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .ribbon-right {
+    font-size: 11px;
+    color: var(--label-tertiary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 
-  /* Content Workspace */
+  /* Split Workspace: List + Right Inspector */
   .workspace {
     display: flex;
     flex: 1;
     overflow: hidden;
-    padding: 0 20px 16px;
-    gap: 14px;
+    min-height: 0;
   }
 
   .list-pane {
     flex: 1;
     min-width: 0;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 11px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    background: var(--bg-content);
+    container-type: inline-size;
   }
 
   .list-header {
     display: grid;
-    grid-template-columns: minmax(210px, 1.8fr) 92px 130px 110px 92px 138px;
+    grid-template-columns: minmax(190px, 2fr) 86px 128px 110px 82px 116px;
     gap: 8px;
-    padding: 9px 14px;
-    border-bottom: 1px solid var(--border);
-    font-size: 10.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
-    background: var(--bg-surface-2);
+    height: 28px;
+    align-items: center;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--separator);
+    font-size: 11px;
+    font-weight: 560;
+    color: var(--label-tertiary);
+    background: var(--bg-content);
+    flex-shrink: 0;
   }
+  .col-sort {
+    cursor: default;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .col-sort:hover { color: var(--label-primary); }
 
   .list-body {
     flex: 1;
     overflow-y: auto;
+    padding: 5px 8px 10px;
   }
 
-  .dep-row {
+  .dep-row, .group-row {
     display: grid;
-    grid-template-columns: minmax(210px, 1.8fr) 92px 130px 110px 92px 138px;
+    grid-template-columns: minmax(190px, 2fr) 86px 128px 110px 82px 116px;
     gap: 8px;
     align-items: center;
-    padding: 9px 14px;
-    border-bottom: 1px solid var(--border);
-    cursor: pointer;
-    transition: background 0.1s;
+    padding: 7px 10px;
+    border-radius: 7px;
+    cursor: default;
+    margin-bottom: 1px;
+    transition: background 0.08s ease;
   }
-  .dep-row:hover { background: var(--bg-hover); }
-  .dep-row.selected { background: var(--bg-selected); }
-  .dep-row.child-row { padding-left: 34px; background: rgba(255, 255, 255, 0.015); }
-  .dep-row.child-row:hover { background: var(--bg-hover); }
+
+  /* Responsive column collapse when Inspector opens or window narrows */
+  @container (max-width: 790px) {
+    .list-header, .dep-row, .group-row {
+      grid-template-columns: minmax(180px, 2fr) 96px 108px 96px;
+    }
+    .col-git, .col-status { display: none; }
+  }
+  @container (max-width: 630px) {
+    .list-header, .dep-row, .group-row {
+      grid-template-columns: minmax(170px, 1fr) 98px 108px;
+    }
+    .col-git, .col-status, .col-actions, .row-actions.col-actions { display: none; }
+  }
+  .dep-row:nth-child(even) { background: var(--bg-row-alt); }
+  .dep-row:hover { background: var(--bg-row-hover); }
+  .dep-row.child-row { padding-left: 28px; }
 
   .group-row {
-    display: grid;
-    grid-template-columns: minmax(210px, 1.8fr) 92px 130px 110px 92px 138px;
-    gap: 8px;
-    align-items: center;
-    padding: 9px 14px;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-surface-2);
-    cursor: pointer;
-    font-weight: 600;
+    background: var(--bg-control);
+    font-weight: 560;
+    margin-top: 2px;
   }
-  .group-row:hover { background: var(--bg-hover); }
+  .group-row:hover { background: var(--bg-control-hover); }
+
+  .dep-row.selected {
+    background: var(--bg-selection);
+    color: var(--selection-fg);
+  }
+  .dep-row.selected .sub-line,
+  .dep-row.selected .mono-cell,
+  .dep-row.selected .git-chip { color: var(--selection-sub); }
+  .dep-row.selected .port-pill {
+    background: rgba(255, 255, 255, 0.20);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+  }
+  .dep-row.selected .badge,
+  .dep-row.selected .status-pill,
+  .dep-row.selected .lan-pill {
+    background: rgba(255, 255, 255, 0.20);
+    color: #ffffff;
+  }
+  .dep-row.selected .btn-ghost-icon { color: rgba(255, 255, 255, 0.88); }
+  .dep-row.selected .btn-ghost-icon:hover { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+  .dep-row.selected .status-dot.running { background: #ffffff; }
+  .dep-row.selected .health-meta { color: rgba(255, 255, 255, 0.92) !important; }
 
   .name-cell { display: flex; align-items: center; gap: 9px; min-width: 0; }
   .status-dot {
-    width: 8px;
-    height: 8px;
+    width: 7.5px;
+    height: 7.5px;
     border-radius: 50%;
     flex-shrink: 0;
   }
-  .status-dot.running { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
-  .status-dot.degraded { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
-  .status-dot.crashed, .status-dot.error { background: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
-  .status-dot.stopped { background: var(--slate); }
+  .status-dot.running { background: var(--sys-green); }
+  .status-dot.degraded { background: var(--sys-orange); }
+  .status-dot.crashed, .status-dot.error { background: var(--sys-red); }
+  .status-dot.stopped { background: var(--sys-gray); opacity: 0.65; }
 
-  .name-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .dep-name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pin-star { color: var(--amber); font-size: 11px; flex-shrink: 0; }
-  .sub-line { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); }
+  .name-meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .name-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .dep-name {
+    font-weight: 560;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: -0.005em;
+  }
+  .pin-ic { color: var(--sys-orange); display: inline-flex; flex-shrink: 0; }
+  .pin-ic svg { width: 11px; height: 11px; }
+  .dep-row.selected .pin-ic { color: #ffffff; }
+
+  .sub-line {
+    font-size: 11px;
+    color: var(--label-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+  }
 
   .badge {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 6px;
+    padding: 1px 6px;
     border-radius: 5px;
     font-size: 10px;
     font-weight: 600;
-    font-family: var(--font-mono);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.01em;
+    flex-shrink: 0;
   }
-  .badge-process { background: var(--accent-soft); color: var(--accent); }
-  .badge-docker { background: rgba(14, 165, 233, 0.16); color: #38bdf8; }
-  .badge-brew { background: var(--amber-soft); color: var(--amber); }
-  .badge-launchd { background: var(--purple-soft); color: var(--purple); }
+  .badge-process { background: var(--sys-blue-soft); color: var(--sys-blue); }
+  .badge-docker { background: var(--sys-cyan-soft); color: var(--sys-cyan); }
+  .badge-brew { background: var(--sys-orange-soft); color: var(--sys-orange-text); }
+  .badge-launchd { background: var(--sys-purple-soft); color: var(--sys-purple); }
+
+  .lan-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    background: var(--sys-orange-soft);
+    color: var(--sys-orange-text);
+    flex-shrink: 0;
+  }
 
   .status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
+    padding: 2px 7px;
     border-radius: 99px;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 560;
     text-transform: capitalize;
   }
-  .status-pill.running { background: var(--green-soft); color: var(--green); }
-  .status-pill.degraded { background: var(--amber-soft); color: var(--amber); }
-  .status-pill.crashed, .status-pill.error { background: var(--red-soft); color: var(--red); }
-  .status-pill.stopped { background: var(--slate-soft); color: var(--text-secondary); }
+  .status-pill.running { background: var(--sys-green-soft); color: var(--sys-green-text); }
+  .status-pill.degraded { background: var(--sys-orange-soft); color: var(--sys-orange-text); }
+  .status-pill.crashed, .status-pill.error { background: var(--sys-red-soft); color: var(--sys-red); }
+  .status-pill.stopped { background: var(--sys-gray-soft); color: var(--label-secondary); }
 
   .port-pill {
     display: inline-flex;
     align-items: center;
     font-family: var(--font-mono);
     font-size: 11.5px;
-    font-weight: 600;
+    font-weight: 560;
     padding: 2px 7px;
     border-radius: 6px;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    color: var(--accent);
+    background: var(--bg-control);
+    border: 1px solid var(--border-control);
+    color: var(--sys-blue);
     cursor: pointer;
-    text-decoration: none;
+    font-variant-numeric: tabular-nums;
   }
-  .port-pill:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .port-pill:hover { background: var(--sys-blue-soft); border-color: var(--sys-blue); }
 
   .git-chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--text-secondary);
-    max-width: 125px;
+    color: var(--label-secondary);
+    max-width: 132px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .dirty-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
+  .dirty-dot { width: 5.5px; height: 5.5px; border-radius: 50%; background: var(--sys-orange); flex-shrink: 0; }
 
-  .mono-cell { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+  .mono-cell {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--label-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 
-  /* Inspector Drawer */
+  .row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    opacity: 0.15;
+    transition: opacity 0.12s ease;
+  }
+  .dep-row:hover .row-actions,
+  .dep-row.selected .row-actions { opacity: 1; }
+
+  /* Right Inspector Pane — Native macOS Inspector */
   .inspector {
-    width: 430px;
+    width: 364px;
     flex-shrink: 0;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 11px;
+    background: var(--bg-inspector);
+    border-left: 1px solid var(--separator);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -466,108 +898,133 @@
   .inspector.hidden { display: none; }
 
   .insp-header {
-    padding: 13px 15px 10px;
-    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--separator);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
-  .insp-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .insp-title { font-size: 15px; font-weight: 700; word-break: break-word; }
-  .insp-controls { display: flex; flex-wrap: wrap; gap: 6px; }
-
-  .tabs {
+  .insp-title-row {
     display: flex;
-    gap: 2px;
-    padding: 6px 12px 0;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-surface-2);
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
   }
-  .tab {
-    padding: 7px 11px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-secondary);
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    transition: color 0.12s, border-color 0.12s;
+  .insp-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    word-break: break-word;
   }
-  .tab:hover { color: var(--text-primary); }
-  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .insp-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .insp-tabs-wrap {
+    padding: 10px 16px 0;
+    flex-shrink: 0;
+  }
 
   .insp-body {
     flex: 1;
     overflow-y: auto;
-    padding: 14px 15px;
+    padding: 14px 16px 18px;
     user-select: text;
   }
 
-  .field-group { margin-bottom: 13px; }
-  .field-label {
-    font-size: 10.5px;
+  /* Apple System Settings Grouped Inset Form */
+  .group-box {
+    background: var(--bg-grouped);
+    border: 1px solid var(--separator);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .group-row-kv {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8.5px 12px;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .group-row-kv:last-child { border-bottom: none; }
+  .group-k { color: var(--label-secondary); flex-shrink: 0; }
+  .group-v {
+    color: var(--label-primary);
+    font-weight: 520;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .group-v.mono { font-family: var(--font-mono); font-size: 11.5px; }
+
+  .section-label {
+    font-size: 11px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
-    margin-bottom: 4px;
+    color: var(--label-secondary);
+    margin: 0 0 6px 2px;
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
+
   .code-box {
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 8px 10px;
+    background: var(--bg-grouped);
+    border: 1px solid var(--separator);
+    border-radius: 9px;
+    padding: 9px 11px;
     font-family: var(--font-mono);
     font-size: 11.5px;
-    color: var(--text-primary);
+    color: var(--label-primary);
     word-break: break-all;
     white-space: pre-wrap;
+    margin-bottom: 14px;
+    line-height: 1.45;
   }
-  .kv-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .kv-card {
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
-  }
-  .kv-k { font-size: 10.5px; color: var(--text-muted); }
-  .kv-v { font-size: 13px; font-weight: 650; font-family: var(--font-mono); margin-top: 2px; }
 
   .log-console {
     background: var(--code-bg);
-    color: #e2e8f0;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px;
+    color: var(--code-fg);
+    border: 1px solid var(--separator);
+    border-radius: 9px;
+    padding: 10px 11px;
     font-family: var(--font-mono);
     font-size: 11px;
     line-height: 1.5;
     white-space: pre-wrap;
     word-break: break-word;
-    max-height: 440px;
+    max-height: 460px;
     overflow-y: auto;
   }
 
-  .env-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px; }
-  .env-table tr { border-bottom: 1px solid var(--border); }
-  .env-table td { padding: 6px 4px; vertical-align: top; }
-  .env-key { color: var(--accent); font-weight: 600; width: 38%; word-break: break-word; }
-  .env-val { color: var(--text-secondary); word-break: break-all; }
+  .env-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--bg-grouped);
+    border: 1px solid var(--separator);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .env-table tr { border-bottom: 1px solid var(--separator); }
+  .env-table tr:last-child { border-bottom: none; }
+  .env-table td { padding: 6.5px 9px; vertical-align: top; }
+  .env-key { color: var(--sys-blue); font-weight: 600; width: 38%; word-break: break-word; }
+  .env-val { color: var(--label-secondary); word-break: break-all; }
 
-  /* Sparkline */
   .sparkline-box {
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px;
-    margin-bottom: 12px;
+    background: var(--bg-grouped);
+    border: 1px solid var(--separator);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 14px;
   }
   .spark-bars {
     display: flex;
@@ -580,70 +1037,90 @@
     flex: 1;
     min-width: 5px;
     border-radius: 3px 3px 1px 1px;
-    transition: opacity 0.12s;
   }
-  .spark-bar.ok { background: var(--green); }
-  .spark-bar.fail { background: var(--red); }
+  .spark-bar.ok { background: var(--sys-green); }
+  .spark-bar.fail { background: var(--sys-red); }
 
   /* Events view */
-  .events-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; }
+  .events-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--separator);
+    font-size: 12px;
+    font-weight: 560;
+    color: var(--label-secondary);
+  }
+  .events-list {
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
   .event-item {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
     padding: 10px 12px;
-    border-radius: 8px;
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg-grouped);
+    border: 1px solid var(--separator);
   }
   .event-type {
-    font-family: var(--font-mono);
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 650;
     text-transform: uppercase;
+    letter-spacing: 0.03em;
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: 5px;
   }
-  .event-type.crashed, .event-type.health_degraded { background: var(--red-soft); color: var(--red); }
-  .event-type.started, .event-type.health_recovered { background: var(--green-soft); color: var(--green); }
-  .event-type.restarted { background: var(--amber-soft); color: var(--amber); }
-  .event-type.stopped { background: var(--slate-soft); color: var(--text-secondary); }
+  .event-type.crashed, .event-type.health_degraded { background: var(--sys-red-soft); color: var(--sys-red); }
+  .event-type.started, .event-type.health_recovered { background: var(--sys-green-soft); color: var(--sys-green-text); }
+  .event-type.restarted { background: var(--sys-orange-soft); color: var(--sys-orange-text); }
+  .event-type.stopped { background: var(--sys-gray-soft); color: var(--label-secondary); }
 
-  /* Modal */
+  /* Native macOS Sheet Modal */
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.58);
-    backdrop-filter: blur(4px);
+    background: rgba(0, 0, 0, 0.36);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     display: none;
     place-items: center;
     z-index: 100;
   }
   .modal-backdrop.open { display: grid; }
   .modal {
-    width: 540px;
+    width: 520px;
     max-width: 92vw;
     max-height: 88vh;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-strong);
+    background: var(--bg-inspector);
     border-radius: 13px;
-    box-shadow: var(--shadow);
+    box-shadow: var(--sheet-shadow);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    animation: sheetIn 0.16s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  @keyframes sheetIn {
+    from { opacity: 0; transform: scale(0.96) translateY(-8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
   }
   .modal-header {
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--border);
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid var(--separator);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-weight: 700;
-    font-size: 14px;
+    font-family: var(--font-display);
+    font-weight: 650;
+    font-size: 14.5px;
   }
   .modal-body {
-    padding: 15px 18px;
+    padding: 16px 18px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -652,237 +1129,360 @@
   }
   .modal-footer {
     padding: 12px 18px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--separator);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: var(--bg-surface-2);
+    background: var(--bg-content);
   }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-field { display: flex; flex-direction: column; gap: 4px; }
-  .form-field label { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+  .form-field label { font-size: 11.5px; font-weight: 560; color: var(--label-secondary); }
   .form-input, .form-textarea {
-    background: var(--bg-surface-2);
-    border: 1px solid var(--border);
+    background: var(--bg-grouped);
+    border: 1px solid var(--border-control);
     border-radius: 7px;
-    padding: 7px 10px;
-    color: var(--text-primary);
+    padding: 6.5px 9px;
+    color: var(--label-primary);
     font-size: 12.5px;
     font-family: var(--font-sans);
     outline: none;
   }
   .form-input.mono, .form-textarea.mono { font-family: var(--font-mono); font-size: 11.5px; }
-  .form-input:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-input:focus, .form-textarea:focus {
+    border-color: var(--sys-blue);
+    box-shadow: 0 0 0 3px var(--sys-blue-soft);
+  }
+
+  /* Native macOS Context Menu */
+  .ctx-menu {
+    position: fixed;
+    min-width: 196px;
+    padding: 5px;
+    border-radius: 9px;
+    background: var(--popover-bg);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(26px) saturate(180%);
+    box-shadow: var(--menu-shadow);
+    z-index: 300;
+    display: none;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .ctx-menu.open { display: flex; }
+  .ctx-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 10px;
+    border-radius: 5.5px;
+    font-size: 12.5px;
+    color: var(--label-primary);
+    cursor: default;
+  }
+  .ctx-item:hover { background: var(--sys-blue); color: #ffffff; }
+  .ctx-item.danger { color: var(--sys-red); }
+  .ctx-item.danger:hover { background: var(--sys-red); color: #ffffff; }
+  .ctx-sep { height: 1px; background: var(--separator); margin: 4px 6px; }
 
   .empty-state {
-    padding: 48px 20px;
+    padding: 60px 24px;
     text-align: center;
-    color: var(--text-muted);
+    color: var(--label-secondary);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
+  .empty-state strong { font-size: 14px; font-weight: 600; color: var(--label-primary); }
+  .empty-state span { font-size: 12.5px; max-width: 340px; line-height: 1.5; }
 
   .toast {
     position: fixed;
     bottom: 18px;
-    right: 20px;
-    background: var(--bg-surface-2);
-    color: var(--text-primary);
-    border: 1px solid var(--border-strong);
-    border-radius: 9px;
-    padding: 9px 14px;
-    font-size: 12.5px;
-    box-shadow: var(--shadow);
-    z-index: 200;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--popover-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    color: var(--label-primary);
+    box-shadow: var(--menu-shadow);
+    border-radius: 99px;
+    padding: 7px 15px;
+    font-size: 12px;
+    font-weight: 520;
+    z-index: 250;
     opacity: 0;
-    transform: translateY(8px);
-    transition: opacity 0.18s, transform 0.18s;
+    transition: opacity 0.16s ease, transform 0.16s ease;
     pointer-events: none;
   }
-  .toast.show { opacity: 1; transform: translateY(0); }
-  .toast.err { border-color: rgba(239, 68, 68, 0.5); color: var(--red); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.err { color: var(--sys-red); }
 
-  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 99px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.36); }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(142, 142, 147, 0.28);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(142, 142, 147, 0.48);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
 </style>
 </head>
 <body>
 <div class="app">
-  <!-- Sidebar -->
+  <!-- Native Translucent Sidebar -->
   <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-icon">D</div>
-      <div>
-        <div class="brand-title">DeployDeck</div>
-        <div class="brand-sub">Mac Deployment Tracker</div>
+    <div class="sidebar-drag" data-drag="1">
+      <span class="sidebar-app-tag">DeployDeck</span>
+    </div>
+
+    <div class="sidebar-scroll">
+      <div class="nav-section">Deployments</div>
+      <div class="nav-item active" data-view="active">
+        <span class="nav-left">
+          <span class="nav-icon ic-green">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2" fill="currentColor" stroke="none"/></svg>
+          </span>
+          Active
+        </span>
+        <span class="nav-count" id="cnt-active">0</span>
       </div>
-    </div>
+      <div class="nav-item" data-view="pinned">
+        <span class="nav-left">
+          <span class="nav-icon ic-orange">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5h5l-.8 4 2.3 2v1.2H4V8.5l2.3-2-.8-4Z"/><path d="M8 9.7V14"/></svg>
+          </span>
+          Pinned
+        </span>
+        <span class="nav-count" id="cnt-pinned">0</span>
+      </div>
+      <div class="nav-item" data-view="attention">
+        <span class="nav-left">
+          <span class="nav-icon ic-red">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 14 13H2L8 2.2Z"/><path d="M8 6.2v3.3"/><circle cx="8" cy="11.3" r="0.6" fill="currentColor" stroke="none"/></svg>
+          </span>
+          Attention
+        </span>
+        <span class="nav-count" id="cnt-attention">0</span>
+      </div>
 
-    <div class="nav-section">Deployments</div>
-    <div class="nav-item active" data-view="active">
-      <span class="nav-left"><span class="nav-dot" style="background:var(--green)"></span>Active</span>
-      <span class="nav-badge" id="cnt-active">0</span>
-    </div>
-    <div class="nav-item" data-view="pinned">
-      <span class="nav-left"><span class="nav-dot" style="background:var(--amber)"></span>Pinned Registry</span>
-      <span class="nav-badge" id="cnt-pinned">0</span>
-    </div>
-    <div class="nav-item" data-view="attention">
-      <span class="nav-left"><span class="nav-dot" style="background:var(--red)"></span>Attention</span>
-      <span class="nav-badge" id="cnt-attention">0</span>
-    </div>
+      <div class="nav-section">Sources</div>
+      <div class="nav-item" data-view="process">
+        <span class="nav-left">
+          <span class="nav-icon ic-blue">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.7-2 1.7M8.5 10h2.5"/></svg>
+          </span>
+          Processes
+        </span>
+        <span class="nav-count" id="cnt-process">0</span>
+      </div>
+      <div class="nav-item" data-view="docker">
+        <span class="nav-left">
+          <span class="nav-icon ic-cyan">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 13.5 5v6L8 14 2.5 11V5L8 2Z"/><path d="M2.5 5 8 8l5.5-3M8 8v6"/></svg>
+          </span>
+          Containers
+        </span>
+        <span class="nav-count" id="cnt-docker">0</span>
+      </div>
+      <div class="nav-item" data-view="brew">
+        <span class="nav-left">
+          <span class="nav-icon ic-orange">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h7v6a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-6Z"/><path d="M10.5 6.8h1.4a1.6 1.6 0 0 1 0 3.2h-1.4"/><path d="M5.5 3.3c.3-.8 1.2-.8 1.5 0M8.5 3.3c.3-.8 1.2-.8 1.5 0"/></svg>
+          </span>
+          Homebrew
+        </span>
+        <span class="nav-count" id="cnt-brew">0</span>
+      </div>
+      <div class="nav-item" data-view="launchd">
+        <span class="nav-left">
+          <span class="nav-icon ic-purple">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M3.9 3.9l1.1 1.1M11 11l1.1 1.1M12.1 3.9 11 5M5 11l-1.1 1.1"/></svg>
+          </span>
+          LaunchAgents
+        </span>
+        <span class="nav-count" id="cnt-launchd">0</span>
+      </div>
 
-    <div class="nav-section">Sources</div>
-    <div class="nav-item" data-view="process">
-      <span class="nav-left"><span class="nav-dot" style="background:var(--accent)"></span>Processes</span>
-      <span class="nav-badge" id="cnt-process">0</span>
-    </div>
-    <div class="nav-item" data-view="docker">
-      <span class="nav-left"><span class="nav-dot" style="background:#38bdf8"></span>Docker</span>
-      <span class="nav-badge" id="cnt-docker">0</span>
-    </div>
-    <div class="nav-item" data-view="brew">
-      <span class="nav-left"><span class="nav-dot" style="background:var(--amber)"></span>Brew Services</span>
-      <span class="nav-badge" id="cnt-brew">0</span>
-    </div>
-    <div class="nav-item" data-view="launchd">
-      <span class="nav-left"><span class="nav-dot" style="background:var(--purple)"></span>LaunchAgents</span>
-      <span class="nav-badge" id="cnt-launchd">0</span>
-    </div>
-
-    <div class="nav-section">Observability</div>
-    <div class="nav-item" data-view="events">
-      <span class="nav-left"><span class="nav-dot" style="background:#f472b6"></span>Health & Events</span>
-      <span class="nav-badge" id="cnt-events">0</span>
-    </div>
-    <div class="nav-item" data-view="system">
-      <span class="nav-left"><span class="nav-dot" style="background:var(--slate)"></span>System / Hidden</span>
-      <span class="nav-badge" id="cnt-system">0</span>
+      <div class="nav-section">Observability</div>
+      <div class="nav-item" data-view="events">
+        <span class="nav-left">
+          <span class="nav-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.2 2.4 7.4 1.8-4.7 1.2 1.5h2.9"/></svg>
+          </span>
+          Activity
+        </span>
+        <span class="nav-count" id="cnt-events">0</span>
+      </div>
+      <div class="nav-item" data-view="system">
+        <span class="nav-left">
+          <span class="nav-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 8s2.2-3.8 5.8-3.8S13.8 8 13.8 8s-2.2 3.8-5.8 3.8S2.2 8 2.2 8Z"/><circle cx="8" cy="8" r="1.6"/></svg>
+          </span>
+          System
+        </span>
+        <span class="nav-count" id="cnt-system">0</span>
+      </div>
     </div>
 
     <div class="sidebar-footer">
-      <div class="toggle-row" id="toggle-group">
+      <div class="pref-row" id="toggle-group">
         <span>Group similar</span>
-        <span class="switch on" id="sw-group"></span>
+        <span class="apple-switch on" id="sw-group"></span>
       </div>
-      <div class="toggle-row" id="toggle-login">
+      <div class="pref-row" id="toggle-login">
         <span>Launch at login</span>
-        <span class="switch" id="sw-login"></span>
+        <span class="apple-switch" id="sw-login"></span>
       </div>
-      <div class="toggle-row" id="toggle-theme">
-        <span>Light theme</span>
-        <span class="switch" id="sw-theme"></span>
+      <div class="segmented" id="appearance-seg" title="Appearance">
+        <button class="seg-btn active" data-app="system">Auto</button>
+        <button class="seg-btn" data-app="light">Light</button>
+        <button class="seg-btn" data-app="dark">Dark</button>
       </div>
     </div>
   </aside>
 
-  <!-- Main -->
+  <!-- Main Pane -->
   <main class="main">
-    <header class="topbar">
-      <div class="topbar-left">
-        <div class="search-wrap">
-          <input id="search-input" class="search-input" type="text" placeholder="Filter by name, port, git branch, path, tag..." />
+    <header class="toolbar" data-drag="1">
+      <div class="toolbar-title-group">
+        <div class="toolbar-title" id="view-title">Active Deployments</div>
+        <div class="toolbar-subtitle" id="view-subtitle">Scanning Mac…</div>
+      </div>
+
+      <div class="toolbar-right">
+        <div class="search-wrap" id="search-wrap">
+          <span class="search-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+          </span>
+          <input id="search-input" class="search-input" type="text" placeholder="Search" />
           <span class="search-kbd">⌘K</span>
+          <button class="search-clear" id="search-clear" title="Clear">×</button>
         </div>
-        <select id="sort-select" class="ctrl-select">
+
+        <select id="sort-select" class="mac-select" title="Sort deployments">
           <option value="default">Sort: Status</option>
           <option value="name">Sort: Name</option>
           <option value="port">Sort: Port</option>
           <option value="memory">Sort: Memory</option>
           <option value="cpu">Sort: CPU</option>
         </select>
-      </div>
-      <div class="topbar-actions">
-        <button class="btn" id="btn-health-all">Check Health</button>
-        <button class="btn" id="btn-refresh">Refresh</button>
-        <button class="btn btn-primary" id="btn-new">+ Register</button>
+
+        <div class="toolbar-divider"></div>
+
+        <button class="tb-btn" id="btn-health-all" title="Run HTTP health checks">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.2 2.4 7.4 1.8-4.7 1.2 1.5h2.9"/></svg>
+        </button>
+        <button class="tb-btn" id="btn-refresh" title="Refresh (⌘R)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.3 8a5.3 5.3 0 1 1-1.3-3.5"/><path d="M13.3 2.7v2.4h-2.4"/></svg>
+        </button>
+        <button class="tb-btn" id="btn-toggle-insp" title="Toggle Inspector (⌘I)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M10.2 2.5v11"/></svg>
+        </button>
+        <button class="btn btn-primary" id="btn-new" title="Register Deployment (⌘N)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
+          Register
+        </button>
       </div>
     </header>
 
-    <section class="kpi-strip">
-      <div class="kpi-card">
-        <div class="kpi-label">Active Deployments</div>
-        <div class="kpi-value" id="kpi-active">—</div>
-        <div class="kpi-sub" id="kpi-updated">Scanning Mac...</div>
+    <div class="status-ribbon">
+      <div class="ribbon-metrics">
+        <span class="ribbon-chip clickable" data-jump="active">
+          <span class="ribbon-dot" style="background:var(--sys-green)"></span>
+          <span id="rb-active">— active</span>
+        </span>
+        <span class="ribbon-chip clickable" data-jump="pinned">
+          <span class="ribbon-dot" style="background:var(--sys-orange)"></span>
+          <span id="rb-pinned">0 pinned</span>
+        </span>
+        <span class="ribbon-chip clickable" id="rb-att-wrap" data-jump="attention">
+          <span class="ribbon-dot" id="rb-att-dot" style="background:var(--sys-gray)"></span>
+          <span id="rb-attention">0 attention</span>
+        </span>
+        <span class="ribbon-chip">
+          <span id="rb-resources">—</span>
+        </span>
+        <span class="ribbon-chip">
+          <span class="ribbon-dot" id="rb-docker-dot" style="background:var(--sys-gray)"></span>
+          <span id="rb-docker">Docker —</span>
+        </span>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Pinned Registry</div>
-        <div class="kpi-value" id="kpi-pinned">—</div>
-        <div class="kpi-sub" id="kpi-pinned-sub">Pin services to track uptime</div>
-      </div>
-      <div class="kpi-card" id="kpi-attention-card">
-        <div class="kpi-label">Needs Attention</div>
-        <div class="kpi-value" id="kpi-attention">0</div>
-        <div class="kpi-sub" id="kpi-attention-sub">All tracked services healthy</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Resource Footprint</div>
-        <div class="kpi-value" id="kpi-ram">—</div>
-        <div class="kpi-sub" id="kpi-cpu">CPU: —</div>
-      </div>
-    </section>
+      <div class="ribbon-right" id="rb-updated">Updated —</div>
+    </div>
 
     <section class="workspace">
       <div class="list-pane" id="list-pane">
         <div class="list-header" id="list-header">
-          <div>Deployment</div>
-          <div>Port</div>
-          <div>Git / Source</div>
-          <div>Resources</div>
-          <div>Status</div>
-          <div style="text-align:right">Actions</div>
+          <div class="col-sort" data-sort="name">Deployment</div>
+          <div class="col-sort" data-sort="port">Port</div>
+          <div class="col-git">Git / Source</div>
+          <div class="col-sort" data-sort="memory">Resources</div>
+          <div class="col-sort col-status" data-sort="default">Status</div>
+          <div class="col-actions" style="text-align:right">Actions</div>
         </div>
         <div class="list-body" id="list-body"></div>
       </div>
 
-      <!-- Inspector Drawer -->
+      <!-- Native macOS Inspector -->
       <aside class="inspector hidden" id="inspector">
         <div class="insp-header">
           <div class="insp-title-row">
-            <div>
+            <div style="min-width:0">
               <div class="insp-title" id="insp-title">Deployment</div>
               <div class="sub-line" id="insp-subtitle" style="margin-top:2px"></div>
             </div>
-            <button class="btn btn-sm" id="btn-close-insp">✕</button>
+            <button class="btn-ghost-icon" id="btn-close-insp" title="Close Inspector (Esc)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg>
+            </button>
           </div>
           <div class="insp-controls" id="insp-controls"></div>
         </div>
-        <div class="tabs">
-          <div class="tab active" data-tab="overview">Overview</div>
-          <div class="tab" data-tab="health">Health</div>
-          <div class="tab" data-tab="logs">Logs</div>
-          <div class="tab" data-tab="env">Env & Files</div>
+
+        <div class="insp-tabs-wrap">
+          <div class="segmented" id="insp-tabs">
+            <button class="seg-btn active" data-tab="overview">Overview</button>
+            <button class="seg-btn" data-tab="health">Health</button>
+            <button class="seg-btn" data-tab="logs">Logs</button>
+            <button class="seg-btn" data-tab="env">Env</button>
+          </div>
         </div>
+
         <div class="insp-body" id="insp-body"></div>
       </aside>
     </section>
   </main>
 </div>
 
-<!-- Pin / Register Modal -->
+<!-- Pin / Register macOS Sheet -->
 <div class="modal-backdrop" id="reg-modal">
   <div class="modal">
     <div class="modal-header">
       <span id="modal-title">Register Deployment</span>
-      <button class="btn btn-sm" id="btn-close-modal">✕</button>
+      <button class="btn-ghost-icon" id="btn-close-modal" title="Close">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg>
+      </button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="f-id" />
       <div class="form-row">
         <div class="form-field">
-          <label>Name *</label>
+          <label>Name</label>
           <input id="f-name" class="form-input" placeholder="e.g. Media Vision API" />
         </div>
         <div class="form-field">
           <label>Source</label>
           <select id="f-source" class="form-input">
             <option value="process">Process</option>
-            <option value="docker">Docker</option>
-            <option value="brew">Brew Service</option>
+            <option value="docker">Container</option>
+            <option value="brew">Homebrew Service</option>
             <option value="launchd">LaunchAgent</option>
           </select>
         </div>
@@ -890,24 +1490,24 @@
       <div class="form-row">
         <div class="form-field">
           <label>Match Port (TCP)</label>
-          <input id="f-port" class="form-input mono" type="number" placeholder="e.g. 8080" />
+          <input id="f-port" class="form-input mono" type="number" placeholder="8080" />
         </div>
         <div class="form-field">
           <label>Tags (comma separated)</label>
-          <input id="f-tags" class="form-input" placeholder="api, rust, prod-local" />
+          <input id="f-tags" class="form-input" placeholder="api, rust, local" />
         </div>
       </div>
       <div class="form-field">
-        <label>Start Command (used for Start / Restart)</label>
-        <input id="f-start-cmd" class="form-input mono" placeholder="e.g. ./target/release/server --port 8080" />
+        <label>Start Command</label>
+        <input id="f-start-cmd" class="form-input mono" placeholder="./target/release/server --port 8080" />
       </div>
       <div class="form-field">
-        <label>Working Directory (CWD)</label>
+        <label>Working Directory</label>
         <input id="f-cwd" class="form-input mono" placeholder="/Users/you/projects/my-service" />
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label>URL (Open in Browser)</label>
+          <label>URL</label>
           <input id="f-url" class="form-input mono" placeholder="http://127.0.0.1:8080" />
         </div>
         <div class="form-field">
@@ -917,7 +1517,7 @@
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label>Match Command Substring (optional)</label>
+          <label>Match Command Substring</label>
           <input id="f-match-cmd" class="form-input mono" placeholder="binary or script name" />
         </div>
         <div class="form-field">
@@ -927,9 +1527,9 @@
       </div>
       <div class="form-field">
         <label>Notes</label>
-        <textarea id="f-notes" class="form-textarea" rows="2" placeholder="What does this deployment do?"></textarea>
+        <textarea id="f-notes" class="form-textarea" rows="2" placeholder="Optional description"></textarea>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer">
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label-secondary);cursor:default">
         <input id="f-autocheck" type="checkbox" checked />
         Automatically run HTTP health checks when running
       </label>
@@ -940,16 +1540,46 @@
       </div>
       <div style="display:flex;gap:8px">
         <button class="btn" id="btn-cancel-modal">Cancel</button>
-        <button class="btn btn-primary" id="btn-save-reg">Save Deployment</button>
+        <button class="btn btn-primary" id="btn-save-reg">Save</button>
       </div>
     </div>
   </div>
 </div>
 
+<!-- Native Context Menu -->
+<div class="ctx-menu" id="ctx-menu"></div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 (() => {
+  // Crisp SF-style monoline SVGs
+  const IC = {
+    open: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 3.2H3.8a1.3 1.3 0 0 0-1.3 1.3v7.7a1.3 1.3 0 0 0 1.3 1.3h7.7a1.3 1.3 0 0 0 1.3-1.3V9.8"/><path d="M9.5 2.5h4v4M13.3 2.7 7.6 8.4"/></svg>`,
+    copy: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="7.5" height="8" rx="1.4"/><path d="M10.5 5.5V3.9a1.4 1.4 0 0 0-1.4-1.4H4.4A1.4 1.4 0 0 0 3 3.9v6.2a1.4 1.4 0 0 0 1.4 1.4h1.1"/></svg>`,
+    restart: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 8a5.2 5.2 0 1 1-1.3-3.4"/><path d="M13.2 2.8v2.3h-2.3"/></svg>`,
+    stop: `<svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="4" width="8" height="8" rx="1.6"/></svg>`,
+    start: `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.6a.7.7 0 0 1 1.06-.6l6.7 4.4a.7.7 0 0 1 0 1.2l-6.7 4.4A.7.7 0 0 1 5 12.4V3.6Z"/></svg>`,
+    kill: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2 3.8 9H8l-1 5 5.2-7H8l1-5Z"/></svg>`,
+    folder: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 4.4a1.2 1.2 0 0 1 1.2-1.2h3l1.3 1.4h4.9a1.2 1.2 0 0 1 1.2 1.2v5.8a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2V4.4Z"/></svg>`,
+    pin: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5h5l-.8 4 2.3 2v1.2H4V8.5l2.3-2-.8-4Z"/><path d="M8 9.7V14"/></svg>`,
+    pinFill: `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.3 2.2h5.4l-.8 4 2.3 2v1.4H8.7V14H7.3V9.6H3.8V8.2l2.3-2-.8-4Z"/></svg>`,
+    chevRight: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg>`,
+    chevDown: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>`,
+  };
+
+  const VIEW_TITLES = {
+    active: "Active Deployments",
+    pinned: "Pinned Registry",
+    attention: "Needs Attention",
+    process: "Processes",
+    docker: "Containers",
+    brew: "Homebrew Services",
+    launchd: "LaunchAgents",
+    events: "Activity & Health",
+    system: "System Listeners",
+  };
+
   // IPC Bridge
   let reqSeq = 1;
   const pending = new Map();
@@ -998,11 +1628,26 @@
     autoTail: true,
     revealSecrets: false,
     envFilter: "",
-    theme: localStorage.getItem("dd_theme") || "dark",
+    appearance: localStorage.getItem("dd_appearance") || "system",
   };
 
-  document.documentElement.setAttribute("data-theme", state.theme);
-  document.getElementById("sw-theme").classList.toggle("on", state.theme === "light");
+  function applyAppearance(mode, notifyNative = true) {
+    state.appearance = mode;
+    localStorage.setItem("dd_appearance", mode);
+    if (mode === "system") {
+      document.documentElement.removeAttribute("data-appearance");
+    } else {
+      document.documentElement.setAttribute("data-appearance", mode);
+    }
+    document.querySelectorAll("#appearance-seg .seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.app === mode);
+    });
+    if (notifyNative) {
+      rpc("set_appearance", { mode }).catch(() => {});
+    }
+  }
+
+  applyAppearance(state.appearance, true);
   document.getElementById("sw-group").classList.toggle("on", state.groupSimilar);
 
   let toastTimer = null;
@@ -1011,7 +1656,7 @@
     el.textContent = msg;
     el.className = "toast show" + (isErr ? " err" : "");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
   function esc(s) {
@@ -1044,6 +1689,13 @@
     try {
       return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     } catch { return iso; }
+  }
+
+  function isLanExposed(dep) {
+    return (dep.ports || []).some((p) => {
+      const a = (p.bind_addr || "").trim();
+      return a === "*" || a === "0.0.0.0" || a === "::" || a === "[::]";
+    });
   }
 
   function getSelectedDeployment() {
@@ -1080,21 +1732,11 @@
     if (q) {
       list = list.filter((d) => {
         const hay = [
-          d.name,
-          d.group_name,
-          d.notes,
-          d.command,
-          d.cwd,
-          d.url,
-          d.source,
-          d.status,
+          d.name, d.group_name, d.notes, d.command, d.cwd, d.url, d.source, d.status,
           d.primary_port ? String(d.primary_port) : "",
           d.git ? `${d.git.repo_name} ${d.git.branch} ${d.git.commit}` : "",
           ...(d.tags || []),
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
+        ].filter(Boolean).join(" ").toLowerCase();
         return hay.includes(q);
       });
     }
@@ -1109,6 +1751,14 @@
       list.sort((a, b) => (b.cpu_percent || 0) - (a.cpu_percent || 0));
     }
     return list;
+  }
+
+  function setView(view) {
+    state.view = view;
+    document.querySelectorAll(".nav-item").forEach((n) => {
+      n.classList.toggle("active", n.dataset.view === view);
+    });
+    renderAll();
   }
 
   function renderAll() {
@@ -1132,24 +1782,30 @@
 
     document.getElementById("sw-login").classList.toggle("on", !!summary.launch_at_login);
 
-    // KPIs
-    document.getElementById("kpi-active").textContent = summary.active_deployments;
-    document.getElementById("kpi-updated").textContent = `Updated ${fmtTime(summary.updated_at)}`;
-    document.getElementById("kpi-pinned").textContent = summary.total_pinned > 0
-      ? `${summary.pinned_running} / ${summary.total_pinned}`
-      : "0";
-    document.getElementById("kpi-pinned-sub").textContent = summary.total_pinned > 0
-      ? "Pinned deployments running"
-      : "Pin services to track crashes";
+    // Unified toolbar title & subtitle
+    document.getElementById("view-title").textContent = VIEW_TITLES[state.view] || "Deployments";
+    const visibleCount = state.view === "events" ? events.length : filteredDeployments().length;
+    document.getElementById("view-subtitle").textContent =
+      state.view === "events"
+        ? `${events.length} recorded event${events.length === 1 ? "" : "s"}`
+        : `${visibleCount} item${visibleCount === 1 ? "" : "s"} · ${fmtMem(summary.total_memory_mb)} RAM · ${summary.total_cpu_percent.toFixed(1)}% CPU`;
 
-    document.getElementById("kpi-attention").textContent = summary.attention_count;
-    document.getElementById("kpi-attention-card").classList.toggle("warn", summary.attention_count > 0);
-    document.getElementById("kpi-attention-sub").textContent = summary.attention_count > 0
-      ? "Crashed, degraded, or stopped pinned"
-      : "All tracked services healthy";
+    // Status ribbon
+    document.getElementById("rb-active").textContent = `${summary.active_deployments} active`;
+    document.getElementById("rb-pinned").textContent = summary.total_pinned > 0
+      ? `${summary.pinned_running}/${summary.total_pinned} pinned up`
+      : "0 pinned";
+    document.getElementById("rb-attention").textContent = summary.attention_count > 0
+      ? `${summary.attention_count} need attention`
+      : "All healthy";
+    document.getElementById("rb-att-wrap").classList.toggle("alert", summary.attention_count > 0);
+    document.getElementById("rb-att-dot").style.background = summary.attention_count > 0 ? "var(--sys-red)" : "var(--sys-green)";
+    document.getElementById("rb-resources").textContent = `${fmtMem(summary.total_memory_mb)} · ${summary.total_cpu_percent.toFixed(1)}% CPU`;
+    document.getElementById("rb-docker").textContent = summary.docker_available ? "Docker online" : "Docker offline";
+    document.getElementById("rb-docker-dot").style.background = summary.docker_available ? "var(--sys-cyan)" : "var(--sys-gray)";
+    document.getElementById("rb-updated").textContent = `Updated ${fmtTime(summary.updated_at)}`;
 
-    document.getElementById("kpi-ram").textContent = fmtMem(summary.total_memory_mb);
-    document.getElementById("kpi-cpu").textContent = `CPU: ${summary.total_cpu_percent.toFixed(1)}% · Docker ${summary.docker_available ? "online" : "offline"}`;
+    document.getElementById("btn-toggle-insp").classList.toggle("active", !!getSelectedDeployment());
 
     renderList();
     renderInspector();
@@ -1163,12 +1819,12 @@
       header.style.display = "none";
       const events = state.snapshot.events || [];
       if (events.length === 0) {
-        body.innerHTML = `<div class="empty-state"><strong>No events recorded yet</strong><span>Starts, stops, crashes, and health transitions will appear here.</span></div>`;
+        body.innerHTML = `<div class="empty-state"><strong>No Activity Yet</strong><span>Starts, stops, unexpected crashes, and HTTP health transitions will appear here automatically.</span></div>`;
         return;
       }
       body.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg-surface-2)">
-          <span style="font-weight:600;font-size:12px">Health & Lifecycle Event Timeline (${events.length})</span>
+        <div class="events-bar">
+          <span>Timeline (${events.length})</span>
           <button class="btn btn-sm" id="btn-clear-events">Clear History</button>
         </div>
         <div class="events-list">
@@ -1177,9 +1833,9 @@
               <div>
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
                   <span class="event-type ${esc(ev.event_type)}">${esc(ev.event_type.replace("_", " "))}</span>
-                  <strong>${esc(ev.deployment_name)}</strong>
+                  <strong style="font-size:13px">${esc(ev.deployment_name)}</strong>
                 </div>
-                <div style="color:var(--text-secondary);font-size:12px">${esc(ev.message)}</div>
+                <div style="color:var(--label-secondary);font-size:12px">${esc(ev.message)}</div>
               </div>
               <div class="mono-cell" style="white-space:nowrap">${fmtTime(ev.created_at)}</div>
             </div>
@@ -1189,7 +1845,7 @@
       const clearBtn = document.getElementById("btn-clear-events");
       if (clearBtn) clearBtn.onclick = async () => {
         await rpc("clear_events");
-        showToast("Event history cleared");
+        showToast("Activity history cleared");
       };
       return;
     }
@@ -1199,15 +1855,16 @@
     if (items.length === 0) {
       let hint = "No matching deployments found.";
       if (state.view === "docker" && !state.snapshot.summary.docker_available) {
-        hint = "Docker / Colima daemon is not currently running.";
+        hint = "Docker or Colima daemon is not currently running.";
       } else if (state.view === "pinned") {
-        hint = "Pin any discovered deployment or click + Register to track stopped services and health checks.";
+        hint = "Pin any discovered deployment or click Register to monitor crashes, uptime, and restart commands.";
+      } else if (state.view === "attention") {
+        hint = "Everything looks healthy right now.";
       }
-      body.innerHTML = `<div class="empty-state"><strong>Nothing here</strong><span>${esc(hint)}</span></div>`;
+      body.innerHTML = `<div class="empty-state"><strong>Nothing Here</strong><span>${esc(hint)}</span></div>`;
       return;
     }
 
-    // Group similar unpinned running processes (e.g. multiple worker instances) if enabled
     const rowsHtml = [];
     if (state.groupSimilar) {
       const buckets = new Map();
@@ -1228,7 +1885,7 @@
           rowsHtml.push(`
             <div class="group-row" data-group="${esc(gKey)}">
               <div class="name-cell">
-                <span style="font-size:10px;color:var(--text-muted);width:12px">${expanded ? "▼" : "▶"}</span>
+                <span style="display:inline-flex;color:var(--label-tertiary);width:13px">${expanded ? IC.chevDown : IC.chevRight}</span>
                 <span class="status-dot running"></span>
                 <div class="name-meta">
                   <div class="name-line">
@@ -1239,10 +1896,10 @@
                 </div>
               </div>
               <div class="mono-cell">${esc(portLabel)}</div>
-              <div>${first.git ? `<span class="git-chip">${esc(first.git.branch)}@${esc(first.git.commit)}</span>` : `<span class="badge badge-process">process</span>`}</div>
+              <div class="col-git">${first.git ? `<span class="git-chip">${esc(first.git.branch)}@${esc(first.git.commit)}</span>` : `<span class="badge badge-process">process</span>`}</div>
               <div class="mono-cell">${fmtMem(totalMem)} · ${totalCpu.toFixed(0)}%</div>
-              <div><span class="status-pill running">running</span></div>
-              <div class="row-actions" style="color:var(--text-muted);font-size:11px">${expanded ? "Hide" : "Expand"}</div>
+              <div class="col-status"><span class="status-pill running">running</span></div>
+              <div class="row-actions col-actions" style="opacity:0.8;font-size:11.5px;color:var(--label-secondary)">${expanded ? "Collapse" : "Expand"}</div>
             </div>
           `);
           if (expanded) {
@@ -1258,7 +1915,6 @@
 
     body.innerHTML = rowsHtml.join("");
 
-    // Bind events
     body.querySelectorAll(".group-row").forEach((el) => {
       el.onclick = () => {
         const g = el.dataset.group;
@@ -1276,15 +1932,20 @@
         renderAll();
         loadInspection(key);
       };
+      el.oncontextmenu = (e) => {
+        e.preventDefault();
+        const key = el.dataset.key;
+        state.selectedKey = key;
+        renderAll();
+        loadInspection(key);
+        openContextMenu(e.clientX, e.clientY, key);
+      };
     });
 
     body.querySelectorAll("[data-action]").forEach((el) => {
       el.onclick = async (e) => {
         e.stopPropagation();
-        const act = el.dataset.action;
-        const key = el.dataset.key;
-        const url = el.dataset.url;
-        await runRowAction(act, key, url);
+        await runRowAction(el.dataset.action, el.dataset.key, el.dataset.url);
       };
     });
   }
@@ -1293,6 +1954,7 @@
     const selected = d.key === state.selectedKey ? " selected" : "";
     const childCls = isChild ? " child-row" : "";
     const isUp = d.status === "running" || d.status === "degraded";
+    const lan = isUp && isLanExposed(d);
 
     const portHtml = d.primary_port
       ? `<span class="port-pill" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url || `http://127.0.0.1:${d.primary_port}`)}" title="Open in browser">:${d.primary_port}${d.ports.length > 1 ? `+${d.ports.length - 1}` : ""}</span>`
@@ -1307,10 +1969,10 @@
       : `<span class="mono-cell">—</span>`;
 
     const subText = d.notes || d.cwd || d.command || "";
-    const healthDot = d.health && d.health.last_ok === true
-      ? `<span title="Health OK (${d.health.last_latency_ms}ms)" style="color:var(--green);font-size:10px;margin-left:3px">✓${d.health.last_latency_ms}ms</span>`
+    const healthMeta = d.health && d.health.last_ok === true
+      ? `<span class="health-meta" style="color:var(--sys-green-text);font-size:10.5px;font-family:var(--font-mono);flex-shrink:0" title="Health OK (${d.health.last_latency_ms}ms)">${d.health.last_latency_ms}ms</span>`
       : d.health && d.health.last_ok === false
-      ? `<span title="Health Failed: ${esc(d.health.last_error || '')}" style="color:var(--red);font-size:10px;margin-left:3px">✕</span>`
+      ? `<span class="health-meta" style="color:var(--sys-red);font-size:10.5px;font-weight:600;flex-shrink:0" title="${esc(d.health.last_error || 'Health failed')}">!</span>`
       : "";
 
     return `
@@ -1319,48 +1981,115 @@
           <span class="status-dot ${esc(d.status)}"></span>
           <div class="name-meta">
             <div class="name-line">
-              ${d.pinned ? `<span class="pin-star" title="Pinned in Registry">★</span>` : ""}
+              ${d.pinned ? `<span class="pin-ic" title="Pinned">${IC.pinFill}</span>` : ""}
               <span class="dep-name">${esc(d.name)}</span>
               ${d.source !== "process" ? `<span class="badge badge-${esc(d.source)}">${esc(d.source)}</span>` : ""}
-              ${healthDot}
+              ${lan ? `<span class="lan-pill" title="Bound to all interfaces (LAN reachable)">LAN</span>` : ""}
+              ${healthMeta}
             </div>
             <div class="sub-line">${esc(subText)}</div>
           </div>
         </div>
         <div>${portHtml}</div>
-        <div>${gitHtml}</div>
+        <div class="col-git">${gitHtml}</div>
         <div>${resHtml}</div>
-        <div><span class="status-pill ${esc(d.status)}">${esc(d.status)}</span></div>
-        <div class="row-actions">
-          ${d.url ? `<button class="btn btn-icon" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url)}" title="Open URL">↗</button>` : ""}
+        <div class="col-status"><span class="status-pill ${esc(d.status)}">${esc(d.status)}</span></div>
+        <div class="row-actions col-actions">
+          ${d.url ? `<button class="btn-ghost-icon" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url)}" title="Open URL">${IC.open}</button>` : ""}
+          ${d.url ? `<button class="btn-ghost-icon" data-action="copy_url" data-key="${esc(d.key)}" data-url="${esc(d.url)}" title="Copy URL">${IC.copy}</button>` : ""}
           ${isUp
-            ? `<button class="btn btn-icon" data-action="restart" data-key="${esc(d.key)}" title="Restart">↻</button>
-               <button class="btn btn-icon btn-danger" data-action="stop" data-key="${esc(d.key)}" title="Stop">■</button>`
-            : `<button class="btn btn-icon btn-success" data-action="start" data-key="${esc(d.key)}" title="Start">▶</button>`}
-          <button class="btn btn-icon" data-action="pin" data-key="${esc(d.key)}" title="${d.pinned ? "Edit Registry Entry" : "Pin to Registry"}">${d.pinned ? "★" : "☆"}</button>
+            ? `<button class="btn-ghost-icon" data-action="restart" data-key="${esc(d.key)}" title="Restart">${IC.restart}</button>
+               <button class="btn-ghost-icon danger" data-action="stop" data-key="${esc(d.key)}" title="Stop">${IC.stop}</button>`
+            : `<button class="btn-ghost-icon success" data-action="start" data-key="${esc(d.key)}" title="Start">${IC.start}</button>`}
+          <button class="btn-ghost-icon" data-action="pin" data-key="${esc(d.key)}" title="${d.pinned ? "Edit Pinned Entry" : "Pin to Registry"}">${d.pinned ? IC.pinFill : IC.pin}</button>
         </div>
       </div>
     `;
   }
+
+  // Native-feeling macOS Context Menu
+  function closeContextMenu() {
+    document.getElementById("ctx-menu").classList.remove("open");
+  }
+
+  function openContextMenu(x, y, key) {
+    const dep = state.snapshot?.deployments.find((d) => d.key === key);
+    if (!dep) return;
+    const isUp = dep.status === "running" || dep.status === "degraded";
+    const menu = document.getElementById("ctx-menu");
+    const items = [];
+
+    if (dep.url) {
+      items.push(`<div class="ctx-item" data-ctx="open">Open in Browser</div>`);
+      items.push(`<div class="ctx-item" data-ctx="copy_url">Copy URL</div>`);
+    }
+    if (dep.primary_port) {
+      items.push(`<div class="ctx-item" data-ctx="copy_port">Copy Port (:${dep.primary_port})</div>`);
+    }
+    if (dep.cwd) {
+      items.push(`<div class="ctx-item" data-ctx="reveal">Reveal in Finder</div>`);
+    }
+    items.push(`<div class="ctx-sep"></div>`);
+    if (isUp) {
+      items.push(`<div class="ctx-item" data-ctx="restart">Restart</div>`);
+      items.push(`<div class="ctx-item danger" data-ctx="stop">Stop</div>`);
+      if (dep.source === "process") {
+        items.push(`<div class="ctx-item danger" data-ctx="kill">Force Kill (SIGKILL)</div>`);
+      }
+    } else {
+      items.push(`<div class="ctx-item" data-ctx="start">Start</div>`);
+    }
+    items.push(`<div class="ctx-sep"></div>`);
+    items.push(`<div class="ctx-item" data-ctx="pin">${dep.pinned ? "Edit Pinned Entry…" : "Pin to Registry…"}</div>`);
+
+    menu.innerHTML = items.join("");
+    menu.classList.add("open");
+
+    const mw = menu.offsetWidth;
+    const mh = menu.offsetHeight;
+    const left = Math.min(x, window.innerWidth - mw - 10);
+    const top = Math.min(y, window.innerHeight - mh - 10);
+    menu.style.left = `${Math.max(8, left)}px`;
+    menu.style.top = `${Math.max(8, top)}px`;
+
+    menu.querySelectorAll("[data-ctx]").forEach((el) => {
+      el.onclick = async () => {
+        closeContextMenu();
+        const act = el.dataset.ctx;
+        if (act === "copy_port") copyText(String(dep.primary_port));
+        else if (act === "reveal") {
+          try { await rpc("reveal_path", { path: dep.cwd }); } catch (e) { showToast(e.message, true); }
+        } else {
+          await runRowAction(act, dep.key, dep.url);
+        }
+      };
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#ctx-menu")) closeContextMenu();
+  });
 
   async function runRowAction(act, key, url) {
     const dep = state.snapshot?.deployments.find((d) => d.key === key);
     try {
       if (act === "open") {
         await rpc("open_url", { url: url || dep?.url });
+      } else if (act === "copy_url") {
+        copyText(url || dep?.url);
       } else if (act === "start") {
-        showToast(`Starting ${dep?.name || key}...`);
+        showToast(`Starting ${dep?.name || key}…`);
         const res = await rpc("start", { key });
         showToast(res.message || "Started");
       } else if (act === "stop") {
-        showToast(`Stopping ${dep?.name || key}...`);
+        showToast(`Stopping ${dep?.name || key}…`);
         const res = await rpc("stop", { key, force: false });
         showToast(res.message || "Stopped");
       } else if (act === "kill") {
         const res = await rpc("stop", { key, force: true });
         showToast(res.message || "Force killed");
       } else if (act === "restart") {
-        showToast(`Restarting ${dep?.name || key}...`);
+        showToast(`Restarting ${dep?.name || key}…`);
         const res = await rpc("restart", { key });
         showToast(res.message || "Restarted");
       } else if (act === "pin" && dep) {
@@ -1388,9 +2117,7 @@
         }
       }
       renderInspector();
-    } catch (e) {
-      // ignore if process exited
-    }
+    } catch {}
   }
 
   async function loadLogs() {
@@ -1416,23 +2143,23 @@
 
     document.getElementById("insp-title").textContent = dep.name;
     document.getElementById("insp-subtitle").textContent = [
-      dep.source.toUpperCase(),
+      dep.source,
       dep.pid ? `PID ${dep.pid}` : null,
-      dep.primary_port ? `Port ${dep.primary_port}` : null,
-      dep.status.toUpperCase(),
+      dep.primary_port ? `:${dep.primary_port}` : null,
+      dep.status,
     ].filter(Boolean).join(" · ");
 
     const isUp = dep.status === "running" || dep.status === "degraded";
     const ctrlEl = document.getElementById("insp-controls");
     ctrlEl.innerHTML = `
       ${isUp
-        ? `<button class="btn btn-sm" data-ia="restart">↻ Restart</button>
-           <button class="btn btn-sm btn-danger" data-ia="stop">■ Stop</button>
-           ${dep.source === "process" ? `<button class="btn btn-sm btn-danger" data-ia="kill">⚡ Kill</button>` : ""}`
-        : `<button class="btn btn-sm btn-success" data-ia="start">▶ Start</button>`}
-      ${dep.url ? `<button class="btn btn-sm" data-ia="open">↗ Open URL</button>` : ""}
-      ${dep.cwd ? `<button class="btn btn-sm" data-ia="reveal">📁 Reveal</button>` : ""}
-      <button class="btn btn-sm" data-ia="pin">${dep.pinned ? "★ Edit Pin" : "☆ Pin"}</button>
+        ? `<button class="btn btn-sm" data-ia="restart">${IC.restart} Restart</button>
+           <button class="btn btn-sm btn-danger" data-ia="stop">${IC.stop} Stop</button>
+           ${dep.source === "process" ? `<button class="btn btn-sm btn-danger" data-ia="kill">${IC.kill} Kill</button>` : ""}`
+        : `<button class="btn btn-sm btn-success" data-ia="start">${IC.start} Start</button>`}
+      ${dep.url ? `<button class="btn btn-sm" data-ia="open">${IC.open} Open</button>` : ""}
+      ${dep.cwd ? `<button class="btn btn-sm" data-ia="reveal">${IC.folder} Finder</button>` : ""}
+      <button class="btn btn-sm" data-ia="pin">${dep.pinned ? IC.pinFill : IC.pin} ${dep.pinned ? "Edit" : "Pin"}</button>
     `;
     ctrlEl.querySelectorAll("[data-ia]").forEach((b) => {
       b.onclick = async () => {
@@ -1445,7 +2172,7 @@
       };
     });
 
-    document.querySelectorAll(".inspector .tab").forEach((t) => {
+    document.querySelectorAll("#insp-tabs .seg-btn").forEach((t) => {
       t.classList.toggle("active", t.dataset.tab === state.inspectorTab);
     });
 
@@ -1453,48 +2180,38 @@
 
     if (state.inspectorTab === "overview") {
       body.innerHTML = `
-        <div class="kv-grid">
-          <div class="kv-card"><div class="kv-k">Status</div><div class="kv-v"><span class="status-pill ${esc(dep.status)}">${esc(dep.status)}</span></div></div>
-          <div class="kv-card"><div class="kv-k">Uptime</div><div class="kv-v">${fmtUptime(dep.uptime_secs)}</div></div>
-          <div class="kv-card"><div class="kv-k">Memory (RSS)</div><div class="kv-v">${fmtMem(dep.memory_mb)}</div></div>
-          <div class="kv-card"><div class="kv-k">CPU</div><div class="kv-v">${dep.cpu_percent.toFixed(1)}%</div></div>
+        <div class="group-box">
+          <div class="group-row-kv"><span class="group-k">Status</span><span class="group-v"><span class="status-pill ${esc(dep.status)}">${esc(dep.status)}</span></span></div>
+          <div class="group-row-kv"><span class="group-k">Uptime</span><span class="group-v mono">${fmtUptime(dep.uptime_secs)}</span></div>
+          <div class="group-row-kv"><span class="group-k">Memory (RSS)</span><span class="group-v mono">${fmtMem(dep.memory_mb)}</span></div>
+          <div class="group-row-kv"><span class="group-k">CPU</span><span class="group-v mono">${dep.cpu_percent.toFixed(1)}%</span></div>
+          ${dep.pid ? `<div class="group-row-kv"><span class="group-k">PID</span><span class="group-v mono">${dep.pid}</span></div>` : ""}
+          ${dep.git ? `<div class="group-row-kv"><span class="group-k">Git</span><span class="group-v mono">${esc(dep.git.branch)}@${esc(dep.git.commit)} ${dep.git.dirty ? "• dirty" : ""}</span></div>` : ""}
         </div>
 
         ${dep.ports && dep.ports.length > 0 ? `
-          <div class="field-group">
-            <div class="field-label">Listening Ports</div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px">
-              ${dep.ports.map((p) => `<span class="port-pill" data-open-port="http://127.0.0.1:${p.port}">${esc(p.bind_addr)}:${p.port}</span>`).join("")}
-            </div>
-          </div>
-        ` : ""}
-
-        ${dep.git ? `
-          <div class="field-group">
-            <div class="field-label">Git Repository</div>
-            <div class="code-box">${esc(dep.git.repo_name)} · <strong>${esc(dep.git.branch)}</strong> @ ${esc(dep.git.commit)} ${dep.git.dirty ? `<span style="color:var(--amber)">(uncommitted changes)</span>` : `<span style="color:var(--green)">(clean)</span>`}</div>
+          <div class="section-label">Listening Ports</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+            ${dep.ports.map((p) => {
+              const exposed = p.bind_addr === "*" || p.bind_addr === "0.0.0.0" || p.bind_addr === "::";
+              return `<span class="port-pill" data-open-port="http://127.0.0.1:${p.port}">${esc(p.bind_addr)}:${p.port}${exposed ? " (LAN)" : ""}</span>`;
+            }).join("")}
           </div>
         ` : ""}
 
         ${dep.cwd ? `
-          <div class="field-group">
-            <div class="field-label">Working Directory <button class="btn btn-sm" id="btn-copy-cwd">Copy</button></div>
-            <div class="code-box">${esc(dep.cwd)}</div>
-          </div>
+          <div class="section-label"><span>Working Directory</span><button class="btn btn-sm" id="btn-copy-cwd">Copy</button></div>
+          <div class="code-box">${esc(dep.cwd)}</div>
         ` : ""}
 
         ${dep.command ? `
-          <div class="field-group">
-            <div class="field-label">Command <button class="btn btn-sm" id="btn-copy-cmd">Copy</button></div>
-            <div class="code-box">${esc(dep.command)}</div>
-          </div>
+          <div class="section-label"><span>Command</span><button class="btn btn-sm" id="btn-copy-cmd">Copy</button></div>
+          <div class="code-box">${esc(dep.command)}</div>
         ` : ""}
 
         ${dep.notes ? `
-          <div class="field-group">
-            <div class="field-label">Notes</div>
-            <div class="code-box" style="font-family:var(--font-sans)">${esc(dep.notes)}</div>
-          </div>
+          <div class="section-label">Notes</div>
+          <div class="code-box" style="font-family:var(--font-sans)">${esc(dep.notes)}</div>
         ` : ""}
       `;
 
@@ -1514,23 +2231,22 @@
       const depEvents = (state.snapshot.events || []).filter((e) => e.deployment_key === dep.key).slice(0, 15);
 
       body.innerHTML = `
-        <div class="field-group">
-          <div class="field-label">HTTP Health Endpoint</div>
-          <div style="display:flex;gap:6px">
-            <input id="health-url-input" class="form-input mono" style="flex:1" value="${esc(targetUrl)}" placeholder="http://127.0.0.1:8080/health" />
-            <button class="btn btn-primary" id="btn-ping-now">Ping Now</button>
-          </div>
+        <div class="section-label">HTTP Health Endpoint</div>
+        <div style="display:flex;gap:6px;margin-bottom:14px">
+          <input id="health-url-input" class="form-input mono" style="flex:1" value="${esc(targetUrl)}" placeholder="http://127.0.0.1:8080/health" />
+          <button class="btn btn-primary" id="btn-ping-now">Ping</button>
         </div>
 
-        <div class="kv-grid">
-          <div class="kv-card"><div class="kv-k">Last Check</div><div class="kv-v">${h?.last_ok == null ? "—" : h.last_ok ? `<span style="color:var(--green)">HTTP ${h.last_status_code || "OK"}</span>` : `<span style="color:var(--red)">${esc(h.last_error || "Failed")}</span>`}</div></div>
-          <div class="kv-card"><div class="kv-k">Latency / Uptime</div><div class="kv-v">${h?.last_latency_ms != null ? `${h.last_latency_ms}ms` : "—"} ${h?.uptime_pct != null ? `· ${h.uptime_pct}%` : ""}</div></div>
+        <div class="group-box">
+          <div class="group-row-kv"><span class="group-k">Last Result</span><span class="group-v mono">${h?.last_ok == null ? "—" : h.last_ok ? `<span style="color:var(--sys-green-text)">HTTP ${h.last_status_code || "OK"}</span>` : `<span style="color:var(--sys-red)">${esc(h.last_error || "Failed")}</span>`}</span></div>
+          <div class="group-row-kv"><span class="group-k">Latency</span><span class="group-v mono">${h?.last_latency_ms != null ? `${h.last_latency_ms} ms` : "—"}</span></div>
+          <div class="group-row-kv"><span class="group-k">Uptime</span><span class="group-v mono">${h?.uptime_pct != null ? `${h.uptime_pct}%` : "—"}</span></div>
         </div>
 
         <div class="sparkline-box">
-          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted)">
-            <span>Recent Health Checks (${recent.length})</span>
-            <span>${h?.last_checked_at ? `Last: ${fmtTime(h.last_checked_at)}` : "No checks yet"}</span>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--label-secondary)">
+            <span>Recent Checks (${recent.length})</span>
+            <span>${h?.last_checked_at ? fmtTime(h.last_checked_at) : "None yet"}</span>
           </div>
           ${recent.length > 0 ? `
             <div class="spark-bars">
@@ -1540,28 +2256,26 @@
                 return `<div class="spark-bar ${r.ok ? "ok" : "fail"}" style="height:${pct}%" title="${esc(tip)}"></div>`;
               }).join("")}
             </div>
-          ` : `<div style="padding:14px 0;text-align:center;color:var(--text-muted);font-size:12px">Click "Ping Now" or pin with a Health URL to monitor automatically.</div>`}
+          ` : `<div style="padding:14px 0;text-align:center;color:var(--label-tertiary);font-size:12px">Click Ping or pin with a Health URL to monitor automatically.</div>`}
         </div>
 
-        <div class="field-group">
-          <div class="field-label">Status & Crash History</div>
-          ${depEvents.length > 0 ? depEvents.map((ev) => `
-            <div class="event-item" style="margin-bottom:6px;padding:8px 10px">
-              <div>
-                <span class="event-type ${esc(ev.event_type)}">${esc(ev.event_type.replace("_", " "))}</span>
-                <span style="font-size:12px;margin-left:6px;color:var(--text-secondary)">${esc(ev.message)}</span>
-              </div>
-              <span class="mono-cell">${fmtTime(ev.created_at)}</span>
+        <div class="section-label">Status & Crash History</div>
+        ${depEvents.length > 0 ? depEvents.map((ev) => `
+          <div class="event-item" style="margin-bottom:6px;padding:8px 10px">
+            <div>
+              <span class="event-type ${esc(ev.event_type)}">${esc(ev.event_type.replace("_", " "))}</span>
+              <span style="font-size:12px;margin-left:6px;color:var(--label-secondary)">${esc(ev.message)}</span>
             </div>
-          `).join("") : `<div style="color:var(--text-muted);font-size:12px">No events recorded for this deployment yet.</div>`}
-        </div>
+            <span class="mono-cell">${fmtTime(ev.created_at)}</span>
+          </div>
+        `).join("") : `<div style="color:var(--label-tertiary);font-size:12px">No events recorded for this deployment yet.</div>`}
       `;
 
       document.getElementById("btn-ping-now").onclick = async () => {
         const u = document.getElementById("health-url-input").value.trim();
         if (!u) return showToast("Enter an HTTP URL first", true);
         try {
-          showToast(`Checking ${u}...`);
+          showToast(`Checking ${u}…`);
           const rec = await rpc("check_health_one", { key: dep.key, url: u });
           showToast(rec.ok ? `Healthy: HTTP ${rec.status_code} (${rec.latency_ms}ms)` : `Unhealthy: ${rec.error || "Failed"}`, !rec.ok);
         } catch (err) {
@@ -1574,8 +2288,8 @@
       if (sources.length === 0) {
         body.innerHTML = `
           <div class="empty-state">
-            <strong>No log file detected for this process</strong>
-            <span>Processes started or restarted by DeployDeck automatically stream stdout & stderr into managed logs, and open <code>.log</code> files / Docker logs / LaunchAgent logs are detected automatically.</span>
+            <strong>No Log File Detected</strong>
+            <span>Deployments started by DeployDeck automatically stream stdout & stderr here, alongside open .log files, LaunchAgent logs, and Docker logs.</span>
           </div>
         `;
         return;
@@ -1583,18 +2297,18 @@
 
       body.innerHTML = `
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
-          <select id="log-source-select" class="ctrl-select" style="flex:1">
+          <select id="log-source-select" class="mac-select" style="flex:1">
             ${sources.map((s) => `<option value="${esc(s.id)}" ${s.id === state.selectedLogSource ? "selected" : ""}>${esc(s.label)}</option>`).join("")}
           </select>
-          <button class="btn btn-sm" id="btn-reload-logs">Refresh</button>
+          <button class="btn btn-sm" id="btn-reload-logs">Reload</button>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11px;color:var(--text-muted)">
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11.5px;color:var(--label-secondary)">
+          <label style="display:flex;align-items:center;gap:6px;cursor:default">
             <input type="checkbox" id="chk-autotail" ${state.autoTail ? "checked" : ""} /> Auto-tail (3s)
           </label>
-          <span>${state.logsData ? `${state.logsData.line_count} lines` : "Loading..."}</span>
+          <span class="mono-cell">${state.logsData ? `${state.logsData.line_count} lines` : "Loading…"}</span>
         </div>
-        <div class="log-console" id="log-console">${esc(state.logsData ? state.logsData.content || "(Log file is empty)" : "Loading logs...")}</div>
+        <div class="log-console" id="log-console">${esc(state.logsData ? state.logsData.content || "(Log file is empty)" : "Loading logs…")}</div>
       `;
 
       document.getElementById("log-source-select").onchange = (e) => {
@@ -1614,26 +2328,24 @@
 
       body.innerHTML = `
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
-          <input id="env-filter" class="form-input" style="flex:1" placeholder="Filter environment variables..." value="${esc(state.envFilter)}" />
-          <button class="btn btn-sm" id="btn-reveal-secrets">${state.revealSecrets ? "Hide secrets" : "Reveal secrets"}</button>
+          <input id="env-filter" class="form-input" style="flex:1" placeholder="Filter environment…" value="${esc(state.envFilter)}" />
+          <button class="btn btn-sm" id="btn-reveal-secrets">${state.revealSecrets ? "Hide Secrets" : "Reveal"}</button>
         </div>
         ${vars.length > 0 ? `
-          <div class="field-label">Environment Variables (${filteredVars.length} / ${vars.length})</div>
+          <div class="section-label">Environment (${filteredVars.length} / ${vars.length})</div>
           <table class="env-table">
             ${filteredVars.map((v) => `
               <tr>
                 <td class="env-key">${esc(v.key)}</td>
-                <td class="env-val">${v.sensitive && !state.revealSecrets ? `<span style="color:var(--amber)">••••••••</span>` : esc(v.value)}</td>
+                <td class="env-val">${v.sensitive && !state.revealSecrets ? `<span style="color:var(--sys-orange-text)">••••••••</span>` : esc(v.value)}</td>
               </tr>
             `).join("")}
           </table>
-        ` : `<div style="color:var(--text-muted);font-size:12px;margin-bottom:14px">Environment variables are available for running local processes owned by your user.</div>`}
+        ` : `<div style="color:var(--label-tertiary);font-size:12px;margin-bottom:14px">Environment variables are available for running local processes owned by your user.</div>`}
 
         ${files.length > 0 ? `
-          <div class="field-group" style="margin-top:16px">
-            <div class="field-label">Open Files (${files.length})</div>
-            <div class="code-box" style="max-height:180px;overflow-y:auto">${files.map(esc).join("\n")}</div>
-          </div>
+          <div class="section-label" style="margin-top:14px">Open Files (${files.length})</div>
+          <div class="code-box" style="max-height:180px;overflow-y:auto">${files.map(esc).join("\n")}</div>
         ` : ""}
       `;
 
@@ -1656,13 +2368,13 @@
     );
   }
 
-  // Modal for Pin / Register
+  // Sheet Modal
   function openRegistryModal(dep = null) {
     const modal = document.getElementById("reg-modal");
     const delBtn = document.getElementById("btn-delete-reg");
 
     if (dep) {
-      document.getElementById("modal-title").textContent = dep.registry_id ? "Edit Tracked Deployment" : "Pin Deployment to Registry";
+      document.getElementById("modal-title").textContent = dep.registry_id ? "Edit Tracked Deployment" : "Pin Deployment";
       document.getElementById("f-id").value = dep.registry_id || "";
       document.getElementById("f-name").value = dep.name || "";
       document.getElementById("f-source").value = dep.source || "process";
@@ -1679,19 +2391,11 @@
       delBtn.style.display = dep.registry_id ? "inline-flex" : "none";
       modal.dataset.serviceRef = dep.service_ref || "";
     } else {
-      document.getElementById("modal-title").textContent = "Register New Deployment";
-      document.getElementById("f-id").value = "";
-      document.getElementById("f-name").value = "";
+      document.getElementById("modal-title").textContent = "Register Deployment";
+      ["f-id", "f-name", "f-port", "f-tags", "f-start-cmd", "f-cwd", "f-url", "f-health-url", "f-match-cmd", "f-notes"]
+        .forEach((id) => { document.getElementById(id).value = ""; });
       document.getElementById("f-source").value = "process";
-      document.getElementById("f-port").value = "";
-      document.getElementById("f-tags").value = "";
-      document.getElementById("f-start-cmd").value = "";
-      document.getElementById("f-cwd").value = "";
-      document.getElementById("f-url").value = "";
-      document.getElementById("f-health-url").value = "";
-      document.getElementById("f-match-cmd").value = "";
       document.getElementById("f-interval").value = 30;
-      document.getElementById("f-notes").value = "";
       document.getElementById("f-autocheck").checked = true;
       delBtn.style.display = "none";
       modal.dataset.serviceRef = "";
@@ -1704,19 +2408,36 @@
     document.getElementById("reg-modal").classList.remove("open");
   }
 
-  // Event listeners
+  // Event bindings
   document.querySelectorAll(".nav-item").forEach((el) => {
+    el.onclick = () => setView(el.dataset.view);
+  });
+
+  document.querySelectorAll("[data-jump]").forEach((el) => {
+    el.onclick = () => setView(el.dataset.jump);
+  });
+
+  document.querySelectorAll(".col-sort").forEach((el) => {
     el.onclick = () => {
-      document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
-      el.classList.add("active");
-      state.view = el.dataset.view;
-      renderAll();
+      state.sort = el.dataset.sort;
+      document.getElementById("sort-select").value = state.sort;
+      renderList();
     };
   });
 
-  document.getElementById("search-input").oninput = (e) => {
+  const searchInput = document.getElementById("search-input");
+  const searchWrap = document.getElementById("search-wrap");
+  searchInput.oninput = (e) => {
     state.search = e.target.value;
-    renderList();
+    searchWrap.classList.toggle("has-value", state.search.length > 0);
+    renderAll();
+  };
+  document.getElementById("search-clear").onclick = () => {
+    state.search = "";
+    searchInput.value = "";
+    searchWrap.classList.remove("has-value");
+    renderAll();
+    searchInput.focus();
   };
 
   document.getElementById("sort-select").onchange = (e) => {
@@ -1726,31 +2447,45 @@
 
   document.getElementById("btn-refresh").onclick = async () => {
     await rpc("refresh");
-    showToast("Refreshed deployments");
+    showToast("Refreshed");
   };
 
   document.getElementById("btn-health-all").onclick = async () => {
-    showToast("Running HTTP health checks...");
+    showToast("Checking health endpoints…");
     try {
       const res = await rpc("run_health_all");
-      showToast(`Checked ${res.checked} endpoints`);
+      showToast(`Checked ${res.checked} endpoint${res.checked === 1 ? "" : "s"}`);
     } catch (e) {
       showToast(e.message, true);
+    }
+  };
+
+  document.getElementById("btn-toggle-insp").onclick = () => {
+    if (state.selectedKey) {
+      state.selectedKey = null;
+      renderAll();
+    } else {
+      const first = filteredDeployments()[0];
+      if (first) {
+        state.selectedKey = first.key;
+        renderAll();
+        loadInspection(first.key);
+      }
     }
   };
 
   document.getElementById("btn-new").onclick = () => openRegistryModal(null);
   document.getElementById("btn-close-modal").onclick = closeRegistryModal;
   document.getElementById("btn-cancel-modal").onclick = closeRegistryModal;
+  document.getElementById("reg-modal").onclick = (e) => {
+    if (e.target.id === "reg-modal") closeRegistryModal();
+  };
 
   document.getElementById("btn-save-reg").onclick = async () => {
     const name = document.getElementById("f-name").value.trim();
     if (!name) return showToast("Name is required", true);
     const portVal = document.getElementById("f-port").value.trim();
-    const tags = document.getElementById("f-tags").value
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const tags = document.getElementById("f-tags").value.split(",").map((s) => s.trim()).filter(Boolean);
 
     const payload = {
       id: document.getElementById("f-id").value.trim() || null,
@@ -1775,7 +2510,7 @@
       const saved = await rpc("upsert_registry", payload);
       closeRegistryModal();
       state.selectedKey = `reg:${saved.id}`;
-      showToast(`Saved "${saved.name}" to registry`);
+      showToast(`Saved "${saved.name}"`);
     } catch (e) {
       showToast(e.message, true);
     }
@@ -1799,7 +2534,7 @@
     renderAll();
   };
 
-  document.querySelectorAll(".inspector .tab").forEach((t) => {
+  document.querySelectorAll("#insp-tabs .seg-btn").forEach((t) => {
     t.onclick = () => {
       state.inspectorTab = t.dataset.tab;
       renderInspector();
@@ -1816,12 +2551,9 @@
     renderList();
   };
 
-  document.getElementById("toggle-theme").onclick = () => {
-    state.theme = state.theme === "dark" ? "light" : "dark";
-    localStorage.setItem("dd_theme", state.theme);
-    document.documentElement.setAttribute("data-theme", state.theme);
-    document.getElementById("sw-theme").classList.toggle("on", state.theme === "light");
-  };
+  document.querySelectorAll("#appearance-seg .seg-btn").forEach((b) => {
+    b.onclick = () => applyAppearance(b.dataset.app, true);
+  });
 
   document.getElementById("toggle-login").onclick = async () => {
     const cur = !!state.snapshot?.summary.launch_at_login;
@@ -1833,18 +2565,43 @@
     }
   };
 
-  // Keyboard shortcuts
+  // Native macOS keyboard shortcuts & list arrow navigation
   window.addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    const inField = e.target.matches("input, textarea, select");
+    if (e.metaKey && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      document.getElementById("search-input").focus();
+      searchInput.focus();
+      searchInput.select();
+    } else if (e.metaKey && e.key.toLowerCase() === "r") {
+      e.preventDefault();
+      rpc("refresh").then(() => showToast("Refreshed"));
+    } else if (e.metaKey && e.key.toLowerCase() === "n") {
+      e.preventDefault();
+      openRegistryModal(null);
+    } else if (e.metaKey && e.key.toLowerCase() === "i") {
+      e.preventDefault();
+      document.getElementById("btn-toggle-insp").click();
     } else if (e.key === "Escape") {
+      closeContextMenu();
       if (document.getElementById("reg-modal").classList.contains("open")) {
         closeRegistryModal();
       } else if (state.selectedKey) {
         state.selectedKey = null;
         renderAll();
       }
+    } else if (!inField && (e.key === "ArrowDown" || e.key === "ArrowUp") && state.view !== "events") {
+      const rows = Array.from(document.querySelectorAll(".dep-row"));
+      if (rows.length === 0) return;
+      e.preventDefault();
+      const idx = rows.findIndex((r) => r.dataset.key === state.selectedKey);
+      const next = e.key === "ArrowDown"
+        ? Math.min(rows.length - 1, idx + 1)
+        : Math.max(0, idx <= 0 ? 0 : idx - 1);
+      const key = rows[next].dataset.key;
+      state.selectedKey = key;
+      renderAll();
+      loadInspection(key);
+      rows[next].scrollIntoView({ block: "nearest" });
     }
   });
 
@@ -1855,12 +2612,16 @@
     }
   }, 3000);
 
-  // Window dragging on macOS transparent titlebar regions
-  document.querySelectorAll(".topbar, .brand").forEach((el) => {
+  // macOS titlebar drag + double-click zoom
+  document.querySelectorAll("[data-drag='1']").forEach((el) => {
     el.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
       if (e.target.closest("input, button, select, textarea, a")) return;
-      rpc("drag_window");
+      if (e.detail === 2) {
+        rpc("toggle_maximize");
+      } else {
+        rpc("drag_window");
+      }
     });
   });
 
