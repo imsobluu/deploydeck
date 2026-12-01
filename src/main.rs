@@ -636,9 +636,11 @@ fn init_macos_app_menu() {}
 fn apply_macos_vibrancy(window: &tao::window::Window) {
     use objc2::{MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::{
-        NSAutoresizingMaskOptions, NSColor, NSVisualEffectBlendingMode, NSVisualEffectMaterial,
-        NSVisualEffectState, NSVisualEffectView, NSWindow, NSWindowOrderingMode,
+        NSAutoresizingMaskOptions, NSColor, NSToolbar, NSVisualEffectBlendingMode,
+        NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView, NSWindow,
+        NSWindowOrderingMode, NSWindowToolbarStyle,
     };
+    use objc2_foundation::NSString;
 
     let Some(mtm) = MainThreadMarker::new() else {
         return;
@@ -652,6 +654,13 @@ fn apply_macos_vibrancy(window: &tao::window::Window) {
         ns_win.setOpaque(false);
         let clear = NSColor::clearColor();
         ns_win.setBackgroundColor(Some(&clear));
+
+        // Attach a hidden unified toolbar so macOS positions traffic lights inside the floating glass sidebar
+        let toolbar_id = NSString::from_str("DeployDeckToolbar");
+        let toolbar = NSToolbar::initWithIdentifier(NSToolbar::alloc(mtm), &toolbar_id);
+        toolbar.setShowsBaselineSeparator(false);
+        ns_win.setToolbar(Some(&toolbar));
+        ns_win.setToolbarStyle(NSWindowToolbarStyle::Unified);
 
         if let Some(content_view) = ns_win.contentView() {
             let bounds = content_view.bounds();

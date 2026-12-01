@@ -118,19 +118,20 @@ impl HealthEngine {
                 if dep.status == DeploymentStatus::Stopped || dep.status == DeploymentStatus::Crashed {
                     continue;
                 }
-                let url = if let Some(hu) = dep.health_url.as_ref().filter(|u| !u.trim().is_empty()) {
-                    if !force && !dep.auto_check {
+                let (url, strict) =
+                    if let Some(hu) = dep.health_url.as_ref().filter(|u| !u.trim().is_empty()) {
+                        if !force && !dep.auto_check {
+                            continue;
+                        }
+                        (hu.clone(), true)
+                    } else if force {
+                        match &dep.url {
+                            Some(u) if !dep.is_system_noise => (u.clone(), false),
+                            _ => continue,
+                        }
+                    } else {
                         continue;
-                    }
-                    hu.clone()
-                } else if force {
-                    match &dep.url {
-                        Some(u) if !dep.is_system_noise => u.clone(),
-                        _ => continue,
-                    }
-                } else {
-                    continue;
-                };
+                    };
 
                 let interval = intervals.get(&dep.key).copied().unwrap_or(30);
                 let due = force
@@ -140,14 +141,16 @@ impl HealthEngine {
                         .unwrap_or(true);
 
                 if due {
-                    targets.push((dep.key.clone(), dep.name.clone(), dep.pinned, url));
+                    targets.push((dep.key.clone(), dep.name.clone(), dep.pinned, url, strict));
                 }
             }
         }
 
         let mut checked = 0;
-        for (key, name, pinned, url) in targets {
-            let _ = self.check_one_with_pin(&key, &name, &url, pinned).await;
+        for (key, name, pinned, url, strict) in targets {
+            let _ = self
+                .check_one_with_opts(&key, &name, &url, pinned, strict)
+                .await;
             checked += 1;
         }
         checked
@@ -160,16 +163,17 @@ impl HealthEngine {
         url: &str,
     ) -> anyhow::Result<HealthCheckRecord> {
         let is_pinned = deployment_key.starts_with("reg:");
-        self.check_one_with_pin(deployment_key, deployment_name, url, is_pinned)
+        self.check_one_with_opts(deployment_key, deployment_name, url, is_pinned, true)
             .await
     }
 
-    async fn check_one_with_pin(
+    async fn check_one_with_opts(
         &self,
         deployment_key: &str,
         deployment_name: &str,
         url: &str,
         is_pinned: bool,
+        strict_status: bool,
     ) -> anyhow::Result<HealthCheckRecord> {
         {
             let mut map = self.last_checked.lock().unwrap();
@@ -183,7 +187,13 @@ impl HealthEngine {
         let (status_code, ok, error) = match resp {
             Ok(r) => {
                 let code = r.status().as_u16();
-                let is_ok = (200..400).contains(&code);
+                // For explicitly configured health URLs, require 2xx/3xx.
+                // For ad-hoc root probes on unpinned API servers, any non-5xx HTTP response proves the server is alive.
+                let is_ok = if strict_status {
+                    (200..400).contains(&code)
+                } else {
+                    (100..500).contains(&code)
+                };
                 let err = if is_ok {
                     None
                 } else {

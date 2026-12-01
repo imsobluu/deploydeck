@@ -193,12 +193,20 @@ impl DiscoveryEngine {
 
         let active_deployments = deployments
             .iter()
-            .filter(|d| !d.is_system_noise && d.status == DeploymentStatus::Running)
+            .filter(|d| {
+                !d.is_system_noise
+                    && (d.status == DeploymentStatus::Running
+                        || d.status == DeploymentStatus::Degraded)
+            })
             .count();
         let total_pinned = deployments.iter().filter(|d| d.pinned).count();
         let pinned_running = deployments
             .iter()
-            .filter(|d| d.pinned && d.status == DeploymentStatus::Running)
+            .filter(|d| {
+                d.pinned
+                    && (d.status == DeploymentStatus::Running
+                        || d.status == DeploymentStatus::Degraded)
+            })
             .count();
         let attention_count = deployments
             .iter()
@@ -213,12 +221,20 @@ impl DiscoveryEngine {
 
         let total_memory_mb: f64 = deployments
             .iter()
-            .filter(|d| !d.is_system_noise && d.status == DeploymentStatus::Running)
+            .filter(|d| {
+                !d.is_system_noise
+                    && (d.status == DeploymentStatus::Running
+                        || d.status == DeploymentStatus::Degraded)
+            })
             .map(|d| d.memory_mb)
             .sum();
         let total_cpu_percent: f32 = deployments
             .iter()
-            .filter(|d| !d.is_system_noise && d.status == DeploymentStatus::Running)
+            .filter(|d| {
+                !d.is_system_noise
+                    && (d.status == DeploymentStatus::Running
+                        || d.status == DeploymentStatus::Degraded)
+            })
             .map(|d| d.cpu_percent)
             .sum();
 
@@ -680,7 +696,12 @@ impl DiscoveryEngine {
                         .or_else(|| d.url.clone())
                         .unwrap_or_default();
 
-                    if d.status == DeploymentStatus::Running && !last.ok {
+                    // Only promote failed HTTP checks to Degraded when the user explicitly
+                    // pinned the deployment or configured a dedicated health_url.
+                    if d.status == DeploymentStatus::Running
+                        && !last.ok
+                        && (d.pinned || d.health_url.is_some())
+                    {
                         d.status = DeploymentStatus::Degraded;
                     }
 
