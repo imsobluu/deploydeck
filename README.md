@@ -52,7 +52,15 @@ Tracks listening TCP processes, Docker/Colima containers, Homebrew services, and
 
 ## Quickstart
 
-### Download a pre-built release
+### Install with Homebrew (recommended)
+
+```sh
+brew install --cask imsobluu/tap/deploydeck
+```
+
+This installs `DeployDeck.app` into `/Applications` and links the `deploydeck` CLI (`deploydeck status`, `deploydeck mcp`) onto your `PATH`.
+
+### Or download a pre-built release
 
 Download the latest Universal macOS build (Apple Silicon & Intel) from [GitHub Releases](https://github.com/imsobluu/deploydeck/releases/latest):
 

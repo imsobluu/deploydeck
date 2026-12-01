@@ -51,6 +51,10 @@ By default, releases are ad-hoc signed. To enable Apple Developer ID signing and
 - `APPLE_APP_SPECIFIC_PASSWORD` — app-specific password (for `notarytool`)
 - `APPLE_TEAM_ID` — 10-character Apple Team ID
 
+To also auto-bump [`imsobluu/homebrew-tap`](https://github.com/imsobluu/homebrew-tap) on each release, add:
+
+- `HOMEBREW_TAP_TOKEN` — fine-grained GitHub PAT with `Contents: Read and write` access on `imsobluu/homebrew-tap`
+
 ## Licensing
 
 By contributing to DeployDeck, you agree that your contributions will be dual-licensed under both the [MIT License](LICENSE-MIT) and the [Apache License, Version 2.0](LICENSE-APACHE).

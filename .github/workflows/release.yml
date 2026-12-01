@@ -179,3 +179,33 @@ jobs:
             dist/release/DeployDeck-${{ steps.meta.outputs.version }}-macos-universal.dmg
             dist/release/DeployDeck-${{ steps.meta.outputs.version }}-macos-universal.zip
             dist/release/SHA256SUMS.txt
+
+      - name: Update Homebrew Tap Cask (optional)
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [[ -z "$HOMEBREW_TAP_TOKEN" ]]; then
+            echo "==> HOMEBREW_TAP_TOKEN secret not set; skipping automatic Homebrew tap bump."
+            exit 0
+          fi
+
+          VERSION="${DEPLOYDECK_VERSION}"
+          DMG_SHA="$(awk '/\.dmg$/ { print $1; exit }' dist/release/SHA256SUMS.txt)"
+          TAP_DIR="$RUNNER_TEMP/homebrew-tap"
+
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/imsobluu/homebrew-tap.git" "$TAP_DIR"
+          cd "$TAP_DIR"
+
+          sed -i '' "s/^  version \".*\"/  version \"${VERSION}\"/" Casks/deploydeck.rb
+          sed -i '' "s/^  sha256 \".*\"/  sha256 \"${DMG_SHA}\"/" Casks/deploydeck.rb
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet Casks/deploydeck.rb; then
+            git add Casks/deploydeck.rb
+            git commit -m "Update deploydeck to v${VERSION}"
+            git push origin main
+            echo "==> Updated imsobluu/homebrew-tap to v${VERSION}"
+          else
+            echo "==> Homebrew tap already at v${VERSION}"
+          fi
