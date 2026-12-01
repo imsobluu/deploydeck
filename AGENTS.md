@@ -1,0 +1,62 @@
+# AGENTS.md
+
+Guidance for AI coding agents working on `deploydeck`. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full system design.
+
+## Commands
+
+- **Fast compile check (use during iteration):** `cargo check`
+- **Lint:** `cargo clippy --all-targets`
+- **Debug CLI smoke test (verifies discovery + SQLite end-to-end without GUI):** `cargo run -- status`
+- **Release bundle (`dist/DeployDeck.app`):** `./scripts/bundle-macos.sh`
+- **Install into `~/Applications/DeployDeck.app`:** `./scripts/bundle-macos.sh --install`
+
+PREFER `cargo check` and `cargo run -- status` during development. AVOID running `./scripts/bundle-macos.sh` (full LTO release build) until changes are ready to test in the macOS app bundle.
+
+## Layout & Module Boundaries
+
+Single Rust binary crate (`src/`) with an embedded single-file frontend (`assets/index.html` via `include_str!`):
+
+- `src/models.rs` — Pure serializable domain types (`Deployment`, `DashboardSnapshot`, `RegistryEntry`, `HealthSummary`, `InspectionDetails`, etc.). No I/O or platform code.
+- `src/storage.rs` — SQLite persistence (`rusqlite`, bundled) under `~/Library/Application Support/DeployDeck/deploydeck.db`. Tables: `registry`, `health_checks`, `events`. Owns `Mutex<Connection>`.
+- `src/discovery.rs` — Read-only OS/runtime probing (`lsof`, `ps`, `git`, `docker`, `brew services`, `launchctl` / `~/Library/LaunchAgents`), noise classification, friendly naming, registry reconciliation, and short-TTL caching. Never mutates processes.
+- `src/health.rs` — Async HTTP health checks (`reqwest` with `rustls-tls`), transition detection (`health_degraded` / `health_recovered`), and result persistence via `Storage`.
+- `src/control.rs` — All side effects: starting/stopping/restarting processes, Docker containers, Homebrew services, and LaunchAgents; managed log capture; env/open-file inspection; `open_url` / `reveal_path`; Login Item plist management.
+- `src/tray.rs` — macOS menu bar icon (`tray-icon`) and dynamic `muda` menu generation with signature-based diffing to avoid rebuilding the menu on unchanged ticks.
+- `src/main.rs` — Event loop (`tao`), webview (`wry`) custom protocol (`deploydeck://localhost/`), AppKit vibrancy (`NSVisualEffectView`) & appearance sync, Tokio background poll/health loop, IPC dispatch (`handle_ipc_message`), and CLI `status` mode.
+- `assets/index.html` — Self-contained HTML/CSS/JS UI using Apple macOS HIG styling and `window.ipc.postMessage` RPC.
+- `scripts/bundle-macos.sh` — Builds release binary, writes `Info.plist`, generates `AppIcon.icns` via Swift CoreGraphics + `iconutil`, and ad-hoc signs `dist/DeployDeck.app`.
+
+Keep dependencies acyclic: `models` <- `storage` <- `discovery` / `health` / `control` / `tray` <- `main`.
+
+## IPC Contract (`assets/index.html` <-> `src/main.rs`)
+
+- Requests from JS: `window.ipc.postMessage(JSON.stringify({ id, cmd, payload }))`.
+- Responses from Rust: `window.__deploydeckResolve({ id, ok, data?, error? })`.
+- Background pushes from Rust: `window.__deploydeckSnapshot(DashboardSnapshot)` and `window.__deploydeckSelect(key)`.
+- When adding a new IPC command, register it in `handle_ipc_message` in `src/main.rs` and handle errors by returning `anyhow::Result<Value>` (do not panic inside the async handler).
+
+## Invariants & Conventions
+
+- **Keep the UI thread non-blocking**: Run subprocess discovery (`lsof`, `ps`, `docker`, `brew`, `git`), log reads, and start/stop commands on Tokio's blocking pool (`tokio::task::spawn_blocking`), never on the `tao` event loop thread.
+- **macOS `PATH` augmentation**: GUI `.app` bundles launch with a minimal `PATH`. Always invoke external tools (`brew`, `docker`, `colima`, `git`, etc.) through `discovery::run_cmd` or with `discovery::augmented_path()`.
+- **No external runtime assets**: `assets/index.html` must stay self-contained (inline CSS, JS, and SVG icons; no CDN links or external fonts).
+- **Apple macOS HIG**:
+  - Preserve transparent `html`/`body`/`.app` backgrounds and translucent `.sidebar` so the native `NSVisualEffectView` shines through.
+  - Support all three appearance modes (`system`, `light`, `dark`) and keep `set_appearance` synced with `NSWindow.setAppearance`.
+  - Use Apple semantic system colors and SF-style monoline SVGs—avoid raw Unicode/emoji button glyphs.
+  - Test split-pane responsiveness when the right Inspector is open (`@container` breakpoints on `.list-pane`).
+- **Sensitive env masking**: Never reveal secret environment variables by default; keep `is_sensitive_env_key` in `src/control.rs` conservative.
+- **Rust hygiene**: Avoid `.unwrap()` on fallible OS/IPC inputs; prefer `anyhow::Result` or graceful fallbacks. Check that `cargo check` produces zero new warnings.
+
+## This repo is public
+
+Everything pushed stays in public git history. Before committing, scan staged changes for personal paths, local project names, tokens, or secrets:
+
+```sh
+git diff --cached | grep -nE '/Users/[^/]+/(Downloads|Desktop|Documents)|gho_|sk-|Bearer |\.ts\.net' || true
+```
+
+Keep these out of commits and docs:
+- Real home directory paths or personal machine names (use `/Users/dev/...` or `/Users/you/...` in examples).
+- Private service names, tokens, credentials, or local `.db` / `.log` files.
+- Conversation history or internal scratch notes in code comments or commit messages.
