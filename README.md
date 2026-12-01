@@ -12,10 +12,28 @@ Tracks listening TCP processes, Docker/Colima containers, Homebrew services, and
   </picture>
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/deploydeck-light.png" alt="DeployDeck in macOS Light Mode" width="49%">
-  <img src="docs/screenshots/deploydeck-dark.png" alt="DeployDeck in macOS Dark Mode" width="49%">
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/deploydeck-menubar.png" alt="DeployDeck macOS Menu Bar utility" width="100%"><br>
+      <sub><b>Menu Bar Utility</b> — live active count badge, per-service submenus, and quick restart/stop controls</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/deploydeck-health.png" alt="HTTP Health Checks and Latency Sparklines" width="100%"><br>
+      <sub><b>Health Checks & Crash History</b> — HTTP pings, latency sparklines, uptime %, and recovery timeline</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/deploydeck-logs.png" alt="Expanded Worker Pools and Live Log Tailing in Light Mode" width="100%"><br>
+      <sub><b>Worker Pools & Live Logs (Light Mode)</b> — grouped worker replicas and 3s auto-tailing log inspector</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/deploydeck-appearance.png" alt="macOS 26 Appearance, Liquid Glass, Theme, and MCP Settings" width="100%"><br>
+      <sub><b>Appearance, Liquid Glass & MCP</b> — Auto/Light/Dark, Clear/Tinted glass, 8 accent colors, 5 icon styles, and MCP setup</sub>
+    </td>
+  </tr>
+</table>
 
 ## Highlights
 
