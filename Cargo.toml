@@ -14,7 +14,7 @@ dirs = "6.0"
 muda = "0.16"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = ["NSAppearance", "NSApplication", "NSColor", "NSImage", "NSResponder", "NSRunningApplication", "NSToolbar", "NSView", "NSVisualEffectView", "NSWindow"] }
-objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSString"] }
+objc2-foundation = { version = "0.3", features = ["NSArray", "NSGeometry", "NSString"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1.0", features = ["derive"] }

@@ -137,7 +137,6 @@ fn main() -> anyhow::Result<()> {
     }
 
     let window = win_builder.build(&event_loop)?;
-    apply_macos_vibrancy(&window);
 
     let ipc_proxy = proxy.clone();
     let webview = WebViewBuilder::new()
@@ -162,6 +161,10 @@ fn main() -> anyhow::Result<()> {
         })
         .with_devtools(cfg!(debug_assertions))
         .build(&window)?;
+
+    // Apply vibrancy + unified toolbar AFTER wry sets its WryWebViewParent contentView
+    apply_macos_vibrancy(&window);
+    sync_macos_window_layout(&window);
 
     // Spawn background polling & health check loop
     {
@@ -206,6 +209,7 @@ fn main() -> anyhow::Result<()> {
     }
 
     let mut is_window_visible = !tray_only;
+    let mut last_fullscreen = false;
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -214,6 +218,19 @@ fn main() -> anyhow::Result<()> {
             Event::NewEvents(StartCause::Init) => {
                 if !tray_only {
                     activate_macos_app();
+                }
+            }
+            Event::WindowEvent {
+                event: WindowEvent::Resized(_),
+                ..
+            } => {
+                let is_fs = sync_macos_window_layout(&window);
+                if is_fs != last_fullscreen {
+                    last_fullscreen = is_fs;
+                    let _ = webview.evaluate_script(&format!(
+                        "window.__deploydeckFullscreen && window.__deploydeckFullscreen({});",
+                        if is_fs { "true" } else { "false" }
+                    ));
                 }
             }
             Event::WindowEvent {
@@ -684,6 +701,44 @@ fn apply_macos_vibrancy(window: &tao::window::Window) {
 
 #[cfg(not(target_os = "macos"))]
 fn apply_macos_vibrancy(_window: &tao::window::Window) {}
+
+#[cfg(target_os = "macos")]
+fn sync_macos_window_layout(window: &tao::window::Window) -> bool {
+    use objc2_app_kit::{NSWindow, NSWindowStyleMask};
+
+    let ns_win_ptr = window.ns_window() as *const NSWindow;
+    if ns_win_ptr.is_null() {
+        return false;
+    }
+    unsafe {
+        let ns_win = &*ns_win_ptr;
+        let is_fs = ns_win.styleMask().contains(NSWindowStyleMask::FullScreen);
+
+        // Hide the empty unified NSToolbar in Full Screen so macOS never clips or offsets the top 52pt,
+        // and restore it in windowed mode to keep native traffic lights inset inside the floating sidebar.
+        if let Some(toolbar) = ns_win.toolbar() {
+            if toolbar.isVisible() == is_fs {
+                toolbar.setVisible(!is_fs);
+            }
+        }
+
+        // Keep NSVisualEffectView and WKWebView pinned strictly to contentView.bounds() across full-screen transitions
+        if let Some(content_view) = ns_win.contentView() {
+            let bounds = content_view.bounds();
+            let subviews = content_view.subviews();
+            for subview in subviews.iter() {
+                subview.setFrame(bounds);
+            }
+        }
+
+        is_fs
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn sync_macos_window_layout(_window: &tao::window::Window) -> bool {
+    false
+}
 
 #[cfg(target_os = "macos")]
 fn apply_macos_appearance(window: &tao::window::Window, mode: &str) {

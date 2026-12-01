@@ -280,6 +280,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     height: 100%;
+    width: 100%;
     overflow: hidden;
     background: transparent;
     color: var(--label-primary);
@@ -293,8 +294,8 @@
   .app {
     display: grid;
     grid-template-columns: 242px 1fr;
-    height: 100vh;
-    width: 100vw;
+    height: 100%;
+    width: 100%;
     overflow: hidden;
     background: transparent;
   }
@@ -329,6 +330,9 @@
   .sidebar-top {
     padding: 44px 11px 10px;
     flex-shrink: 0;
+  }
+  :root[data-fullscreen="1"] .sidebar-top {
+    padding-top: 12px;
   }
 
   /* Tahoe Capsule Search Field */
@@ -489,6 +493,23 @@
     color: #ffffff;
   }
 
+  :root[data-icon-style="nofill"] .sq-icon {
+    background: transparent;
+    box-shadow: none;
+    color: var(--label-secondary);
+  }
+  :root[data-icon-style="nofill"] .sq-icon svg {
+    width: 14.5px;
+    height: 14.5px;
+  }
+  :root[data-icon-style="nofill"] .nav-item:hover .sq-icon {
+    color: var(--label-primary);
+  }
+  :root[data-icon-style="nofill"] .nav-item.active .sq-icon {
+    background: transparent;
+    color: #ffffff;
+  }
+
   .nav-count {
     font-size: 11.5px;
     font-variant-numeric: tabular-nums;
@@ -522,7 +543,8 @@
   .main {
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    height: 100%;
+    min-height: 0;
     overflow: hidden;
     background: var(--bg-canvas);
     position: relative;
@@ -1368,6 +1390,11 @@
     color: #ffffff;
     box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.3);
   }
+  .ist-nofill {
+    background: transparent;
+    border: 1px solid var(--separator-strong);
+    color: var(--label-primary);
+  }
 
   .log-console {
     background: var(--code-bg);
@@ -1942,6 +1969,11 @@
     renderAll();
   };
 
+  window.__deploydeckFullscreen = (isFs) => {
+    if (isFs) document.documentElement.setAttribute("data-fullscreen", "1");
+    else document.documentElement.removeAttribute("data-fullscreen");
+  };
+
   window.__deploydeckSelect = (key) => {
     if (state.view === "settings" || state.view === "events") setView("active");
     state.selectedKey = key;
@@ -2117,11 +2149,18 @@
   }
 
   function setView(view) {
+    const changed = state.view !== view;
     state.view = view;
     document.querySelectorAll(".nav-item").forEach((n) => {
       n.classList.toggle("active", n.dataset.view === view);
     });
     if (view === "settings" || view === "events") state.selectedKey = null;
+    if (changed) {
+      const root = document.getElementById("canvas-inner");
+      if (root) root.dataset.lastHtml = "";
+      const pane = document.getElementById("canvas-pane");
+      if (pane) pane.scrollTop = 0;
+    }
     renderAll();
   }
 
@@ -2174,8 +2213,18 @@
   }
 
   function renderCanvas() {
+    const pane = document.getElementById("canvas-pane");
     const root = document.getElementById("canvas-inner");
     const { summary, events } = state.snapshot;
+
+    function commitCanvasHtml(nextHtml) {
+      if (root.dataset.lastHtml === nextHtml) return false;
+      const prevScroll = pane ? pane.scrollTop : 0;
+      root.innerHTML = nextHtml;
+      root.dataset.lastHtml = nextHtml;
+      if (pane) pane.scrollTop = prevScroll;
+      return true;
+    }
 
     if (state.view === "settings") {
       const mcpConfig = JSON.stringify({
@@ -2289,7 +2338,7 @@
       const activeAccentObj = accentColors.find((c) => c.id === state.accent) || accentColors[0];
       const iconStyleGlyph = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>`;
 
-      root.innerHTML = `
+      const settingsHtml = `
         <div class="settings-section">
           <div class="settings-section-head"><span>Appearance</span></div>
           <div class="card">
@@ -2370,6 +2419,10 @@
                   <div class="icon-style-box"><div class="icon-style-tile ist-tinted">${iconStyleGlyph}</div></div>
                   <span>Tinted</span>
                 </button>
+                <button class="icon-style-btn ${state.iconStyle === "nofill" ? "active" : ""}" data-icon-opt="nofill">
+                  <div class="icon-style-box"><div class="icon-style-tile ist-nofill">${iconStyleGlyph}</div></div>
+                  <span>No Fill</span>
+                </button>
               </div>
             </div>
           </div>
@@ -2429,6 +2482,8 @@
         </div>
       `;
 
+      if (!commitCanvasHtml(settingsHtml)) return;
+
       root.querySelectorAll("[data-app]").forEach((b) => {
         b.onclick = () => applyAppearance(b.dataset.app, true);
       });
@@ -2472,10 +2527,10 @@
 
     if (state.view === "events") {
       if (events.length === 0) {
-        root.innerHTML = `<div class="card"><div class="empty-card"><strong>No Activity Yet</strong><span>Starts, stops, unexpected crashes, and HTTP health transitions will appear here automatically.</span></div></div>`;
+        commitCanvasHtml(`<div class="card"><div class="empty-card"><strong>No Activity Yet</strong><span>Starts, stops, unexpected crashes, and HTTP health transitions will appear here automatically.</span></div></div>`);
         return;
       }
-      root.innerHTML = `
+      const eventsHtml = `
         <div class="settings-section">
           <div class="settings-section-head">
             <span>Recent Events (${events.length})</span>
@@ -2497,6 +2552,7 @@
           </div>
         </div>
       `;
+      if (!commitCanvasHtml(eventsHtml)) return;
       const clr = document.getElementById("btn-clear-events");
       if (clr) clr.onclick = async () => {
         await rpc("clear_events");
@@ -2534,7 +2590,7 @@
       sections.push(renderGroupedTable(`${VIEW_TITLES[state.view] || "Services"} (${items.length})`, items));
     }
 
-    root.innerHTML = sections.join("");
+    if (!commitCanvasHtml(sections.join(""))) return;
 
     const attBanner = document.getElementById("banner-attention");
     if (attBanner) attBanner.onclick = () => setView("attention");
@@ -2885,9 +2941,40 @@
     });
 
     const body = document.getElementById("insp-body");
+    const inspCtx = `${dep.key}::${state.inspectorTab}`;
+    const sameCtx = body.dataset.ctx === inspCtx;
+    const prevBodyScroll = sameCtx ? body.scrollTop : 0;
+    const prevLogEl = sameCtx ? document.getElementById("log-console") : null;
+    const prevLogScroll = prevLogEl ? prevLogEl.scrollTop : null;
+    const activeEl = document.activeElement;
+    const focusId = activeEl && body.contains(activeEl) && activeEl.id ? activeEl.id : null;
+    const focusSelStart = focusId && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+    const focusSelEnd = focusId && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+
+    function commitInspBody(nextHtml) {
+      if (sameCtx && body.dataset.lastHtml === nextHtml) return false;
+      body.innerHTML = nextHtml;
+      body.dataset.ctx = inspCtx;
+      body.dataset.lastHtml = nextHtml;
+      body.scrollTop = prevBodyScroll;
+      if (prevLogScroll !== null) {
+        const logEl = document.getElementById("log-console");
+        if (logEl) logEl.scrollTop = prevLogScroll;
+      }
+      if (focusId) {
+        const el = document.getElementById(focusId);
+        if (el) {
+          el.focus();
+          if (focusSelStart !== null && typeof el.setSelectionRange === "function") {
+            el.setSelectionRange(focusSelStart, focusSelEnd);
+          }
+        }
+      }
+      return true;
+    }
 
     if (state.inspectorTab === "overview") {
-      body.innerHTML = `
+      const overviewHtml = `
         <div class="card">
           <div class="kv-row"><span class="kv-k">Status</span><span class="kv-v"><span class="status-pill ${esc(dep.status)}">${esc(dep.status)}</span></span></div>
           ${dep.framework ? `<div class="kv-row"><span class="kv-k">Framework</span><span class="kv-v">${esc(dep.framework)}</span></div>` : ""}
@@ -2931,6 +3018,8 @@
         ` : ""}
       `;
 
+      if (!commitInspBody(overviewHtml)) return;
+
       body.querySelectorAll("[data-open-port]").forEach((el) => {
         el.onclick = () => rpc("open_url", { url: el.dataset.openPort });
       });
@@ -2946,7 +3035,7 @@
       const maxLat = Math.max(20, ...recent.map((r) => r.latency_ms || 1));
       const depEvents = (state.snapshot.events || []).filter((e) => e.deployment_key === dep.key).slice(0, 15);
 
-      body.innerHTML = `
+      const healthHtml = `
         <div class="section-label">HTTP Health Endpoint</div>
         <div style="display:flex;gap:6px;margin-bottom:10px">
           <input id="health-url-input" class="form-input mono" style="flex:1" value="${esc(targetUrl)}" placeholder="http://127.0.0.1:8080/health" />
@@ -2986,6 +3075,8 @@
         `).join("")}</div>` : `<div style="color:var(--label-tertiary);font-size:12px">No events recorded yet.</div>`}
       `;
 
+      if (!commitInspBody(healthHtml)) return;
+
       document.getElementById("btn-ping-now").onclick = async () => {
         const u = document.getElementById("health-url-input").value.trim();
         if (!u) return showToast("Enter an HTTP URL first", true);
@@ -3001,11 +3092,11 @@
     } else if (state.inspectorTab === "logs") {
       const sources = state.inspection?.log_sources || [];
       if (sources.length === 0) {
-        body.innerHTML = `<div class="card"><div class="empty-card"><strong>No Log File Detected</strong><span>Deployments started by DeployDeck stream stdout & stderr here, alongside open .log files, LaunchAgent logs, and Docker logs.</span></div></div>`;
+        commitInspBody(`<div class="card"><div class="empty-card"><strong>No Log File Detected</strong><span>Deployments started by DeployDeck stream stdout & stderr here, alongside open .log files, LaunchAgent logs, and Docker logs.</span></div></div>`);
         return;
       }
 
-      body.innerHTML = `
+      const logsHtml = `
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:9px">
           <select id="log-source-select" class="mac-select" style="flex:1;border-radius:8px;height:27px">
             ${sources.map((s) => `<option value="${esc(s.id)}" ${s.id === state.selectedLogSource ? "selected" : ""}>${esc(s.label)}</option>`).join("")}
@@ -3020,6 +3111,8 @@
         </div>
         <div class="log-console" id="log-console">${esc(state.logsData ? state.logsData.content || "(Log file is empty)" : "Loading logs…")}</div>
       `;
+
+      if (!commitInspBody(logsHtml)) return;
 
       document.getElementById("log-source-select").onchange = (e) => {
         state.selectedLogSource = e.target.value;
@@ -3036,7 +3129,7 @@
         ? vars.filter((v) => v.key.toLowerCase().includes(q) || (!v.sensitive && v.value.toLowerCase().includes(q)))
         : vars;
 
-      body.innerHTML = `
+      const envHtml = `
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
           <input id="env-filter" class="form-input" style="flex:1" placeholder="Filter environment…" value="${esc(state.envFilter)}" />
           <button class="btn btn-sm" id="btn-reveal-secrets">${state.revealSecrets ? "Hide" : "Reveal"}</button>
@@ -3058,6 +3151,8 @@
           <div class="code-box" style="max-height:180px;overflow-y:auto">${files.map(esc).join("\n")}</div>
         ` : ""}
       `;
+
+      if (!commitInspBody(envHtml)) return;
 
       document.getElementById("env-filter").oninput = (e) => {
         state.envFilter = e.target.value;
