@@ -11,54 +11,65 @@
     --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
     --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, monospace;
 
-    /* macOS System Settings — Light Appearance */
-    --bg-sidebar: rgba(236, 236, 241, 0.56);
-    --bg-canvas: #f5f5f7;
-    --bg-toolbar: rgba(245, 245, 247, 0.86);
+    /* macOS 26 Tahoe — Light Appearance */
+    --bg-canvas: #f2f2f7;
+    --bg-rail-backdrop: rgba(242, 242, 247, 0.72);
+    --bg-sidebar-glass: rgba(255, 255, 255, 0.64);
+    --glass-border: rgba(0, 0, 0, 0.09);
+    --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.9);
+    --glass-shadow: 0 4px 18px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.05);
+
+    --bg-pill-glass: rgba(255, 255, 255, 0.78);
+    --pill-glass-border: rgba(0, 0, 0, 0.09);
+    --pill-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 0.5px 0 rgba(255, 255, 255, 0.85);
+
     --bg-card: #ffffff;
-    --bg-card-hover: #fafafa;
-    --bg-inspector: #f5f5f7;
+    --bg-card-hover: #f7f7fa;
+    --bg-inspector-card: #ffffff;
     --bg-control: rgba(0, 0, 0, 0.05);
     --bg-control-hover: rgba(0, 0, 0, 0.085);
-    --bg-search: rgba(0, 0, 0, 0.065);
+    --bg-search: rgba(0, 0, 0, 0.06);
     --bg-nav-hover: rgba(0, 0, 0, 0.05);
     --bg-nav-active: #007aff;
     --nav-active-fg: #ffffff;
-    --row-selected: rgba(0, 122, 255, 0.11);
+    --row-selected: #007aff;
+    --row-selected-fg: #ffffff;
+    --row-selected-sub: rgba(255, 255, 255, 0.80);
+
     --seg-track: rgba(0, 0, 0, 0.065);
     --seg-thumb: #ffffff;
     --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
 
-    --separator: rgba(0, 0, 0, 0.08);
+    --separator: rgba(0, 0, 0, 0.075);
     --separator-strong: rgba(0, 0, 0, 0.12);
     --card-border: rgba(0, 0, 0, 0.065);
-    --card-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.04);
+    --card-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.04);
 
     --label-primary: rgba(0, 0, 0, 0.88);
-    --label-secondary: rgba(0, 0, 0, 0.55);
-    --label-tertiary: rgba(0, 0, 0, 0.36);
+    --label-secondary: rgba(0, 0, 0, 0.58);
+    --label-tertiary: rgba(0, 0, 0, 0.40);
 
     --sys-blue: #007aff;
     --sys-blue-hover: #0066d6;
-    --sys-blue-soft: rgba(0, 122, 255, 0.11);
+    --sys-blue-soft: rgba(0, 122, 255, 0.12);
     --sys-green: #28cd41;
-    --sys-green-text: #1b9e32;
-    --sys-green-soft: rgba(40, 205, 65, 0.13);
+    --sys-green-text: #18962e;
+    --sys-green-soft: rgba(40, 205, 65, 0.14);
     --sys-orange: #ff9500;
-    --sys-orange-text: #c96f00;
-    --sys-orange-soft: rgba(255, 149, 0, 0.14);
+    --sys-orange-text: #c26a00;
+    --sys-orange-soft: rgba(255, 149, 0, 0.15);
     --sys-red: #ff3b30;
     --sys-red-soft: rgba(255, 59, 48, 0.12);
     --sys-purple: #af52de;
-    --sys-purple-soft: rgba(175, 82, 222, 0.12);
+    --sys-purple-soft: rgba(175, 82, 222, 0.13);
     --sys-cyan: #0099cc;
-    --sys-cyan-soft: rgba(50, 173, 230, 0.13);
+    --sys-cyan-soft: rgba(50, 173, 230, 0.14);
     --sys-gray: #8e8e93;
-    --sys-gray-soft: rgba(142, 142, 147, 0.14);
+    --sys-gray-soft: rgba(142, 142, 147, 0.15);
 
     --code-bg: #1c1c1e;
     --code-fg: #e5e5ea;
-    --popover-bg: rgba(248, 248, 250, 0.90);
+    --popover-bg: rgba(250, 250, 252, 0.92);
     --sheet-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.14);
     --menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
     --switch-off: rgba(120, 120, 128, 0.28);
@@ -67,31 +78,42 @@
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-appearance="light"]) {
-      --bg-sidebar: rgba(34, 34, 38, 0.44);
-      --bg-canvas: #1e1e20;
-      --bg-toolbar: rgba(30, 30, 32, 0.88);
-      --bg-card: #28282b;
-      --bg-card-hover: #2f2f33;
-      --bg-inspector: #1e1e20;
-      --bg-control: rgba(255, 255, 255, 0.07);
-      --bg-control-hover: rgba(255, 255, 255, 0.12);
+      --bg-canvas: #1c1c1e;
+      --bg-rail-backdrop: rgba(28, 28, 30, 0.56);
+      --bg-sidebar-glass: rgba(34, 34, 38, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.125);
+      --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+      --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.26);
+
+      --bg-pill-glass: rgba(255, 255, 255, 0.07);
+      --pill-glass-border: rgba(255, 255, 255, 0.12);
+      --pill-glass-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12), 0 1px 3px rgba(0, 0, 0, 0.22);
+
+      --bg-card: #262629;
+      --bg-card-hover: #2e2e32;
+      --bg-inspector-card: #232326;
+      --bg-control: rgba(255, 255, 255, 0.075);
+      --bg-control-hover: rgba(255, 255, 255, 0.125);
       --bg-search: rgba(255, 255, 255, 0.085);
-      --bg-nav-hover: rgba(255, 255, 255, 0.065);
+      --bg-nav-hover: rgba(255, 255, 255, 0.07);
       --bg-nav-active: #0a84ff;
       --nav-active-fg: #ffffff;
-      --row-selected: rgba(10, 132, 255, 0.18);
+      --row-selected: #0a84ff;
+      --row-selected-fg: #ffffff;
+      --row-selected-sub: rgba(255, 255, 255, 0.84);
+
       --seg-track: rgba(255, 255, 255, 0.08);
       --seg-thumb: rgba(255, 255, 255, 0.18);
       --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
 
-      --separator: rgba(255, 255, 255, 0.085);
+      --separator: rgba(255, 255, 255, 0.08);
       --separator-strong: rgba(255, 255, 255, 0.14);
       --card-border: rgba(255, 255, 255, 0.075);
-      --card-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.25);
+      --card-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.25);
 
-      --label-primary: rgba(255, 255, 255, 0.92);
-      --label-secondary: rgba(255, 255, 255, 0.56);
-      --label-tertiary: rgba(255, 255, 255, 0.35);
+      --label-primary: rgba(255, 255, 255, 0.93);
+      --label-secondary: rgba(255, 255, 255, 0.64);
+      --label-tertiary: rgba(255, 255, 255, 0.44);
 
       --sys-blue: #0a84ff;
       --sys-blue-hover: #2994ff;
@@ -103,9 +125,9 @@
       --sys-orange-text: #ff9f0a;
       --sys-orange-soft: rgba(255, 159, 10, 0.17);
       --sys-red: #ff453a;
-      --sys-red-soft: rgba(255, 69, 58, 0.17);
+      --sys-red-soft: rgba(255, 69, 58, 0.16);
       --sys-purple: #bf5af2;
-      --sys-purple-soft: rgba(191, 90, 242, 0.17);
+      --sys-purple-soft: rgba(191, 90, 242, 0.18);
       --sys-cyan: #64d2ff;
       --sys-cyan-soft: rgba(100, 210, 255, 0.17);
       --sys-gray: #8e8e93;
@@ -113,7 +135,7 @@
 
       --code-bg: #141416;
       --code-fg: #e5e5ea;
-      --popover-bg: rgba(42, 42, 46, 0.90);
+      --popover-bg: rgba(40, 40, 44, 0.92);
       --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
       --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
       --switch-off: rgba(120, 120, 128, 0.38);
@@ -123,31 +145,42 @@
 
   :root[data-appearance="dark"] {
     color-scheme: dark;
-    --bg-sidebar: rgba(34, 34, 38, 0.44);
-    --bg-canvas: #1e1e20;
-    --bg-toolbar: rgba(30, 30, 32, 0.88);
-    --bg-card: #28282b;
-    --bg-card-hover: #2f2f33;
-    --bg-inspector: #1e1e20;
-    --bg-control: rgba(255, 255, 255, 0.07);
-    --bg-control-hover: rgba(255, 255, 255, 0.12);
+    --bg-canvas: #1c1c1e;
+    --bg-rail-backdrop: rgba(28, 28, 30, 0.56);
+    --bg-sidebar-glass: rgba(34, 34, 38, 0.62);
+    --glass-border: rgba(255, 255, 255, 0.125);
+    --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+    --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.26);
+
+    --bg-pill-glass: rgba(255, 255, 255, 0.07);
+    --pill-glass-border: rgba(255, 255, 255, 0.12);
+    --pill-glass-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12), 0 1px 3px rgba(0, 0, 0, 0.22);
+
+    --bg-card: #262629;
+    --bg-card-hover: #2e2e32;
+    --bg-inspector-card: #232326;
+    --bg-control: rgba(255, 255, 255, 0.075);
+    --bg-control-hover: rgba(255, 255, 255, 0.125);
     --bg-search: rgba(255, 255, 255, 0.085);
-    --bg-nav-hover: rgba(255, 255, 255, 0.065);
+    --bg-nav-hover: rgba(255, 255, 255, 0.07);
     --bg-nav-active: #0a84ff;
     --nav-active-fg: #ffffff;
-    --row-selected: rgba(10, 132, 255, 0.18);
+    --row-selected: #0a84ff;
+    --row-selected-fg: #ffffff;
+    --row-selected-sub: rgba(255, 255, 255, 0.84);
+
     --seg-track: rgba(255, 255, 255, 0.08);
     --seg-thumb: rgba(255, 255, 255, 0.18);
     --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
 
-    --separator: rgba(255, 255, 255, 0.085);
+    --separator: rgba(255, 255, 255, 0.08);
     --separator-strong: rgba(255, 255, 255, 0.14);
     --card-border: rgba(255, 255, 255, 0.075);
-    --card-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.25);
+    --card-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.25);
 
-    --label-primary: rgba(255, 255, 255, 0.92);
-    --label-secondary: rgba(255, 255, 255, 0.56);
-    --label-tertiary: rgba(255, 255, 255, 0.35);
+    --label-primary: rgba(255, 255, 255, 0.93);
+    --label-secondary: rgba(255, 255, 255, 0.64);
+    --label-tertiary: rgba(255, 255, 255, 0.44);
 
     --sys-blue: #0a84ff;
     --sys-blue-hover: #2994ff;
@@ -159,9 +192,9 @@
     --sys-orange-text: #ff9f0a;
     --sys-orange-soft: rgba(255, 159, 10, 0.17);
     --sys-red: #ff453a;
-    --sys-red-soft: rgba(255, 69, 58, 0.17);
+    --sys-red-soft: rgba(255, 69, 58, 0.16);
     --sys-purple: #bf5af2;
-    --sys-purple-soft: rgba(191, 90, 242, 0.17);
+    --sys-purple-soft: rgba(191, 90, 242, 0.18);
     --sys-cyan: #64d2ff;
     --sys-cyan-soft: rgba(100, 210, 255, 0.17);
     --sys-gray: #8e8e93;
@@ -169,7 +202,7 @@
 
     --code-bg: #141416;
     --code-fg: #e5e5ea;
-    --popover-bg: rgba(42, 42, 46, 0.90);
+    --popover-bg: rgba(40, 40, 44, 0.92);
     --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
     --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
     --switch-off: rgba(120, 120, 128, 0.38);
@@ -193,7 +226,7 @@
 
   .app {
     display: grid;
-    grid-template-columns: 236px 1fr;
+    grid-template-columns: 242px 1fr;
     height: 100vh;
     width: 100vw;
     overflow: hidden;
@@ -201,28 +234,44 @@
   }
 
   /* =====================================================================
-     SIDEBAR — macOS System Settings Source List
+     FLOATING LIQUID GLASS SIDEBAR (macOS 26 System Settings Reference)
      ===================================================================== */
+  .sidebar-rail {
+    background: var(--bg-rail-backdrop);
+    padding: 10px 4px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   .sidebar {
-    background: var(--bg-sidebar);
-    border-right: 1px solid var(--separator);
+    flex: 1;
+    min-height: 0;
+    background: var(--bg-sidebar-glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 17px;
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(28px) saturate(165%);
+    backdrop-filter: blur(28px) saturate(165%);
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
 
   .sidebar-top {
-    padding: 46px 12px 10px;
+    padding: 36px 11px 10px;
     flex-shrink: 0;
   }
 
+  /* Tahoe Capsule Search Field */
   .search-wrap {
     position: relative;
     width: 100%;
   }
   .search-icon {
     position: absolute;
-    left: 9px;
+    left: 10px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--label-tertiary);
@@ -235,8 +284,8 @@
     height: 29px;
     background: var(--bg-search);
     border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 0 32px 0 28px;
+    border-radius: 999px;
+    padding: 0 32px 0 30px;
     color: var(--label-primary);
     font-family: var(--font-sans);
     font-size: 12.5px;
@@ -251,7 +300,7 @@
   }
   .search-kbd {
     position: absolute;
-    right: 8px;
+    right: 10px;
     top: 50%;
     transform: translateY(-50%);
     font-size: 10.5px;
@@ -282,22 +331,19 @@
   .sidebar-scroll {
     flex: 1;
     overflow-y: auto;
-    padding: 2px 10px 10px;
+    padding: 2px 8px 8px;
   }
 
-  .nav-sep {
-    height: 1px;
-    background: var(--separator);
-    margin: 9px 10px;
-  }
+  /* macOS 26 System Settings uses quiet vertical rhythm instead of divider rules */
+  .nav-gap { height: 12px; }
 
   .nav-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 32px;
+    height: 31px;
     padding: 0 9px;
-    border-radius: 7.5px;
+    border-radius: 9px;
     cursor: default;
     color: var(--label-primary);
     font-size: 13px;
@@ -318,19 +364,19 @@
     min-width: 0;
   }
 
-  /* Iconic Apple System Settings Squircle Icon Tiles */
+  /* System Settings Squircle Icon Tiles */
   .sq-icon {
-    width: 22px;
-    height: 22px;
+    width: 21px;
+    height: 21px;
     border-radius: 5.5px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: #ffffff;
     flex-shrink: 0;
-    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25), 0 0.5px 1px rgba(0, 0, 0, 0.16);
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25), 0 0.5px 1px rgba(0, 0, 0, 0.18);
   }
-  .sq-icon svg { width: 13px; height: 13px; }
+  .sq-icon svg { width: 12.5px; height: 12.5px; }
   .sq-green { background: linear-gradient(180deg, #34d35c 0%, #24b347 100%); }
   .sq-orange { background: linear-gradient(180deg, #ffa824 0%, #f08300 100%); }
   .sq-red { background: linear-gradient(180deg, #ff544a 0%, #e62e24 100%); }
@@ -363,12 +409,12 @@
   }
 
   .sidebar-footer {
-    padding: 8px 10px 10px;
+    padding: 6px 8px 8px;
     border-top: 1px solid var(--separator);
   }
 
   /* =====================================================================
-     MAIN SETTINGS PANE
+     MAIN AREA — Tahoe Canvas + Liquid Glass Floating Toolbar Pills
      ===================================================================== */
   .main {
     display: flex;
@@ -380,24 +426,25 @@
   }
 
   .toolbar {
-    height: 52px;
+    height: 54px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 0 20px;
-    border-bottom: 1px solid var(--separator);
-    background: var(--bg-toolbar);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    padding: 4px 16px 0 16px;
   }
 
   .toolbar-left {
     display: flex;
-    align-items: center;
-    gap: 10px;
+    flex-direction: column;
     min-width: 0;
+    gap: 1px;
+  }
+  .toolbar-title-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .toolbar-title {
     font-family: var(--font-display);
@@ -405,71 +452,107 @@
     font-weight: 650;
     letter-spacing: -0.015em;
     color: var(--label-primary);
+    line-height: 1.2;
     white-space: nowrap;
+  }
+  .toolbar-status-dot {
+    width: 7.5px;
+    height: 7.5px;
+    border-radius: 50%;
+    background: var(--sys-green);
+    flex-shrink: 0;
+  }
+  .toolbar-status-dot.warn { background: var(--sys-red); }
+  .toolbar-subtitle {
+    font-size: 11.5px;
+    color: var(--label-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .toolbar-right {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     flex-shrink: 0;
   }
 
+  /* macOS 26 Tahoe Liquid Glass Toolbar Capsule */
+  .glass-capsule {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: var(--bg-pill-glass);
+    border: 1px solid var(--pill-glass-border);
+    box-shadow: var(--pill-glass-shadow);
+    gap: 1px;
+  }
+  .cap-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--label-secondary);
+    width: 28px;
+    height: 24px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    transition: background 0.12s, color 0.12s;
+  }
+  .cap-btn svg { width: 14px; height: 14px; }
+  .cap-btn:hover { background: var(--bg-control-hover); color: var(--label-primary); }
+  .cap-btn.active { background: var(--sys-blue-soft); color: var(--sys-blue); }
+  .cap-sep {
+    width: 1px;
+    height: 14px;
+    background: var(--separator);
+  }
+
   select.mac-select {
-    height: 27px;
-    background: var(--bg-card);
-    border: 1px solid var(--separator-strong);
+    height: 30px;
+    background: var(--bg-pill-glass);
+    border: 1px solid var(--pill-glass-border);
+    box-shadow: var(--pill-glass-shadow);
     color: var(--label-primary);
-    border-radius: 6.5px;
-    padding: 0 8px;
+    border-radius: 999px;
+    padding: 0 11px;
     font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 500;
     outline: none;
     cursor: default;
-    box-shadow: var(--card-shadow);
   }
-
-  .tb-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 27px;
-    border-radius: 6.5px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--label-secondary);
-    cursor: default;
-    transition: background 0.12s, color 0.12s;
-  }
-  .tb-btn svg { width: 15px; height: 15px; }
-  .tb-btn:hover { background: var(--bg-control-hover); color: var(--label-primary); }
-  .tb-btn.active { background: var(--sys-blue-soft); color: var(--sys-blue); }
 
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 5px;
-    height: 27px;
-    padding: 0 11px;
-    border-radius: 6.5px;
-    border: 1px solid var(--separator-strong);
-    background: var(--bg-card);
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--pill-glass-border);
+    background: var(--bg-pill-glass);
     color: var(--label-primary);
     font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 500;
     cursor: default;
-    box-shadow: var(--card-shadow);
+    box-shadow: var(--pill-glass-shadow);
     transition: background 0.12s, opacity 0.12s;
     white-space: nowrap;
   }
   .btn svg { width: 13px; height: 13px; flex-shrink: 0; }
-  .btn:hover { background: var(--bg-card-hover); }
+  .btn:hover { background: var(--bg-control-hover); }
   .btn:active { opacity: 0.78; }
   .btn-primary {
+    height: 30px;
     background: var(--sys-blue);
     border-color: transparent;
     color: #ffffff;
@@ -491,13 +574,13 @@
     box-shadow: none;
   }
   .btn-success:hover { background: rgba(48, 209, 88, 0.24); }
-  .btn-sm { height: 24px; padding: 0 8.5px; font-size: 11.5px; border-radius: 6px; }
+  .btn-sm { height: 25px; padding: 0 8px; font-size: 11.5px; }
 
   .btn-ghost-icon {
     width: 25px;
     height: 25px;
     padding: 0;
-    border-radius: 6px;
+    border-radius: 999px;
     border: none;
     background: transparent;
     color: var(--label-secondary);
@@ -511,229 +594,212 @@
   .btn-ghost-icon.danger:hover { background: var(--sys-red-soft); color: var(--sys-red); }
   .btn-ghost-icon.success:hover { background: var(--sys-green-soft); color: var(--sys-green-text); }
 
-  /* Workspace: Scrollable Settings Canvas + Optional Right Detail Inspector */
+  /* Workspace: Compact Grouped List + Floating Inspector Card */
   .workspace {
     display: flex;
     flex: 1;
     min-height: 0;
     overflow: hidden;
+    padding: 6px 10px 10px 10px;
+    gap: 10px;
   }
 
   .canvas-pane {
     flex: 1;
     min-width: 0;
     overflow-y: auto;
-    padding: 18px 22px 28px;
+    padding: 4px 6px 14px 6px;
+    container-type: inline-size;
   }
 
   .canvas-inner {
-    max-width: 820px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
   }
 
-  /* Apple Settings Grouped Section & Inset Card */
+  /* Attention Banner (ONLY shown when attention_count > 0) */
+  .attention-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--sys-red-soft);
+    border: 1px solid rgba(255, 69, 58, 0.28);
+    color: var(--sys-red);
+    font-size: 12.5px;
+    font-weight: 560;
+    cursor: pointer;
+  }
+
+  /* Grouped Section & Card */
   .settings-section {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
   }
   .settings-section-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 12px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--label-secondary);
-  }
-  .settings-section-foot {
-    padding: 0 12px;
-    font-size: 11.5px;
-    color: var(--label-tertiary);
-    line-height: 1.45;
   }
 
   .card {
     background: var(--bg-card);
     border: 1px solid var(--card-border);
-    border-radius: 11px;
+    border-radius: 13px;
     box-shadow: var(--card-shadow);
     overflow: hidden;
   }
 
-  /* Top Hero Summary Card (Apple Settings About/Status Header) */
-  .summary-card {
-    display: flex;
-    flex-direction: column;
-  }
-  .summary-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 13px 15px;
-  }
-  .summary-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-  .summary-badge-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-    flex-shrink: 0;
-    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.14);
-  }
-  .summary-badge-icon svg { width: 19px; height: 19px; }
-  .summary-title {
-    font-size: 14px;
-    font-weight: 620;
-    color: var(--label-primary);
-    letter-spacing: -0.01em;
-  }
-  .summary-sub {
-    font-size: 12px;
-    color: var(--label-secondary);
-    font-variant-numeric: tabular-nums;
-  }
-  .summary-stats {
+  /* Column Header Bar inside Grouped Table Card */
+  .tbl-head {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 1px solid var(--separator);
-  }
-  .summary-stat {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: 8.5px 15px;
-    font-variant-numeric: tabular-nums;
-  }
-  .summary-stat + .summary-stat {
-    border-left: 1px solid var(--separator);
-  }
-  .summary-stat span {
-    font-size: 11.5px;
-    color: var(--label-secondary);
-  }
-  .summary-stat strong {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--label-primary);
-    font-family: var(--font-mono);
-  }
-
-  /* Settings-Style Deployment Row with Inset Hairlines */
-  .s-row {
-    position: relative;
-    display: flex;
+    grid-template-columns: minmax(180px, 1fr) 88px 112px;
+    gap: 10px;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 14px;
+    height: 26px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--separator);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--label-tertiary);
+    letter-spacing: 0.01em;
+  }
+  .tbl-head .r { text-align: right; }
+
+  /* Compact, Column-Aligned Row (42px, scales to 25+ services!) */
+  .t-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) 88px 112px;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 14px;
     cursor: default;
     transition: background 0.08s ease;
   }
-  .s-row + .s-row::before {
+  .t-row + .t-row::before {
     content: "";
     position: absolute;
     top: 0;
-    left: 56px;
-    right: 0;
+    left: 38px;
+    right: 12px;
     height: 1px;
     background: var(--separator);
   }
-  .s-row.child-row {
-    padding-left: 34px;
+  .t-row.child-row {
+    padding-left: 30px;
     background: var(--bg-control);
   }
-  .s-row.child-row + .s-row.child-row::before {
-    left: 74px;
-  }
-  .s-row:hover { background: var(--bg-card-hover); }
-  .s-row.selected { background: var(--row-selected); }
+  .t-row:hover { background: var(--bg-card-hover); }
 
-  .s-row-left {
+  /* Native Solid Accent Selection (crisp in BOTH Light and Dark modes) */
+  .t-row.selected {
+    background: var(--row-selected);
+    color: var(--row-selected-fg);
+  }
+  .t-row.selected::before,
+  .t-row.selected + .t-row::before { display: none; }
+  .t-row.selected .t-name { color: var(--row-selected-fg); }
+  .t-row.selected .t-sub,
+  .t-row.selected .t-res,
+  .t-row.selected .t-res span,
+  .t-row.selected .src-glyph,
+  .t-row.selected .pin-ic,
+  .t-row.selected .grp-chev { color: var(--row-selected-sub); }
+  .t-row.selected .port-pill {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+  .t-row.selected .pill {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+  .t-row.selected .health-ms { color: rgba(255, 255, 255, 0.92) !important; }
+  .t-row.selected .status-dot {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+  }
+  .t-row.selected .btn-ghost-icon { color: rgba(255, 255, 255, 0.9); }
+  .t-row.selected .btn-ghost-icon:hover { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+
+  .t-main {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     min-width: 0;
-    flex: 1;
   }
-
-  /* Runtime Squircle with Live Status Dot */
-  .dep-tile {
-    position: relative;
-    width: 30px;
-    height: 30px;
-    border-radius: 7.5px;
+  .gutter {
+    width: 12px;
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #ffffff;
-    flex-shrink: 0;
-    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 0.5px 1.5px rgba(0, 0, 0, 0.14);
   }
-  .dep-tile svg { width: 15px; height: 15px; }
-  .dep-tile.stopped { opacity: 0.52; }
-  .tile-dot {
-    position: absolute;
-    right: -2.5px;
-    bottom: -2.5px;
-    width: 9.5px;
-    height: 9.5px;
+  .grp-chev { color: var(--label-tertiary); display: inline-flex; }
+  .grp-chev svg { width: 11px; height: 11px; }
+
+  .status-dot {
+    width: 7.5px;
+    height: 7.5px;
     border-radius: 50%;
-    border: 2px solid var(--bg-card);
+    flex-shrink: 0;
     background: var(--sys-gray);
   }
-  .tile-dot.running { background: var(--sys-green); }
-  .tile-dot.degraded { background: var(--sys-orange); }
-  .tile-dot.crashed, .tile-dot.error { background: var(--sys-red); }
+  .status-dot.running { background: var(--sys-green); }
+  .status-dot.degraded { background: var(--sys-orange); }
+  .status-dot.crashed, .status-dot.error { background: var(--sys-red); }
 
-  .s-meta {
+  .src-glyph {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--label-tertiary);
+  }
+  .src-glyph svg { width: 13.5px; height: 13.5px; }
+
+  .t-meta {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
   }
-  .s-title-line {
+  .t-line1 {
     display: flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
   }
-  .s-name {
-    font-size: 13.5px;
+  .t-name {
+    font-size: 13px;
     font-weight: 560;
     color: var(--label-primary);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.008em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .s-sub {
-    font-size: 11.5px;
-    color: var(--label-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .s-sub .mono-part {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--label-tertiary);
-  }
-
   .pin-ic { color: var(--sys-orange); display: inline-flex; flex-shrink: 0; }
-  .pin-ic svg { width: 11px; height: 11px; }
+  .pin-ic svg { width: 10.5px; height: 10.5px; }
+
+  .t-sub {
+    font-size: 11px;
+    color: var(--label-secondary);
+    font-family: var(--font-mono);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   .pill {
     display: inline-flex;
@@ -743,38 +809,29 @@
     font-size: 10px;
     font-weight: 580;
     flex-shrink: 0;
+    white-space: nowrap;
   }
   .pill-fw { background: var(--bg-control); color: var(--label-secondary); }
-  .pill-ai { background: var(--sys-purple-soft); color: var(--sys-purple); }
   .pill-lan { background: var(--sys-orange-soft); color: var(--sys-orange-text); font-weight: 680; font-size: 9.5px; }
   .pill-count { background: var(--sys-blue-soft); color: var(--sys-blue); }
 
-  .s-row-right {
+  /* Hide optional framework pill on narrow panes so service names NEVER truncate */
+  @container (max-width: 520px) {
+    .pill-fw { display: none; }
+  }
+
+  .t-port-col {
     display: flex;
+    justify-content: flex-end;
     align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
   }
-
-  .s-metrics {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--label-secondary);
-    font-variant-numeric: tabular-nums;
-    line-height: 1.3;
-  }
-  .s-metrics span:last-child { color: var(--label-tertiary); font-size: 10.5px; }
-
   .port-pill {
     display: inline-flex;
     align-items: center;
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 560;
-    padding: 2.5px 8px;
+    padding: 2px 7px;
     border-radius: 6px;
     background: var(--bg-control);
     color: var(--sys-blue);
@@ -784,25 +841,42 @@
   }
   .port-pill:hover { background: var(--sys-blue-soft); }
 
+  .t-res-col {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    position: relative;
+  }
+  .t-res {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--label-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .t-res span:last-child {
+    color: var(--label-secondary);
+    font-size: 10.5px;
+  }
+
   .row-actions {
     display: none;
     align-items: center;
+    justify-content: flex-end;
     gap: 2px;
   }
-  .s-row:hover .row-actions { display: flex; }
-  .s-row:hover .s-metrics { display: none; }
-
-  .chevron {
-    color: var(--label-tertiary);
-    display: inline-flex;
-    flex-shrink: 0;
-  }
-  .chevron svg { width: 13px; height: 13px; }
+  .t-row:hover .row-actions { display: flex; }
+  .t-row:hover .t-res { display: none; }
 
   .status-pill {
     display: inline-flex;
     align-items: center;
-    padding: 2px 8px;
+    gap: 4px;
+    padding: 2px 7.5px;
     border-radius: 99px;
     font-size: 11px;
     font-weight: 560;
@@ -813,7 +887,139 @@
   .status-pill.crashed, .status-pill.error { background: var(--sys-red-soft); color: var(--sys-red); }
   .status-pill.stopped { background: var(--sys-gray-soft); color: var(--label-secondary); }
 
-  /* Apple Settings Preference Rows (for Settings View & Inspector) */
+  /* =====================================================================
+     FLOATING INSPECTOR CARD (Matches Tahoe Floating Sidebar Symmetry)
+     ===================================================================== */
+  .inspector {
+    width: 352px;
+    flex-shrink: 0;
+    background: var(--bg-inspector-card);
+    border: 1px solid var(--card-border);
+    border-radius: 15px;
+    box-shadow: var(--card-shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .inspector.hidden { display: none; }
+
+  .insp-header {
+    padding: 13px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .insp-title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .insp-title {
+    font-family: var(--font-display);
+    font-size: 14.5px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    word-break: break-word;
+  }
+  .insp-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--label-secondary);
+    margin-top: 1px;
+  }
+  /* Calm Inspector Action Bar — Neutral buttons + overflow menu for destructive actions */
+  .insp-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .insp-tabs-wrap {
+    padding: 0 14px 10px;
+    border-bottom: 1px solid var(--separator);
+    flex-shrink: 0;
+  }
+
+  .insp-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px 16px;
+    user-select: text;
+  }
+
+  .kv-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  .kv-row + .kv-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 11px;
+    right: 0;
+    height: 1px;
+    background: var(--separator);
+  }
+  .kv-k { color: var(--label-secondary); flex-shrink: 0; }
+  .kv-v {
+    color: var(--label-primary);
+    font-weight: 520;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kv-v.mono { font-family: var(--font-mono); font-size: 11px; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--label-secondary);
+    margin: 12px 0 5px 3px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  .code-box {
+    background: var(--bg-card);
+    border: 1px solid var(--card-border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--label-primary);
+    word-break: break-all;
+    white-space: pre-wrap;
+    line-height: 1.45;
+  }
+
+  .chain-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+  .chain-node {
+    padding: 2.5px 7px;
+    border-radius: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--card-border);
+    color: var(--label-primary);
+  }
+  .chain-arrow { color: var(--label-tertiary); }
+
+  /* Settings Pane & Shared Controls */
   .pref-item {
     position: relative;
     display: flex;
@@ -832,16 +1038,10 @@
     height: 1px;
     background: var(--separator);
   }
-  .pref-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5px;
-    min-width: 0;
-  }
+  .pref-copy { display: flex; flex-direction: column; gap: 1.5px; min-width: 0; }
   .pref-title { font-size: 13px; font-weight: 500; color: var(--label-primary); }
   .pref-desc { font-size: 11.5px; color: var(--label-secondary); }
 
-  /* Native Apple NSSwitch */
   .apple-switch {
     width: 34px;
     height: 19px;
@@ -867,14 +1067,13 @@
   .apple-switch.on { background: var(--switch-on); }
   .apple-switch.on::after { transform: translateX(15px); }
 
-  /* Segmented Control */
   .segmented {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
     background: var(--seg-track);
     padding: 2px;
-    border-radius: 7.5px;
+    border-radius: 8px;
     gap: 1px;
   }
   .seg-btn {
@@ -885,8 +1084,8 @@
     font-family: var(--font-sans);
     font-size: 11.5px;
     font-weight: 500;
-    padding: 4.5px 10px;
-    border-radius: 5.5px;
+    padding: 4px 8px;
+    border-radius: 6px;
     cursor: default;
     transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
     white-space: nowrap;
@@ -899,7 +1098,6 @@
     box-shadow: var(--seg-shadow);
   }
 
-  /* Appearance Visual Swatches (like macOS System Settings -> Appearance!) */
   .appearance-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -923,11 +1121,9 @@
   .swatch-preview {
     width: 100%;
     height: 48px;
-    border-radius: 8px;
+    border-radius: 9px;
     border: 2px solid var(--separator-strong);
     overflow: hidden;
-    position: relative;
-    transition: border-color 0.14s ease, box-shadow 0.14s ease;
   }
   .swatch-btn.active .swatch-preview {
     border-color: var(--sys-blue);
@@ -936,138 +1132,7 @@
   .swatch-btn.active { color: var(--label-primary); font-weight: 600; }
   .sw-light { background: linear-gradient(90deg, #e7e7ec 0 32%, #f5f5f7 32% 100%); }
   .sw-dark { background: linear-gradient(90deg, #2b2b30 0 32%, #1c1c1e 32% 100%); }
-  .sw-auto {
-    background: linear-gradient(135deg, #f5f5f7 0 50%, #1c1c1e 50% 100%);
-  }
-
-  /* =====================================================================
-     RIGHT INSPECTOR — Apple Settings Detail Sub-Pane
-     ===================================================================== */
-  .inspector {
-    width: 372px;
-    flex-shrink: 0;
-    background: var(--bg-inspector);
-    border-left: 1px solid var(--separator);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .inspector.hidden { display: none; }
-
-  .insp-header {
-    padding: 14px 16px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .insp-title-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .insp-title {
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-    word-break: break-word;
-  }
-  .insp-sub {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--label-secondary);
-    margin-top: 2px;
-  }
-  .insp-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .insp-tabs-wrap {
-    padding: 0 16px 10px;
-    border-bottom: 1px solid var(--separator);
-    flex-shrink: 0;
-  }
-
-  .insp-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 14px 16px 20px;
-    user-select: text;
-  }
-
-  .kv-row {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 9px 12px;
-    font-size: 12.5px;
-  }
-  .kv-row + .kv-row::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 12px;
-    right: 0;
-    height: 1px;
-    background: var(--separator);
-  }
-  .kv-k { color: var(--label-secondary); flex-shrink: 0; }
-  .kv-v {
-    color: var(--label-primary);
-    font-weight: 520;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .kv-v.mono { font-family: var(--font-mono); font-size: 11.5px; }
-
-  .section-label {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--label-secondary);
-    margin: 14px 0 6px 4px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .section-label:first-child { margin-top: 0; }
-
-  .code-box {
-    background: var(--bg-card);
-    border: 1px solid var(--card-border);
-    border-radius: 10px;
-    padding: 9px 11px;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--label-primary);
-    word-break: break-all;
-    white-space: pre-wrap;
-    line-height: 1.48;
-    box-shadow: var(--card-shadow);
-  }
-
-  .chain-list {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-  .chain-node {
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: var(--bg-card);
-    border: 1px solid var(--card-border);
-    color: var(--label-primary);
-  }
-  .chain-arrow { color: var(--label-tertiary); }
+  .sw-auto { background: linear-gradient(135deg, #f5f5f7 0 50%, #1c1c1e 50% 100%); }
 
   .log-console {
     background: var(--code-bg);
@@ -1080,7 +1145,7 @@
     line-height: 1.5;
     white-space: pre-wrap;
     word-break: break-word;
-    max-height: 440px;
+    max-height: 420px;
     overflow-y: auto;
   }
 
@@ -1091,34 +1156,30 @@
     font-size: 11px;
     background: var(--bg-card);
     border: 1px solid var(--card-border);
-    border-radius: 10px;
+    border-radius: 9px;
     overflow: hidden;
   }
   .env-table tr { border-bottom: 1px solid var(--separator); }
   .env-table tr:last-child { border-bottom: none; }
-  .env-table td { padding: 7px 10px; vertical-align: top; }
+  .env-table td { padding: 6.5px 9px; vertical-align: top; }
   .env-key { color: var(--sys-blue); font-weight: 600; width: 38%; word-break: break-word; }
   .env-val { color: var(--label-secondary); word-break: break-all; }
 
   .sparkline-box {
     background: var(--bg-card);
     border: 1px solid var(--card-border);
-    border-radius: 11px;
-    padding: 11px 12px;
-    margin-top: 12px;
+    border-radius: 10px;
+    padding: 10px 11px;
+    margin-top: 10px;
   }
   .spark-bars {
     display: flex;
     align-items: flex-end;
     gap: 3px;
-    height: 46px;
+    height: 44px;
     margin-top: 8px;
   }
-  .spark-bar {
-    flex: 1;
-    min-width: 5px;
-    border-radius: 3px 3px 1px 1px;
-  }
+  .spark-bar { flex: 1; min-width: 5px; border-radius: 3px 3px 1px 1px; }
   .spark-bar.ok { background: var(--sys-green); }
   .spark-bar.fail { background: var(--sys-red); }
 
@@ -1128,13 +1189,13 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 14px;
+    padding: 9px 13px;
   }
   .event-row + .event-row::before {
     content: "";
     position: absolute;
     top: 0;
-    left: 14px;
+    left: 13px;
     right: 0;
     height: 1px;
     background: var(--separator);
@@ -1152,11 +1213,11 @@
   .event-type.restarted { background: var(--sys-orange-soft); color: var(--sys-orange-text); }
   .event-type.stopped { background: var(--sys-gray-soft); color: var(--label-secondary); }
 
-  /* Native macOS Sheet Modal */
+  /* Sheet Modal */
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.34);
+    background: rgba(0, 0, 0, 0.36);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     display: none;
@@ -1169,7 +1230,7 @@
     max-width: 92vw;
     max-height: 88vh;
     background: var(--bg-canvas);
-    border-radius: 13px;
+    border-radius: 15px;
     box-shadow: var(--sheet-shadow);
     display: flex;
     flex-direction: column;
@@ -1191,7 +1252,7 @@
     font-size: 14.5px;
   }
   .modal-body {
-    padding: 16px 18px;
+    padding: 15px 18px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -1212,7 +1273,7 @@
   .form-input, .form-textarea {
     background: var(--bg-card);
     border: 1px solid var(--separator-strong);
-    border-radius: 7px;
+    border-radius: 8px;
     padding: 6.5px 9px;
     color: var(--label-primary);
     font-size: 12.5px;
@@ -1225,12 +1286,12 @@
     box-shadow: 0 0 0 3px var(--sys-blue-soft);
   }
 
-  /* Native Context Menu */
+  /* Native Frosted Context / Overflow Menu */
   .ctx-menu {
     position: fixed;
-    min-width: 196px;
+    min-width: 192px;
     padding: 5px;
-    border-radius: 9px;
+    border-radius: 11px;
     background: var(--popover-bg);
     -webkit-backdrop-filter: blur(26px) saturate(180%);
     backdrop-filter: blur(26px) saturate(180%);
@@ -1246,8 +1307,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 5px 10px;
-    border-radius: 5.5px;
+    padding: 5.5px 10px;
+    border-radius: 6.5px;
     font-size: 12.5px;
     color: var(--label-primary);
     cursor: default;
@@ -1308,146 +1369,157 @@
 </head>
 <body>
 <div class="app">
-  <!-- macOS System Settings Sidebar -->
-  <aside class="sidebar">
-    <div class="sidebar-top" data-drag="1">
-      <div class="search-wrap" id="search-wrap">
-        <span class="search-icon">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
-        </span>
-        <input id="search-input" class="search-input" type="text" placeholder="Search" />
-        <span class="search-kbd">⌘K</span>
-        <button class="search-clear" id="search-clear" title="Clear">×</button>
-      </div>
-    </div>
-
-    <div class="sidebar-scroll">
-      <div class="nav-item active" data-view="active">
-        <span class="nav-left">
-          <span class="sq-icon sq-green">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="5.2"/><circle cx="8" cy="8" r="1.9" fill="currentColor" stroke="none"/></svg>
+  <!-- Floating Liquid Glass Sidebar Card (macOS 26 Tahoe Style) -->
+  <div class="sidebar-rail">
+    <aside class="sidebar">
+      <div class="sidebar-top" data-drag="1">
+        <div class="search-wrap" id="search-wrap">
+          <span class="search-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
           </span>
-          Active
-        </span>
-        <span class="nav-count" id="cnt-active">0</span>
-      </div>
-      <div class="nav-item" data-view="pinned">
-        <span class="nav-left">
-          <span class="sq-icon sq-orange">
-            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.4 2.4h5.2l-.75 3.9 2.15 1.9v1.3H8.7V13.8H7.3V9.5H4V8.2l2.15-1.9-.75-3.9Z"/></svg>
-          </span>
-          Pinned
-        </span>
-        <span class="nav-count" id="cnt-pinned">0</span>
-      </div>
-      <div class="nav-item" data-view="attention">
-        <span class="nav-left">
-          <span class="sq-icon sq-red">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.4 13.8 12.8H2.2L8 2.4Z"/><path d="M8 6.2v3"/><circle cx="8" cy="11.1" r="0.65" fill="currentColor" stroke="none"/></svg>
-          </span>
-          Attention
-        </span>
-        <span class="nav-count" id="cnt-attention">0</span>
+          <input id="search-input" class="search-input" type="text" placeholder="Search" />
+          <span class="search-kbd">⌘K</span>
+          <button class="search-clear" id="search-clear" title="Clear">×</button>
+        </div>
       </div>
 
-      <div class="nav-sep"></div>
+      <div class="sidebar-scroll">
+        <div class="nav-item active" data-view="active">
+          <span class="nav-left">
+            <span class="sq-icon sq-green">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="5.2"/><circle cx="8" cy="8" r="1.9" fill="currentColor" stroke="none"/></svg>
+            </span>
+            Active
+          </span>
+          <span class="nav-count" id="cnt-active">0</span>
+        </div>
+        <div class="nav-item" data-view="pinned">
+          <span class="nav-left">
+            <span class="sq-icon sq-orange">
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.4 2.4h5.2l-.75 3.9 2.15 1.9v1.3H8.7V13.8H7.3V9.5H4V8.2l2.15-1.9-.75-3.9Z"/></svg>
+            </span>
+            Pinned
+          </span>
+          <span class="nav-count" id="cnt-pinned">0</span>
+        </div>
+        <div class="nav-item" data-view="attention">
+          <span class="nav-left">
+            <span class="sq-icon sq-red">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.4 13.8 12.8H2.2L8 2.4Z"/><path d="M8 6.2v3"/><circle cx="8" cy="11.1" r="0.65" fill="currentColor" stroke="none"/></svg>
+            </span>
+            Attention
+          </span>
+          <span class="nav-count" id="cnt-attention">0</span>
+        </div>
 
-      <div class="nav-item" data-view="process">
-        <span class="nav-left">
-          <span class="sq-icon sq-blue">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.6-2 1.6M8.5 10h2.5"/></svg>
+        <div class="nav-gap"></div>
+
+        <div class="nav-item" data-view="process">
+          <span class="nav-left">
+            <span class="sq-icon sq-blue">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.6-2 1.6M8.5 10h2.5"/></svg>
+            </span>
+            Processes
           </span>
-          Processes
-        </span>
-        <span class="nav-count" id="cnt-process">0</span>
-      </div>
-      <div class="nav-item" data-view="docker">
-        <span class="nav-left">
-          <span class="sq-icon sq-cyan">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 13.3 5v6L8 13.8 2.7 11V5L8 2.2Z"/><path d="M2.7 5 8 7.8 13.3 5M8 7.8v6"/></svg>
+          <span class="nav-count" id="cnt-process">0</span>
+        </div>
+        <div class="nav-item" data-view="docker">
+          <span class="nav-left">
+            <span class="sq-icon sq-cyan">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 13.3 5v6L8 13.8 2.7 11V5L8 2.2Z"/><path d="M2.7 5 8 7.8 13.3 5M8 7.8v6"/></svg>
+            </span>
+            Containers
           </span>
-          Containers
-        </span>
-        <span class="nav-count" id="cnt-docker">0</span>
-      </div>
-      <div class="nav-item" data-view="brew">
-        <span class="nav-left">
-          <span class="sq-icon sq-orange">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.6h7v5.8a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5.6Z"/><path d="M10.5 6.9h1.3a1.5 1.5 0 0 1 0 3h-1.3"/></svg>
+          <span class="nav-count" id="cnt-docker">0</span>
+        </div>
+        <div class="nav-item" data-view="brew">
+          <span class="nav-left">
+            <span class="sq-icon sq-orange">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.6h7v5.8a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5.6Z"/><path d="M10.5 6.9h1.3a1.5 1.5 0 0 1 0 3h-1.3"/></svg>
+            </span>
+            Homebrew
           </span>
-          Homebrew
-        </span>
-        <span class="nav-count" id="cnt-brew">0</span>
-      </div>
-      <div class="nav-item" data-view="launchd">
-        <span class="nav-left">
-          <span class="sq-icon sq-purple">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.3v1.6M8 12.1v1.6M2.3 8h1.6M12.1 8h1.6M4 4l1.1 1.1M10.9 10.9 12 12M12 4l-1.1 1.1M5.1 10.9 4 12"/></svg>
+          <span class="nav-count" id="cnt-brew">0</span>
+        </div>
+        <div class="nav-item" data-view="launchd">
+          <span class="nav-left">
+            <span class="sq-icon sq-purple">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.3v1.6M8 12.1v1.6M2.3 8h1.6M12.1 8h1.6M4 4l1.1 1.1M10.9 10.9 12 12M12 4l-1.1 1.1M5.1 10.9 4 12"/></svg>
+            </span>
+            LaunchAgents
           </span>
-          LaunchAgents
-        </span>
-        <span class="nav-count" id="cnt-launchd">0</span>
+          <span class="nav-count" id="cnt-launchd">0</span>
+        </div>
+
+        <div class="nav-gap"></div>
+
+        <div class="nav-item" data-view="events">
+          <span class="nav-left">
+            <span class="sq-icon sq-pink">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.1 2.3 7.2 1.8-4.5 1.2 1.4h3"/></svg>
+            </span>
+            Activity
+          </span>
+          <span class="nav-count" id="cnt-events">0</span>
+        </div>
+        <div class="nav-item" data-view="system">
+          <span class="nav-left">
+            <span class="sq-icon sq-gray">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M2.2 8s2.2-3.6 5.8-3.6S13.8 8 13.8 8s-2.2 3.6-5.8 3.6S2.2 8 2.2 8Z"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>
+            </span>
+            System
+          </span>
+          <span class="nav-count" id="cnt-system">0</span>
+        </div>
       </div>
 
-      <div class="nav-sep"></div>
-
-      <div class="nav-item" data-view="events">
-        <span class="nav-left">
-          <span class="sq-icon sq-pink">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.1 2.3 7.2 1.8-4.5 1.2 1.4h3"/></svg>
+      <div class="sidebar-footer">
+        <div class="nav-item" data-view="settings" style="margin-bottom:0">
+          <span class="nav-left">
+            <span class="sq-icon sq-gray">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.3"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
+            </span>
+            Settings
           </span>
-          Activity
-        </span>
-        <span class="nav-count" id="cnt-events">0</span>
+        </div>
       </div>
-      <div class="nav-item" data-view="system">
-        <span class="nav-left">
-          <span class="sq-icon sq-gray">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M2.2 8s2.2-3.6 5.8-3.6S13.8 8 13.8 8s-2.2 3.6-5.8 3.6S2.2 8 2.2 8Z"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>
-          </span>
-          System
-        </span>
-        <span class="nav-count" id="cnt-system">0</span>
-      </div>
-    </div>
-
-    <div class="sidebar-footer">
-      <div class="nav-item" data-view="settings" style="margin-bottom:0">
-        <span class="nav-left">
-          <span class="sq-icon sq-gray">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.3"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
-          </span>
-          Settings
-        </span>
-      </div>
-    </div>
-  </aside>
+    </aside>
+  </div>
 
   <!-- Main Content -->
   <main class="main">
     <header class="toolbar" data-drag="1">
       <div class="toolbar-left">
-        <div class="toolbar-title" id="view-title">Active</div>
+        <div class="toolbar-title-line">
+          <span class="toolbar-status-dot" id="tb-status-dot"></span>
+          <div class="toolbar-title" id="view-title">Active</div>
+        </div>
+        <div class="toolbar-subtitle" id="view-subtitle">Scanning Mac…</div>
       </div>
 
       <div class="toolbar-right">
         <select id="sort-select" class="mac-select" title="Sort deployments">
-          <option value="default">Sort: Status</option>
-          <option value="name">Sort: Name</option>
-          <option value="port">Sort: Port</option>
-          <option value="memory">Sort: Memory</option>
-          <option value="cpu">Sort: CPU</option>
+          <option value="default">Status</option>
+          <option value="name">Name</option>
+          <option value="port">Port</option>
+          <option value="memory">Memory</option>
+          <option value="cpu">CPU</option>
         </select>
 
-        <button class="tb-btn" id="btn-health-all" title="Run HTTP health checks">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.2 2.4 7.4 1.8-4.7 1.2 1.5h2.9"/></svg>
-        </button>
-        <button class="tb-btn" id="btn-refresh" title="Refresh (⌘R)">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M13.3 8a5.3 5.3 0 1 1-1.3-3.5"/><path d="M13.3 2.7v2.4h-2.4"/></svg>
-        </button>
-        <button class="tb-btn" id="btn-toggle-insp" title="Toggle Inspector (⌘I)">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M10.2 2.5v11"/></svg>
-        </button>
+        <div class="glass-capsule">
+          <button class="cap-btn" id="btn-health-all" title="Run HTTP health checks">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.2 2.4 7.4 1.8-4.7 1.2 1.5h2.9"/></svg>
+          </button>
+          <span class="cap-sep"></span>
+          <button class="cap-btn" id="btn-refresh" title="Refresh (⌘R)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M13.3 8a5.3 5.3 0 1 1-1.3-3.5"/><path d="M13.3 2.7v2.4h-2.4"/></svg>
+          </button>
+          <span class="cap-sep" id="insp-sep"></span>
+          <button class="cap-btn" id="btn-toggle-insp" title="Toggle Inspector (⌘I)">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M10.2 2.5v11"/></svg>
+          </button>
+        </div>
+
         <button class="btn btn-primary" id="btn-new" title="Register Deployment (⌘N)">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
           Register
@@ -1460,7 +1532,7 @@
         <div class="canvas-inner" id="canvas-inner"></div>
       </div>
 
-      <!-- Apple Settings-Style Inspector -->
+      <!-- Floating Inspector Card -->
       <aside class="inspector hidden" id="inspector">
         <div class="insp-header">
           <div class="insp-title-row">
@@ -1581,24 +1653,20 @@
 <script>
 (() => {
   const IC = {
-    process: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.6-2 1.6M8.5 10h2.5"/></svg>`,
-    docker: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 13.3 5v6L8 13.8 2.7 11V5L8 2.2Z"/><path d="M2.7 5 8 7.8 13.3 5M8 7.8v6"/></svg>`,
-    brew: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.6h7v5.8a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5.6Z"/><path d="M10.5 6.9h1.3a1.5 1.5 0 0 1 0 3h-1.3"/></svg>`,
-    launchd: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.3v1.6M8 12.1v1.6M2.3 8h1.6M12.1 8h1.6M4 4l1.1 1.1M10.9 10.9 12 12M12 4l-1.1 1.1M5.1 10.9 4 12"/></svg>`,
-    stack: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.2 8 2.4l5.5 2.8L8 8 2.5 5.2Z"/><path d="m2.5 8.2 5.5 2.8 5.5-2.8M2.5 11.1 8 13.8l5.5-2.7"/></svg>`,
-    ok: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.3 3 3 6-6.2"/></svg>`,
-    warn: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.4 13.8 12.8H2.2L8 2.4Z"/><path d="M8 6.2v3"/><circle cx="8" cy="11.1" r="0.65" fill="currentColor" stroke="none"/></svg>`,
+    process: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.6-2 1.6M8.5 10h2.5"/></svg>`,
+    docker: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 13.3 5v6L8 13.8 2.7 11V5L8 2.2Z"/><path d="M2.7 5 8 7.8 13.3 5M8 7.8v6"/></svg>`,
+    brew: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.6h7v5.8a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5.6Z"/><path d="M10.5 6.9h1.3a1.5 1.5 0 0 1 0 3h-1.3"/></svg>`,
+    launchd: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.3v1.6M8 12.1v1.6M2.3 8h1.6M12.1 8h1.6M4 4l1.1 1.1M10.9 10.9 12 12M12 4l-1.1 1.1M5.1 10.9 4 12"/></svg>`,
     open: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 3.2H3.8a1.3 1.3 0 0 0-1.3 1.3v7.7a1.3 1.3 0 0 0 1.3 1.3h7.7a1.3 1.3 0 0 0 1.3-1.3V9.8"/><path d="M9.5 2.5h4v4M13.3 2.7 7.6 8.4"/></svg>`,
-    copy: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="7.5" height="8" rx="1.4"/><path d="M10.5 5.5V3.9a1.4 1.4 0 0 0-1.4-1.4H4.4A1.4 1.4 0 0 0 3 3.9v6.2a1.4 1.4 0 0 0 1.4 1.4h1.1"/></svg>`,
     restart: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 8a5.2 5.2 0 1 1-1.3-3.4"/><path d="M13.2 2.8v2.3h-2.3"/></svg>`,
     stop: `<svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="4" width="8" height="8" rx="1.6"/></svg>`,
     start: `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.6a.7.7 0 0 1 1.06-.6l6.7 4.4a.7.7 0 0 1 0 1.2l-6.7 4.4A.7.7 0 0 1 5 12.4V3.6Z"/></svg>`,
-    kill: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2 3.8 9H8l-1 5 5.2-7H8l1-5Z"/></svg>`,
     folder: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 4.4a1.2 1.2 0 0 1 1.2-1.2h3l1.3 1.4h4.9a1.2 1.2 0 0 1 1.2 1.2v5.8a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2V4.4Z"/></svg>`,
     pin: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5h5l-.8 4 2.3 2v1.2H4V8.5l2.3-2-.8-4Z"/><path d="M8 9.7V14"/></svg>`,
     pinFill: `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.3 2.2h5.4l-.8 4 2.3 2v1.4H8.7V14H7.3V9.6H3.8V8.2l2.3-2-.8-4Z"/></svg>`,
-    chevRight: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg>`,
-    chevDown: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>`,
+    more: `<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12.5" cy="8" r="1.25"/></svg>`,
+    chevRight: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg>`,
+    chevDown: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>`,
   };
 
   const VIEW_TITLES = {
@@ -1613,8 +1681,6 @@
     system: "System",
     settings: "Settings",
   };
-
-  const AI_LAUNCHERS = new Set(["Claude Code", "Codex", "OpenCode", "Antigravity", "T3 Code", "Aider"]);
 
   // IPC Bridge
   let reqSeq = 1;
@@ -1670,14 +1736,9 @@
   function applyAppearance(mode, notifyNative = true) {
     state.appearance = mode;
     localStorage.setItem("dd_appearance", mode);
-    if (mode === "system") {
-      document.documentElement.removeAttribute("data-appearance");
-    } else {
-      document.documentElement.setAttribute("data-appearance", mode);
-    }
-    if (notifyNative) {
-      rpc("set_appearance", { mode }).catch(() => {});
-    }
+    if (mode === "system") document.documentElement.removeAttribute("data-appearance");
+    else document.documentElement.setAttribute("data-appearance", mode);
+    if (notifyNative) rpc("set_appearance", { mode }).catch(() => {});
     if (state.view === "settings") renderCanvas();
   }
   applyAppearance(state.appearance, true);
@@ -1719,7 +1780,7 @@
   function fmtTime(iso) {
     if (!iso) return "—";
     try {
-      return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     } catch { return iso; }
   }
 
@@ -1730,11 +1791,11 @@
     });
   }
 
-  function tileMeta(source) {
-    if (source === "docker") return { cls: "sq-cyan", icon: IC.docker };
-    if (source === "brew") return { cls: "sq-orange", icon: IC.brew };
-    if (source === "launchd") return { cls: "sq-purple", icon: IC.launchd };
-    return { cls: "sq-blue", icon: IC.process };
+  function sourceIcon(source) {
+    if (source === "docker") return IC.docker;
+    if (source === "brew") return IC.brew;
+    if (source === "launchd") return IC.launchd;
+    return IC.process;
   }
 
   function getSelectedDeployment() {
@@ -1798,9 +1859,7 @@
     document.querySelectorAll(".nav-item").forEach((n) => {
       n.classList.toggle("active", n.dataset.view === view);
     });
-    if (view === "settings" || view === "events") {
-      state.selectedKey = null;
-    }
+    if (view === "settings" || view === "events") state.selectedKey = null;
     renderAll();
   }
 
@@ -1808,9 +1867,8 @@
     if (!state.snapshot) return;
     const { summary, deployments, events } = state.snapshot;
 
-    document.getElementById("cnt-active").textContent = deployments.filter(
-      (d) => !d.is_system_noise && (d.status !== "stopped" || d.pinned)
-    ).length;
+    const activeList = deployments.filter((d) => !d.is_system_noise && (d.status !== "stopped" || d.pinned));
+    document.getElementById("cnt-active").textContent = activeList.length;
     document.getElementById("cnt-pinned").textContent = summary.total_pinned;
     const attBadge = document.getElementById("cnt-attention");
     attBadge.textContent = summary.attention_count;
@@ -1822,10 +1880,31 @@
     document.getElementById("cnt-events").textContent = events.length;
     document.getElementById("cnt-system").textContent = deployments.filter((d) => d.is_system_noise).length;
 
+    // Single authoritative toolbar summary (no duplicate ribbons or wasted hero card)
     document.getElementById("view-title").textContent = VIEW_TITLES[state.view] || "Deployments";
+    const statusDot = document.getElementById("tb-status-dot");
+    statusDot.style.display = state.view === "settings" ? "none" : "";
+    statusDot.classList.toggle("warn", summary.attention_count > 0);
+
+    if (state.view === "settings") {
+      document.getElementById("view-subtitle").textContent = "Appearance, discovery, notifications, and MCP";
+    } else if (state.view === "events") {
+      document.getElementById("view-subtitle").textContent = `${events.length} recorded event${events.length === 1 ? "" : "s"}`;
+    } else {
+      const bits = [
+        `${summary.active_deployments} running`,
+        summary.total_pinned > 0 ? `${summary.pinned_running}/${summary.total_pinned} pinned` : null,
+        fmtMem(summary.total_memory_mb),
+        `${summary.total_cpu_percent.toFixed(1)}% CPU`,
+        `Docker ${summary.docker_available ? "online" : "offline"}`,
+      ].filter(Boolean);
+      document.getElementById("view-subtitle").textContent = bits.join(" · ");
+    }
+
     const isList = state.view !== "settings" && state.view !== "events";
     document.getElementById("sort-select").style.display = isList ? "" : "none";
     document.getElementById("btn-toggle-insp").style.display = isList ? "" : "none";
+    document.getElementById("insp-sep").style.display = isList ? "" : "none";
     document.getElementById("btn-toggle-insp").classList.toggle("active", !!getSelectedDeployment());
 
     renderCanvas();
@@ -1836,7 +1915,6 @@
     const root = document.getElementById("canvas-inner");
     const { summary, events } = state.snapshot;
 
-    // 1. Settings Preference Pane
     if (state.view === "settings") {
       const mcpConfig = JSON.stringify({
         mcpServers: {
@@ -1915,7 +1993,7 @@
           </div>
           <div class="card" style="padding:12px 14px">
             <div class="pref-desc" style="margin-bottom:8px">
-              Run <code style="font-family:var(--font-mono)">deploydeck mcp</code> over stdio (read-only by default; add <code style="font-family:var(--font-mono)">--allow-control</code> to enable start/stop/restart).
+              Run <code style="font-family:var(--font-mono)">deploydeck mcp</code> over stdio (read-only by default; pass <code style="font-family:var(--font-mono)">--allow-control</code> to enable start/stop/restart).
             </div>
             <pre class="code-box" style="margin:0;border:none;padding:10px;background:var(--bg-control)">${esc(mcpConfig)}</pre>
           </div>
@@ -1954,7 +2032,6 @@
       return;
     }
 
-    // 2. Activity Timeline Pane
     if (state.view === "events") {
       if (events.length === 0) {
         root.innerHTML = `<div class="card"><div class="empty-card"><strong>No Activity Yet</strong><span>Starts, stops, unexpected crashes, and HTTP health transitions will appear here automatically.</span></div></div>`;
@@ -1990,42 +2067,16 @@
       return;
     }
 
-    // 3. Deployment List Panes (Grouped Apple Settings Cards)
+    // Deployment Views — Compact Column-Aligned Grouped Tables
     const items = filteredDeployments();
     const sections = [];
 
-    // Summary overview card on Active view
-    if (state.view === "active" && !state.search.trim()) {
-      const healthy = summary.attention_count === 0;
+    // Only show alert banner when something actually needs attention!
+    if (state.view === "active" && summary.attention_count > 0) {
       sections.push(`
-        <div class="card">
-          <div class="summary-card">
-            <div class="summary-top">
-              <div class="summary-left">
-                <div class="summary-badge-icon ${healthy ? "sq-green" : "sq-red"}">
-                  ${healthy ? IC.ok : IC.warn}
-                </div>
-                <div>
-                  <div class="summary-title">${healthy ? "All Deployments Healthy" : `${summary.attention_count} Deployment${summary.attention_count === 1 ? "" : "s"} Need Attention`}</div>
-                  <div class="summary-sub">${summary.active_deployments} active · Docker ${summary.docker_available ? "online" : "offline"} · Updated ${fmtTime(summary.updated_at)}</div>
-                </div>
-              </div>
-            </div>
-            <div class="summary-stats">
-              <div class="summary-stat">
-                <span>Pinned</span>
-                <strong>${summary.total_pinned > 0 ? `${summary.pinned_running}/${summary.total_pinned}` : "0"}</strong>
-              </div>
-              <div class="summary-stat">
-                <span>Memory</span>
-                <strong>${fmtMem(summary.total_memory_mb)}</strong>
-              </div>
-              <div class="summary-stat">
-                <span>CPU</span>
-                <strong>${summary.total_cpu_percent.toFixed(1)}%</strong>
-              </div>
-            </div>
-          </div>
+        <div class="attention-banner" id="banner-attention">
+          <span>${summary.attention_count} deployment${summary.attention_count === 1 ? "" : "s"} crashed, degraded, or stopped</span>
+          <span style="font-size:11.5px;opacity:0.9">View Attention →</span>
         </div>
       `);
     }
@@ -2039,19 +2090,17 @@
     } else if (state.view === "active") {
       const pinnedItems = items.filter((d) => d.pinned);
       const liveItems = items.filter((d) => !d.pinned);
-      if (pinnedItems.length > 0) {
-        sections.push(renderCardSection("Pinned", pinnedItems));
-      }
-      if (liveItems.length > 0) {
-        sections.push(renderCardSection(pinnedItems.length > 0 ? "Discovered Services" : "Running Services", liveItems));
-      }
+      if (pinnedItems.length > 0) sections.push(renderGroupedTable("Pinned", pinnedItems));
+      if (liveItems.length > 0) sections.push(renderGroupedTable(pinnedItems.length > 0 ? "Discovered Services" : "Running Services", liveItems));
     } else {
-      sections.push(renderCardSection(`${VIEW_TITLES[state.view] || "Services"} (${items.length})`, items));
+      sections.push(renderGroupedTable(`${VIEW_TITLES[state.view] || "Services"} (${items.length})`, items));
     }
 
     root.innerHTML = sections.join("");
 
-    // Bind row & group interactions
+    const attBanner = document.getElementById("banner-attention");
+    if (attBanner) attBanner.onclick = () => setView("attention");
+
     root.querySelectorAll("[data-group]").forEach((el) => {
       el.onclick = () => {
         const g = el.dataset.group;
@@ -2061,7 +2110,7 @@
       };
     });
 
-    root.querySelectorAll(".s-row[data-key]").forEach((el) => {
+    root.querySelectorAll(".t-row[data-key]").forEach((el) => {
       el.onclick = (e) => {
         if (e.target.closest("[data-action]")) return;
         const key = el.dataset.key;
@@ -2087,7 +2136,7 @@
     });
   }
 
-  function renderCardSection(title, items) {
+  function renderGroupedTable(title, items) {
     const rowsHtml = [];
     if (state.groupSimilar) {
       const buckets = new Map();
@@ -2105,32 +2154,33 @@
           const totalMem = list.reduce((a, b) => a + (b.memory_mb || 0), 0);
           const totalCpu = list.reduce((a, b) => a + (b.cpu_percent || 0), 0);
           const first = list[0];
+          const subBits = [
+            first.git ? `${first.git.branch}@${first.git.commit}` : null,
+            first.cwd || first.command || null,
+          ].filter(Boolean);
+
           rowsHtml.push(`
-            <div class="s-row" data-group="${esc(gKey)}">
-              <div class="s-row-left">
-                <div class="dep-tile sq-blue">
-                  ${IC.stack}
-                  <span class="tile-dot running"></span>
-                </div>
-                <div class="s-meta">
-                  <div class="s-title-line">
-                    <span class="s-name">${esc(first.name)}</span>
-                    <span class="pill pill-count">${list.length} instances</span>
-                    ${first.framework ? `<span class="pill pill-fw">${esc(first.framework)}</span>` : ""}
+            <div class="t-row" data-group="${esc(gKey)}">
+              <div class="t-main">
+                <span class="gutter grp-chev">${expanded ? IC.chevDown : IC.chevRight}</span>
+                <span class="status-dot running"></span>
+                <span class="src-glyph">${IC.process}</span>
+                <div class="t-meta">
+                  <div class="t-line1">
+                    <span class="t-name">${esc(first.name)}</span>
+                    <span class="pill pill-count">${list.length}×</span>
                   </div>
-                  <div class="s-sub">
-                    ${first.git ? `<span class="mono-part">${esc(first.git.branch)}@${esc(first.git.commit)}</span> · ` : ""}
-                    <span class="mono-part">${esc(first.cwd || first.command || "")}</span>
-                  </div>
+                  <div class="t-sub">${esc(subBits.join(" · "))}</div>
                 </div>
               </div>
-              <div class="s-row-right">
+              <div class="t-port-col">
                 <span class="port-pill" style="cursor:default">${esc(portLabel)}</span>
-                <div class="s-metrics">
+              </div>
+              <div class="t-res-col">
+                <div class="t-res">
                   <span>${fmtMem(totalMem)}</span>
-                  <span>${totalCpu.toFixed(1)}% CPU</span>
+                  <span>${totalCpu.toFixed(1)}% · ${fmtUptime(first.uptime_secs)}</span>
                 </div>
-                <span class="chevron">${expanded ? IC.chevDown : IC.chevRight}</span>
               </div>
             </div>
           `);
@@ -2148,7 +2198,14 @@
     return `
       <div class="settings-section">
         <div class="settings-section-head"><span>${esc(title)}</span></div>
-        <div class="card">${rowsHtml.join("")}</div>
+        <div class="card">
+          <div class="tbl-head">
+            <div>Deployment</div>
+            <div class="r">Port</div>
+            <div class="r">Resources</div>
+          </div>
+          ${rowsHtml.join("")}
+        </div>
       </div>
     `;
   }
@@ -2158,55 +2215,53 @@
     const childCls = isChild ? " child-row" : "";
     const isUp = d.status === "running" || d.status === "degraded";
     const lan = isUp && isLanExposed(d);
-    const tm = tileMeta(d.source);
 
-    const subBits = [];
-    if (d.http_title && d.http_title.toLowerCase() !== d.name.toLowerCase()) {
-      subBits.push(esc(d.http_title));
-    }
-    if (d.git) {
-      subBits.push(`<span class="mono-part">${esc(d.git.branch)}@${esc(d.git.commit)}${d.git.dirty ? " •" : ""}</span>`);
-    }
-    if (d.notes) {
-      subBits.push(esc(d.notes));
-    } else if (d.cwd) {
-      subBits.push(`<span class="mono-part">${esc(d.cwd)}</span>`);
-    } else if (d.command) {
-      subBits.push(`<span class="mono-part">${esc(d.command)}</span>`);
+    const subBits = [
+      d.http_title && d.http_title.toLowerCase() !== d.name.toLowerCase() ? d.http_title : null,
+      d.git ? `${d.git.branch}@${d.git.commit}${d.git.dirty ? "*" : ""}` : null,
+      d.notes || d.cwd || d.command || null,
+    ].filter(Boolean);
+
+    // At most ONE calm inline pill (priority: LAN warning > framework; launcher stays in Inspector)
+    let badgeHtml = "";
+    if (lan) {
+      badgeHtml = `<span class="pill pill-lan" title="Listening on all interfaces (LAN)">LAN</span>`;
+    } else if (d.framework) {
+      badgeHtml = `<span class="pill pill-fw">${esc(d.framework)}</span>`;
     }
 
-    const showLauncher = d.launcher && d.source === "process" && d.launcher !== "launchd";
-    const isAi = d.launcher && AI_LAUNCHERS.has(d.launcher);
+    const healthHtml = d.health && d.health.last_ok === true
+      ? `<span class="health-ms" style="font-family:var(--font-mono);font-size:10px;color:var(--sys-green-text);flex-shrink:0">${d.health.last_latency_ms}ms</span>`
+      : d.health && d.health.last_ok === false
+      ? `<span class="health-ms" style="font-size:10px;font-weight:700;color:var(--sys-red);flex-shrink:0">!</span>`
+      : "";
 
     const portHtml = d.primary_port
       ? `<span class="port-pill" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url || `http://127.0.0.1:${d.primary_port}`)}" title="Open in browser">:${d.primary_port}${d.ports.length > 1 ? `+${d.ports.length - 1}` : ""}</span>`
-      : "";
+      : `<span style="font-family:var(--font-mono);font-size:11px;color:var(--label-tertiary)">—</span>`;
 
-    const metricsHtml = isUp && (d.memory_mb > 0 || d.uptime_secs != null)
-      ? `<div class="s-metrics"><span>${fmtMem(d.memory_mb)}</span><span>${fmtUptime(d.uptime_secs)}</span></div>`
-      : `<span class="status-pill ${esc(d.status)}">${esc(d.status)}</span>`;
+    const resHtml = isUp && (d.memory_mb > 0 || d.uptime_secs != null)
+      ? `<div class="t-res"><span>${fmtMem(d.memory_mb)}</span><span>${d.cpu_percent.toFixed(1)}% · ${fmtUptime(d.uptime_secs)}</span></div>`
+      : `<div class="t-res"><span style="text-transform:capitalize;color:var(--label-secondary)">${esc(d.status)}</span><span>—</span></div>`;
 
     return `
-      <div class="s-row${selected}${childCls}" data-key="${esc(d.key)}">
-        <div class="s-row-left">
-          <div class="dep-tile ${tm.cls}${isUp ? "" : " stopped"}">
-            ${tm.icon}
-            <span class="tile-dot ${esc(d.status)}"></span>
-          </div>
-          <div class="s-meta">
-            <div class="s-title-line">
-              ${d.pinned ? `<span class="pin-ic" title="Pinned">${IC.pinFill}</span>` : ""}
-              <span class="s-name">${esc(d.name)}</span>
-              ${d.framework ? `<span class="pill pill-fw">${esc(d.framework)}</span>` : ""}
-              ${showLauncher ? `<span class="pill ${isAi ? "pill-ai" : "pill-fw"}" title="Launched via ${esc(d.launcher)}">${esc(d.launcher)}</span>` : ""}
-              ${lan ? `<span class="pill pill-lan" title="Listening on all interfaces (LAN)">LAN</span>` : ""}
-              ${d.health && d.health.last_ok === true ? `<span style="font-family:var(--font-mono);font-size:10.5px;color:var(--sys-green-text)">${d.health.last_latency_ms}ms</span>` : ""}
-              ${d.health && d.health.last_ok === false ? `<span style="font-size:10.5px;font-weight:700;color:var(--sys-red)">Unhealthy</span>` : ""}
+      <div class="t-row${selected}${childCls}" data-key="${esc(d.key)}">
+        <div class="t-main">
+          <span class="gutter">${d.pinned ? `<span class="pin-ic" title="Pinned">${IC.pinFill}</span>` : ""}</span>
+          <span class="status-dot ${esc(d.status)}"></span>
+          <span class="src-glyph" title="${esc(d.source)}">${sourceIcon(d.source)}</span>
+          <div class="t-meta">
+            <div class="t-line1">
+              <span class="t-name">${esc(d.name)}</span>
+              ${badgeHtml}
+              ${healthHtml}
             </div>
-            <div class="s-sub">${subBits.join(" · ")}</div>
+            <div class="t-sub">${esc(subBits.join(" · "))}</div>
           </div>
         </div>
-        <div class="s-row-right">
+        <div class="t-port-col">${portHtml}</div>
+        <div class="t-res-col">
+          ${resHtml}
           <div class="row-actions">
             ${d.url ? `<button class="btn-ghost-icon" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url)}" title="Open URL">${IC.open}</button>` : ""}
             ${isUp
@@ -2215,15 +2270,12 @@
               : `<button class="btn-ghost-icon success" data-action="start" data-key="${esc(d.key)}" title="Start">${IC.start}</button>`}
             <button class="btn-ghost-icon" data-action="pin" data-key="${esc(d.key)}" title="${d.pinned ? "Edit Pinned Entry" : "Pin"}">${d.pinned ? IC.pinFill : IC.pin}</button>
           </div>
-          ${portHtml}
-          ${metricsHtml}
-          <span class="chevron">${IC.chevRight}</span>
         </div>
       </div>
     `;
   }
 
-  // Context menu
+  // Context & Overflow Menu
   function closeContextMenu() {
     document.getElementById("ctx-menu").classList.remove("open");
   }
@@ -2239,19 +2291,13 @@
       items.push(`<div class="ctx-item" data-ctx="open">Open in Browser</div>`);
       items.push(`<div class="ctx-item" data-ctx="copy_url">Copy URL</div>`);
     }
-    if (dep.primary_port) {
-      items.push(`<div class="ctx-item" data-ctx="copy_port">Copy Port (:${dep.primary_port})</div>`);
-    }
-    if (dep.cwd) {
-      items.push(`<div class="ctx-item" data-ctx="reveal">Reveal in Finder</div>`);
-    }
+    if (dep.primary_port) items.push(`<div class="ctx-item" data-ctx="copy_port">Copy Port (:${dep.primary_port})</div>`);
+    if (dep.cwd) items.push(`<div class="ctx-item" data-ctx="reveal">Reveal in Finder</div>`);
     items.push(`<div class="ctx-sep"></div>`);
     if (isUp) {
       items.push(`<div class="ctx-item" data-ctx="restart">Restart</div>`);
       items.push(`<div class="ctx-item danger" data-ctx="stop">Stop</div>`);
-      if (dep.source === "process") {
-        items.push(`<div class="ctx-item danger" data-ctx="kill">Force Kill (SIGKILL)</div>`);
-      }
+      if (dep.source === "process") items.push(`<div class="ctx-item danger" data-ctx="kill">Force Kill (SIGKILL)…</div>`);
     } else {
       items.push(`<div class="ctx-item" data-ctx="start">Start</div>`);
     }
@@ -2273,6 +2319,10 @@
         if (act === "copy_port") copyText(String(dep.primary_port));
         else if (act === "reveal") {
           try { await rpc("reveal_path", { path: dep.cwd }); } catch (e) { showToast(e.message, true); }
+        } else if (act === "kill") {
+          if (window.confirm(`Force kill "${dep.name}" (PID ${dep.pid}) with SIGKILL?`)) {
+            await runRowAction("kill", dep.key, dep.url);
+          }
         } else {
           await runRowAction(act, dep.key, dep.url);
         }
@@ -2281,17 +2331,15 @@
   }
 
   document.addEventListener("click", (e) => {
-    if (!e.target.closest("#ctx-menu")) closeContextMenu();
+    if (!e.target.closest("#ctx-menu") && !e.target.closest("[data-ia='more']")) closeContextMenu();
   });
 
   async function runRowAction(act, key, url) {
     const dep = state.snapshot?.deployments.find((d) => d.key === key);
     try {
-      if (act === "open") {
-        await rpc("open_url", { url: url || dep?.url });
-      } else if (act === "copy_url") {
-        copyText(url || dep?.url);
-      } else if (act === "start") {
+      if (act === "open") await rpc("open_url", { url: url || dep?.url });
+      else if (act === "copy_url") copyText(url || dep?.url);
+      else if (act === "start") {
         showToast(`Starting ${dep?.name || key}…`);
         const res = await rpc("start", { key });
         showToast(res.message || "Started");
@@ -2363,21 +2411,25 @@
 
     const isUp = dep.status === "running" || dep.status === "degraded";
     const ctrlEl = document.getElementById("insp-controls");
+    // Calm macOS Inspector buttons: Restart/Start, Open, Finder, Pin + overflow menu for Stop/Kill
     ctrlEl.innerHTML = `
       ${isUp
-        ? `<button class="btn btn-sm" data-ia="restart">${IC.restart} Restart</button>
-           <button class="btn btn-sm btn-danger" data-ia="stop">${IC.stop} Stop</button>
-           ${dep.source === "process" ? `<button class="btn btn-sm btn-danger" data-ia="kill">${IC.kill} Kill</button>` : ""}`
+        ? `<button class="btn btn-sm" data-ia="restart">${IC.restart} Restart</button>`
         : `<button class="btn btn-sm btn-success" data-ia="start">${IC.start} Start</button>`}
       ${dep.url ? `<button class="btn btn-sm" data-ia="open">${IC.open} Open</button>` : ""}
       ${dep.cwd ? `<button class="btn btn-sm" data-ia="reveal">${IC.folder} Finder</button>` : ""}
       <button class="btn btn-sm" data-ia="pin">${dep.pinned ? IC.pinFill : IC.pin} ${dep.pinned ? "Edit" : "Pin"}</button>
+      <button class="btn btn-sm" data-ia="more" title="More actions" style="padding:0 7px">${IC.more}</button>
     `;
     ctrlEl.querySelectorAll("[data-ia]").forEach((b) => {
-      b.onclick = async () => {
+      b.onclick = async (e) => {
         const a = b.dataset.ia;
         if (a === "reveal") {
-          try { await rpc("reveal_path", { path: dep.cwd }); } catch (e) { showToast(e.message, true); }
+          try { await rpc("reveal_path", { path: dep.cwd }); } catch (err) { showToast(err.message, true); }
+        } else if (a === "more") {
+          e.stopPropagation();
+          const rect = b.getBoundingClientRect();
+          openContextMenu(rect.right - 192, rect.bottom + 6, dep.key);
         } else {
           await runRowAction(a, dep.key, dep.url);
         }
@@ -2397,11 +2449,9 @@
           ${dep.framework ? `<div class="kv-row"><span class="kv-k">Framework</span><span class="kv-v">${esc(dep.framework)}</span></div>` : ""}
           ${dep.http_title ? `<div class="kv-row"><span class="kv-k">Page Title</span><span class="kv-v" title="${esc(dep.http_title)}">${esc(dep.http_title)}</span></div>` : ""}
           ${dep.launcher ? `<div class="kv-row"><span class="kv-k">Launcher</span><span class="kv-v">${esc(dep.launcher)}</span></div>` : ""}
-          <div class="kv-row"><span class="kv-k">Uptime</span><span class="kv-v mono">${fmtUptime(dep.uptime_secs)}</span></div>
-          <div class="kv-row"><span class="kv-k">Memory (RSS)</span><span class="kv-v mono">${fmtMem(dep.memory_mb)}</span></div>
-          <div class="kv-row"><span class="kv-k">CPU</span><span class="kv-v mono">${dep.cpu_percent.toFixed(1)}%</span></div>
-          ${dep.pid ? `<div class="kv-row"><span class="kv-k">PID</span><span class="kv-v mono">${dep.pid}</span></div>` : ""}
-          ${dep.git ? `<div class="kv-row"><span class="kv-k">Git</span><span class="kv-v mono">${esc(dep.git.branch)}@${esc(dep.git.commit)}${dep.git.dirty ? " •" : ""}</span></div>` : ""}
+          <div class="kv-row"><span class="kv-k">Resources</span><span class="kv-v mono">${fmtMem(dep.memory_mb)} · ${dep.cpu_percent.toFixed(1)}% CPU</span></div>
+          <div class="kv-row"><span class="kv-k">Uptime</span><span class="kv-v mono">${fmtUptime(dep.uptime_secs)}${dep.pid ? ` · PID ${dep.pid}` : ""}</span></div>
+          ${dep.git ? `<div class="kv-row"><span class="kv-k">Git</span><span class="kv-v mono">${esc(dep.git.branch)}@${esc(dep.git.commit)}${dep.git.dirty ? " *" : ""}</span></div>` : ""}
         </div>
 
         ${dep.ports && dep.ports.length > 0 ? `
@@ -2454,15 +2504,14 @@
 
       body.innerHTML = `
         <div class="section-label">HTTP Health Endpoint</div>
-        <div style="display:flex;gap:6px;margin-bottom:12px">
+        <div style="display:flex;gap:6px;margin-bottom:10px">
           <input id="health-url-input" class="form-input mono" style="flex:1" value="${esc(targetUrl)}" placeholder="http://127.0.0.1:8080/health" />
           <button class="btn btn-primary" id="btn-ping-now">Ping</button>
         </div>
 
         <div class="card">
           <div class="kv-row"><span class="kv-k">Last Result</span><span class="kv-v mono">${h?.last_ok == null ? "—" : h.last_ok ? `<span style="color:var(--sys-green-text)">HTTP ${h.last_status_code || "OK"}</span>` : `<span style="color:var(--sys-red)">${esc(h.last_error || "Failed")}</span>`}</span></div>
-          <div class="kv-row"><span class="kv-k">Latency</span><span class="kv-v mono">${h?.last_latency_ms != null ? `${h.last_latency_ms} ms` : "—"}</span></div>
-          <div class="kv-row"><span class="kv-k">Uptime</span><span class="kv-v mono">${h?.uptime_pct != null ? `${h.uptime_pct}%` : "—"}</span></div>
+          <div class="kv-row"><span class="kv-k">Latency / Uptime</span><span class="kv-v mono">${h?.last_latency_ms != null ? `${h.last_latency_ms} ms` : "—"}${h?.uptime_pct != null ? ` · ${h.uptime_pct}%` : ""}</span></div>
         </div>
 
         <div class="sparkline-box">
@@ -2478,17 +2527,17 @@
                 return `<div class="spark-bar ${r.ok ? "ok" : "fail"}" style="height:${pct}%" title="${esc(tip)}"></div>`;
               }).join("")}
             </div>
-          ` : `<div style="padding:14px 0;text-align:center;color:var(--label-tertiary);font-size:12px">Click Ping or pin with a Health URL to monitor automatically.</div>`}
+          ` : `<div style="padding:12px 0;text-align:center;color:var(--label-tertiary);font-size:12px">Click Ping or pin with a Health URL to monitor automatically.</div>`}
         </div>
 
         <div class="section-label">Status & Crash History</div>
         ${depEvents.length > 0 ? `<div class="card">${depEvents.map((ev) => `
-          <div class="event-row" style="padding:8px 11px">
+          <div class="event-row" style="padding:7px 10px">
             <div>
               <span class="event-type ${esc(ev.event_type)}">${esc(ev.event_type.replace("_", " "))}</span>
-              <span style="font-size:12px;margin-left:6px;color:var(--label-secondary)">${esc(ev.message)}</span>
+              <span style="font-size:11.5px;margin-left:6px;color:var(--label-secondary)">${esc(ev.message)}</span>
             </div>
-            <span style="font-family:var(--font-mono);font-size:11px;color:var(--label-tertiary)">${fmtTime(ev.created_at)}</span>
+            <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--label-tertiary)">${fmtTime(ev.created_at)}</span>
           </div>
         `).join("")}</div>` : `<div style="color:var(--label-tertiary);font-size:12px">No events recorded yet.</div>`}
       `;
@@ -2513,17 +2562,17 @@
       }
 
       body.innerHTML = `
-        <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
-          <select id="log-source-select" class="mac-select" style="flex:1">
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:9px">
+          <select id="log-source-select" class="mac-select" style="flex:1;border-radius:8px;height:27px">
             ${sources.map((s) => `<option value="${esc(s.id)}" ${s.id === state.selectedLogSource ? "selected" : ""}>${esc(s.label)}</option>`).join("")}
           </select>
           <button class="btn btn-sm" id="btn-reload-logs">Reload</button>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11.5px;color:var(--label-secondary)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:11px;color:var(--label-secondary)">
           <label style="display:flex;align-items:center;gap:6px;cursor:default">
             <input type="checkbox" id="chk-autotail" ${state.autoTail ? "checked" : ""} /> Auto-tail (3s)
           </label>
-          <span style="font-family:var(--font-mono);font-size:11px">${state.logsData ? `${state.logsData.line_count} lines` : "Loading…"}</span>
+          <span style="font-family:var(--font-mono);font-size:10.5px">${state.logsData ? `${state.logsData.line_count} lines` : "Loading…"}</span>
         </div>
         <div class="log-console" id="log-console">${esc(state.logsData ? state.logsData.content || "(Log file is empty)" : "Loading logs…")}</div>
       `;
@@ -2546,7 +2595,7 @@
       body.innerHTML = `
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
           <input id="env-filter" class="form-input" style="flex:1" placeholder="Filter environment…" value="${esc(state.envFilter)}" />
-          <button class="btn btn-sm" id="btn-reveal-secrets">${state.revealSecrets ? "Hide Secrets" : "Reveal"}</button>
+          <button class="btn btn-sm" id="btn-reveal-secrets">${state.revealSecrets ? "Hide" : "Reveal"}</button>
         </div>
         ${vars.length > 0 ? `
           <div class="section-label">Environment (${filteredVars.length} / ${vars.length})</div>
@@ -2635,11 +2684,8 @@
   searchInput.oninput = (e) => {
     state.search = e.target.value;
     searchWrap.classList.toggle("has-value", state.search.length > 0);
-    if (state.search && (state.view === "settings" || state.view === "events")) {
-      setView("active");
-    } else {
-      renderCanvas();
-    }
+    if (state.search && (state.view === "settings" || state.view === "events")) setView("active");
+    else renderCanvas();
   };
   document.getElementById("search-clear").onclick = () => {
     state.search = "";
@@ -2664,9 +2710,7 @@
     try {
       const res = await rpc("run_health_all");
       showToast(`Checked ${res.checked} endpoint${res.checked === 1 ? "" : "s"}`);
-    } catch (e) {
-      showToast(e.message, true);
-    }
+    } catch (e) { showToast(e.message, true); }
   };
 
   document.getElementById("btn-toggle-insp").onclick = () => {
@@ -2720,9 +2764,7 @@
       closeRegistryModal();
       state.selectedKey = `reg:${saved.id}`;
       showToast(`Saved "${saved.name}"`);
-    } catch (e) {
-      showToast(e.message, true);
-    }
+    } catch (e) { showToast(e.message, true); }
   };
 
   document.getElementById("btn-delete-reg").onclick = async () => {
@@ -2733,9 +2775,7 @@
       closeRegistryModal();
       state.selectedKey = null;
       showToast("Removed from registry");
-    } catch (e) {
-      showToast(e.message, true);
-    }
+    } catch (e) { showToast(e.message, true); }
   };
 
   document.getElementById("btn-close-insp").onclick = () => {
@@ -2772,14 +2812,13 @@
       setView("settings");
     } else if (e.key === "Escape") {
       closeContextMenu();
-      if (document.getElementById("reg-modal").classList.contains("open")) {
-        closeRegistryModal();
-      } else if (state.selectedKey) {
+      if (document.getElementById("reg-modal").classList.contains("open")) closeRegistryModal();
+      else if (state.selectedKey) {
         state.selectedKey = null;
         renderAll();
       }
     } else if (!inField && (e.key === "ArrowDown" || e.key === "ArrowUp") && state.view !== "events" && state.view !== "settings") {
-      const rows = Array.from(document.querySelectorAll(".s-row[data-key]"));
+      const rows = Array.from(document.querySelectorAll(".t-row[data-key]"));
       if (rows.length === 0) return;
       e.preventDefault();
       const idx = rows.findIndex((r) => r.dataset.key === state.selectedKey);
@@ -2794,14 +2833,12 @@
     }
   });
 
-  // Auto-tail logs
   setInterval(() => {
     if (state.selectedKey && state.inspectorTab === "logs" && state.autoTail && state.selectedLogSource) {
       loadLogs();
     }
   }, 3000);
 
-  // macOS titlebar drag + double-click zoom
   document.querySelectorAll("[data-drag='1']").forEach((el) => {
     el.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
@@ -2811,7 +2848,6 @@
     });
   });
 
-  // Initial load
   rpc("get_snapshot").then((snap) => {
     state.snapshot = snap;
     renderAll();
