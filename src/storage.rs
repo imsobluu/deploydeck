@@ -290,7 +290,10 @@ impl Storage {
         })
     }
 
-    pub fn recent_health_by_key(&self, per_key_limit: usize) -> Result<HashMap<String, Vec<HealthCheckRecord>>> {
+    pub fn recent_health_by_key(
+        &self,
+        per_key_limit: usize,
+    ) -> Result<HashMap<String, Vec<HealthCheckRecord>>> {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn.prepare(
             "SELECT id, deployment_key, checked_at, status_code, latency_ms, ok, error

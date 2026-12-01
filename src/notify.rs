@@ -55,11 +55,7 @@ pub fn notify_transition(
         map.insert(dedup_key, Instant::now());
     }
 
-    send_macos_notification(
-        &format!("DeployDeck — {}", deployment_name),
-        subtitle,
-        body,
-    );
+    send_macos_notification(&format!("DeployDeck — {}", deployment_name), subtitle, body);
 }
 
 #[cfg(target_os = "macos")]

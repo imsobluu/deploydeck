@@ -7,9 +7,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-const NON_HTTP_PORTS: &[u16] = &[
-    22, 25, 53, 3306, 4222, 5432, 5672, 6379, 9092, 11211, 27017,
-];
+const NON_HTTP_PORTS: &[u16] = &[22, 25, 53, 3306, 4222, 5432, 5672, 6379, 9092, 11211, 27017];
 
 pub struct HealthEngine {
     client: Client,
@@ -115,7 +113,9 @@ impl HealthEngine {
         {
             let map = self.last_checked.lock().unwrap();
             for dep in deployments {
-                if dep.status == DeploymentStatus::Stopped || dep.status == DeploymentStatus::Crashed {
+                if dep.status == DeploymentStatus::Stopped
+                    || dep.status == DeploymentStatus::Crashed
+                {
                     continue;
                 }
                 let (url, strict) =

@@ -92,13 +92,16 @@ struct CachedValue<T> {
     value: T,
 }
 
+type HttpTitleCache = HashMap<(u32, u16), CachedValue<Option<String>>>;
+type DockerCacheEntry = CachedValue<(bool, Vec<Deployment>)>;
+
 pub struct DiscoveryEngine {
     storage: Arc<Storage>,
     git_cache: Mutex<HashMap<String, CachedValue<Option<GitInfo>>>>,
     framework_cache: Mutex<HashMap<String, CachedValue<Option<String>>>>,
-    http_title_cache: Mutex<HashMap<(u32, u16), CachedValue<Option<String>>>>,
+    http_title_cache: Mutex<HttpTitleCache>,
     brew_cache: Mutex<Option<CachedValue<Vec<Deployment>>>>,
-    docker_cache: Mutex<Option<CachedValue<(bool, Vec<Deployment>)>>>,
+    docker_cache: Mutex<Option<DockerCacheEntry>>,
     launchd_cache: Mutex<Option<CachedValue<Vec<Deployment>>>>,
     prev_running_keys: Mutex<HashMap<String, String>>,
     intentional_stops: Mutex<HashMap<String, Instant>>,
@@ -260,7 +263,10 @@ impl DiscoveryEngine {
     }
 
     fn discover_listening_processes(&self) -> Vec<Deployment> {
-        let Some(lsof_out) = run_cmd("/usr/sbin/lsof", &["-iTCP", "-sTCP:LISTEN", "-n", "-P", "-F", "pcn"]) else {
+        let Some(lsof_out) = run_cmd(
+            "/usr/sbin/lsof",
+            &["-iTCP", "-sTCP:LISTEN", "-n", "-P", "-F", "pcn"],
+        ) else {
             return Vec::new();
         };
 
@@ -324,14 +330,11 @@ impl DiscoveryEngine {
 
             let cwd = cwd_map.get(&pid).cloned();
             let binary_name = derive_binary_name(command.as_deref(), &lsof_comm);
-            let is_system_noise = classify_noise(&lsof_comm, &binary_name, command.as_deref(), cwd.as_deref());
+            let is_system_noise =
+                classify_noise(&lsof_comm, &binary_name, command.as_deref(), cwd.as_deref());
 
-            let (name, group_name) = derive_friendly_name(
-                &lsof_comm,
-                &binary_name,
-                command.as_deref(),
-                cwd.as_deref(),
-            );
+            let (name, group_name) =
+                derive_friendly_name(&lsof_comm, &binary_name, command.as_deref(), cwd.as_deref());
 
             let git = if !is_system_noise {
                 self.resolve_git_cached(cwd.as_deref(), command.as_deref())
@@ -869,7 +872,13 @@ fn fetch_ps_details(pid_csv: &str) -> HashMap<u32, PsRow> {
     let mut map = HashMap::new();
     let Some(out) = run_cmd(
         "/bin/ps",
-        &["-ww", "-p", pid_csv, "-o", "pid=,ppid=,%cpu=,rss=,etime=,command="],
+        &[
+            "-ww",
+            "-p",
+            pid_csv,
+            "-o",
+            "pid=,ppid=,%cpu=,rss=,etime=,command=",
+        ],
     ) else {
         return map;
     };
@@ -884,9 +893,13 @@ fn fetch_ps_details(pid_csv: &str) -> HashMap<u32, PsRow> {
         let Some(ppid_s) = parts.next() else { continue };
         let Some(cpu_s) = parts.next() else { continue };
         let Some(rss_s) = parts.next() else { continue };
-        let Some(etime_s) = parts.next() else { continue };
+        let Some(etime_s) = parts.next() else {
+            continue;
+        };
 
-        let Ok(pid) = pid_s.parse::<u32>() else { continue };
+        let Ok(pid) = pid_s.parse::<u32>() else {
+            continue;
+        };
         let ppid = ppid_s.parse::<u32>().unwrap_or(0);
         let cpu = cpu_s.parse::<f32>().unwrap_or(0.0);
         let rss_kb = rss_s.parse::<u64>().unwrap_or(0);
@@ -948,7 +961,10 @@ fn parse_etime_to_secs(etime: &str) -> Option<u64> {
 
 fn fetch_cwd_map(pid_csv: &str) -> HashMap<u32, String> {
     let mut map = HashMap::new();
-    let Some(out) = run_cmd("/usr/sbin/lsof", &["-a", "-d", "cwd", "-p", pid_csv, "-F", "pn"]) else {
+    let Some(out) = run_cmd(
+        "/usr/sbin/lsof",
+        &["-a", "-d", "cwd", "-p", pid_csv, "-F", "pn"],
+    ) else {
         return map;
     };
     let mut current_pid: Option<u32> = None;
@@ -1073,7 +1089,14 @@ fn derive_friendly_name(
 fn probe_git(dir: &str) -> Option<GitInfo> {
     let out = run_cmd(
         "git",
-        &["-C", dir, "rev-parse", "--show-toplevel", "--abbrev-ref", "HEAD"],
+        &[
+            "-C",
+            dir,
+            "rev-parse",
+            "--show-toplevel",
+            "--abbrev-ref",
+            "HEAD",
+        ],
     )?;
     let lines: Vec<&str> = out.lines().map(|l| l.trim()).collect();
     if lines.len() < 2 {
@@ -1558,7 +1581,10 @@ fn detect_framework_from_cmd_and_port(
     );
 
     let rules: &[(&[&str], &str)] = &[
-        (&["next-server", "next dev", "next start", "/.bin/next"], "Next.js"),
+        (
+            &["next-server", "next dev", "next start", "/.bin/next"],
+            "Next.js",
+        ),
         (&["nuxt", "nitropack"], "Nuxt"),
         (&["vite", "/.bin/vite"], "Vite"),
         (&["astro"], "Astro"),

@@ -426,10 +426,10 @@ async fn execute_tool(
                 .get("url")
                 .and_then(|v| v.as_str())
                 .map(|s| s.to_string())
-                .or_else(|| {
-                    dep.and_then(|d| d.health_url.clone().or_else(|| d.url.clone()))
-                })
-                .ok_or_else(|| anyhow::anyhow!("Provide a deployment with an HTTP URL or an explicit url"))?;
+                .or_else(|| dep.and_then(|d| d.health_url.clone().or_else(|| d.url.clone())))
+                .ok_or_else(|| {
+                    anyhow::anyhow!("Provide a deployment with an HTTP URL or an explicit url")
+                })?;
             let key = dep.map(|d| d.key.as_str()).unwrap_or("mcp:adhoc");
             let label = dep.map(|d| d.name.as_str()).unwrap_or(&url);
             let rec = health.check_one(key, label, &url).await?;

@@ -1,5 +1,9 @@
 # DeployDeck
 
+[![CI](https://github.com/imsobluu/deploydeck/actions/workflows/ci.yml/badge.svg)](https://github.com/imsobluu/deploydeck/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/imsobluu/deploydeck?label=release)](https://github.com/imsobluu/deploydeck/releases/latest)
+[![License](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue.svg)](LICENSE-MIT)
+
 A native macOS desktop app and menu bar utility written in Rust for discovering, inspecting, and controlling every local deployment running on your Mac.
 
 Tracks listening TCP processes, Docker/Colima containers, Homebrew services, and user LaunchAgents alongside a persistent SQLite registry, HTTP health checks, crash history, and a quick CLI (`deploydeck status`).
@@ -48,7 +52,18 @@ Tracks listening TCP processes, Docker/Colima containers, Homebrew services, and
 
 ## Quickstart
 
-### Build and install `DeployDeck.app`
+### Download a pre-built release
+
+Download the latest Universal macOS build (Apple Silicon & Intel) from [GitHub Releases](https://github.com/imsobluu/deploydeck/releases/latest):
+
+1. Open `DeployDeck-*-macos-universal.dmg` and drag `DeployDeck.app` into `Applications`.
+2. If macOS Gatekeeper warns on first launch (for ad-hoc signed builds), run:
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/DeployDeck.app
+   ```
+   or right-click `DeployDeck.app` → **Open**.
+
+### Build and install from source
 
 Requires macOS 13+ and a [Rust toolchain](https://rustup.rs/).
 

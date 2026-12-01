@@ -74,7 +74,10 @@ fn main() -> anyhow::Result<()> {
         return mcp::run_mcp_stdio(allow_control);
     }
 
-    if args.iter().any(|a| a == "status" || a == "list" || a == "--cli") {
+    if args
+        .iter()
+        .any(|a| a == "status" || a == "list" || a == "--cli")
+    {
         return run_cli_status();
     }
 
@@ -407,7 +410,10 @@ fn find_dep(ctx: &Arc<AppContext>, key: &str) -> Option<crate::models::Deploymen
         .cloned()
 }
 
-async fn refresh_now(ctx: &Arc<AppContext>, proxy: &EventLoopProxy<UserEvent>) -> DashboardSnapshot {
+async fn refresh_now(
+    ctx: &Arc<AppContext>,
+    proxy: &EventLoopProxy<UserEvent>,
+) -> DashboardSnapshot {
     let d = Arc::clone(&ctx.discovery);
     d.invalidate_slow_caches();
     let snap = tokio::task::spawn_blocking(move || d.scan())
@@ -418,11 +424,7 @@ async fn refresh_now(ctx: &Arc<AppContext>, proxy: &EventLoopProxy<UserEvent>) -
     snap
 }
 
-async fn handle_ipc_message(
-    raw: String,
-    ctx: Arc<AppContext>,
-    proxy: EventLoopProxy<UserEvent>,
-) {
+async fn handle_ipc_message(raw: String, ctx: Arc<AppContext>, proxy: EventLoopProxy<UserEvent>) {
     let Ok(req) = serde_json::from_str::<IpcRequest>(&raw) else {
         return;
     };
@@ -483,7 +485,10 @@ async fn dispatch_ipc_request(
                 .or(dep.health_url.clone())
                 .or(dep.url.clone())
                 .ok_or_else(|| anyhow::anyhow!("No HTTP URL available for {}", dep.name))?;
-            let rec = ctx.health.check_one(&dep.key, &dep.name, &target_url).await?;
+            let rec = ctx
+                .health
+                .check_one(&dep.key, &dep.name, &target_url)
+                .await?;
             let _ = refresh_now(&ctx, proxy).await;
             Ok(serde_json::to_value(rec)?)
         }
@@ -493,8 +498,9 @@ async fn dispatch_ipc_request(
                 .ok_or_else(|| anyhow::anyhow!("Deployment not found: {}", key))?;
             let st = Arc::clone(&ctx.storage);
             let di = Arc::clone(&ctx.discovery);
-            let msg = tokio::task::spawn_blocking(move || control::start_deployment(&dep, &st, &di))
-                .await??;
+            let msg =
+                tokio::task::spawn_blocking(move || control::start_deployment(&dep, &st, &di))
+                    .await??;
             tokio::time::sleep(Duration::from_millis(600)).await;
             let _ = refresh_now(&ctx, proxy).await;
             Ok(json!({ "message": msg }))
@@ -506,9 +512,10 @@ async fn dispatch_ipc_request(
                 .ok_or_else(|| anyhow::anyhow!("Deployment not found: {}", key))?;
             let st = Arc::clone(&ctx.storage);
             let di = Arc::clone(&ctx.discovery);
-            let msg =
-                tokio::task::spawn_blocking(move || control::stop_deployment(&dep, force, &st, &di))
-                    .await??;
+            let msg = tokio::task::spawn_blocking(move || {
+                control::stop_deployment(&dep, force, &st, &di)
+            })
+            .await??;
             tokio::time::sleep(Duration::from_millis(500)).await;
             let _ = refresh_now(&ctx, proxy).await;
             Ok(json!({ "message": msg }))
@@ -588,10 +595,7 @@ async fn dispatch_ipc_request(
             Ok(json!({ "ok": true }))
         }
         "set_appearance" => {
-            let mode = req.payload["mode"]
-                .as_str()
-                .unwrap_or("system")
-                .to_string();
+            let mode = req.payload["mode"].as_str().unwrap_or("system").to_string();
             let _ = proxy.send_event(UserEvent::SetAppearance(mode.clone()));
             Ok(json!({ "mode": mode }))
         }
@@ -690,11 +694,7 @@ fn apply_macos_vibrancy(window: &tao::window::Window) {
                 NSAutoresizingMaskOptions::ViewWidthSizable
                     | NSAutoresizingMaskOptions::ViewHeightSizable,
             );
-            content_view.addSubview_positioned_relativeTo(
-                &vfx,
-                NSWindowOrderingMode::Below,
-                None,
-            );
+            content_view.addSubview_positioned_relativeTo(&vfx, NSWindowOrderingMode::Below, None);
         }
     }
 }
@@ -801,8 +801,8 @@ fn run_cli_status() -> anyhow::Result<()> {
         snap.summary.total_cpu_percent
     );
     println!(
-        "{:<24} {:<8} {:<10} {:<8} {:<8} {:<10} {}",
-        "NAME", "SOURCE", "STATUS", "PORT", "PID", "MEM", "GIT / URL"
+        "{:<24} {:<8} {:<10} {:<8} {:<8} {:<10} GIT / URL",
+        "NAME", "SOURCE", "STATUS", "PORT", "PID", "MEM"
     );
     println!("{}", "-".repeat(96));
 

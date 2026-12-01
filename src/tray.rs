@@ -118,7 +118,10 @@ fn select_tray_deployments(snapshot: &DashboardSnapshot) -> Vec<&Deployment> {
     // Deduplicate excessive worker replicas of the same group in the compact menu (keep up to 2 per group unless pinned)
     let mut group_counts: HashMap<&str, usize> = HashMap::new();
     list.retain(|d| {
-        if d.pinned || d.status == DeploymentStatus::Crashed || d.status == DeploymentStatus::Degraded {
+        if d.pinned
+            || d.status == DeploymentStatus::Crashed
+            || d.status == DeploymentStatus::Degraded
+        {
             return true;
         }
         let c = group_counts.entry(d.group_name.as_str()).or_insert(0);
@@ -157,7 +160,11 @@ fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction
 
     let items = select_tray_deployments(snapshot);
     if items.is_empty() {
-        let _ = menu.append(&MenuItem::new("No active deployments detected", false, None));
+        let _ = menu.append(&MenuItem::new(
+            "No active deployments detected",
+            false,
+            None,
+        ));
     } else {
         for (idx, dep) in items.iter().enumerate() {
             let dot = match dep.status {
@@ -183,7 +190,12 @@ fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction
             }
 
             let inspect_id = format!("dep:{}:inspect", idx);
-            let _ = sub.append(&MenuItem::with_id(&inspect_id, "Inspect in DeployDeck", true, None));
+            let _ = sub.append(&MenuItem::with_id(
+                &inspect_id,
+                "Inspect in DeployDeck",
+                true,
+                None,
+            ));
             actions.insert(inspect_id, TrayAction::Inspect(dep.key.clone()));
 
             let _ = sub.append(&PredefinedMenuItem::separator());
@@ -198,8 +210,7 @@ fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction
                 actions.insert(stop_id, TrayAction::Stop(dep.key.clone()));
             } else {
                 let start_id = format!("dep:{}:start", idx);
-                let can_start = dep.start_cmd.is_some()
-                    || dep.service_ref.is_some();
+                let can_start = dep.start_cmd.is_some() || dep.service_ref.is_some();
                 let _ = sub.append(&MenuItem::with_id(&start_id, "Start", can_start, None));
                 actions.insert(start_id, TrayAction::Start(dep.key.clone()));
             }
@@ -235,12 +246,7 @@ fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction
         None,
     ));
     let _ = menu.append(&PredefinedMenuItem::separator());
-    let _ = menu.append(&MenuItem::with_id(
-        MENU_QUIT,
-        "Quit DeployDeck",
-        true,
-        None,
-    ));
+    let _ = menu.append(&MenuItem::with_id(MENU_QUIT, "Quit DeployDeck", true, None));
 
     (menu, actions, sig)
 }

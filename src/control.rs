@@ -16,7 +16,10 @@ use std::time::{Duration, Instant};
 const LOGIN_PLIST_LABEL: &str = "com.deploydeck.app";
 
 pub fn login_plist_path() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join("Library/LaunchAgents").join(format!("{}.plist", LOGIN_PLIST_LABEL)))
+    dirs::home_dir().map(|h| {
+        h.join("Library/LaunchAgents")
+            .join(format!("{}.plist", LOGIN_PLIST_LABEL))
+    })
 }
 
 pub fn is_launch_at_login_enabled() -> bool {
@@ -120,20 +123,19 @@ pub fn start_deployment(
 ) -> Result<String> {
     match dep.source {
         DeploymentSource::Docker => {
-            let name = dep
-                .service_ref
-                .as_deref()
-                .unwrap_or(&dep.name);
+            let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
             run_checked("docker", &["start", name])?;
             discovery.invalidate_slow_caches();
-            let _ = storage.record_event(&dep.key, &dep.name, "started", "Started Docker container");
+            let _ =
+                storage.record_event(&dep.key, &dep.name, "started", "Started Docker container");
             Ok(format!("Started container {}", name))
         }
         DeploymentSource::Brew => {
             let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
             run_checked("brew", &["services", "start", name])?;
             discovery.invalidate_slow_caches();
-            let _ = storage.record_event(&dep.key, &dep.name, "started", "Started Homebrew service");
+            let _ =
+                storage.record_event(&dep.key, &dep.name, "started", "Started Homebrew service");
             Ok(format!("Started brew service {}", name))
         }
         DeploymentSource::Launchd => {
@@ -222,14 +224,16 @@ pub fn stop_deployment(
             let sub = if force { "kill" } else { "stop" };
             run_checked("docker", &[sub, name])?;
             discovery.invalidate_slow_caches();
-            let _ = storage.record_event(&dep.key, &dep.name, "stopped", "Stopped Docker container");
+            let _ =
+                storage.record_event(&dep.key, &dep.name, "stopped", "Stopped Docker container");
             Ok(format!("Stopped container {}", name))
         }
         DeploymentSource::Brew => {
             let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
             run_checked("brew", &["services", "stop", name])?;
             discovery.invalidate_slow_caches();
-            let _ = storage.record_event(&dep.key, &dep.name, "stopped", "Stopped Homebrew service");
+            let _ =
+                storage.record_event(&dep.key, &dep.name, "stopped", "Stopped Homebrew service");
             Ok(format!("Stopped brew service {}", name))
         }
         DeploymentSource::Launchd => {
@@ -271,14 +275,24 @@ pub fn restart_deployment(
             let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
             run_checked("docker", &["restart", name])?;
             discovery.invalidate_slow_caches();
-            let _ = storage.record_event(&dep.key, &dep.name, "restarted", "Restarted Docker container");
+            let _ = storage.record_event(
+                &dep.key,
+                &dep.name,
+                "restarted",
+                "Restarted Docker container",
+            );
             Ok(format!("Restarted container {}", name))
         }
         DeploymentSource::Brew => {
             let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
             run_checked("brew", &["services", "restart", name])?;
             discovery.invalidate_slow_caches();
-            let _ = storage.record_event(&dep.key, &dep.name, "restarted", "Restarted Homebrew service");
+            let _ = storage.record_event(
+                &dep.key,
+                &dep.name,
+                "restarted",
+                "Restarted Homebrew service",
+            );
             Ok(format!("Restarted brew service {}", name))
         }
         DeploymentSource::Launchd => {
@@ -286,7 +300,9 @@ pub fn restart_deployment(
                 .service_ref
                 .as_deref()
                 .ok_or_else(|| anyhow!("Missing plist path for LaunchAgent"))?;
-            let _ = Command::new("/bin/launchctl").args(["unload", plist]).output();
+            let _ = Command::new("/bin/launchctl")
+                .args(["unload", plist])
+                .output();
             std::thread::sleep(Duration::from_millis(300));
             run_checked("/bin/launchctl", &["load", "-w", plist])?;
             discovery.invalidate_slow_caches();
@@ -466,7 +482,10 @@ fn tail_file(path: &Path, max_bytes: u64, max_lines: usize) -> Result<String> {
 }
 
 fn read_process_env(pid: u32, known_command: Option<&str>) -> Vec<EnvVarItem> {
-    let Some(raw) = run_cmd("/bin/ps", &["eww", "-p", &pid.to_string(), "-o", "command="]) else {
+    let Some(raw) = run_cmd(
+        "/bin/ps",
+        &["eww", "-p", &pid.to_string(), "-o", "command="],
+    ) else {
         return Vec::new();
     };
     let line = raw.trim();
@@ -574,13 +593,15 @@ fn read_process_open_files(pid: u32) -> (Vec<String>, Vec<String>) {
         } else if let Some(n) = line.strip_prefix('n') {
             if current_type == "REG" && n.starts_with('/') {
                 let lc = n.to_lowercase();
-                if (lc.ends_with(".log") || lc.ends_with(".out") || lc.ends_with(".err") || lc.contains("/logs/"))
+                if (lc.ends_with(".log")
+                    || lc.ends_with(".out")
+                    || lc.ends_with(".err")
+                    || lc.contains("/logs/"))
                     && !lc.starts_with("/system/")
                     && !lc.starts_with("/usr/")
+                    && !logs.contains(&n.to_string())
                 {
-                    if !logs.contains(&n.to_string()) {
-                        logs.push(n.to_string());
-                    }
+                    logs.push(n.to_string());
                 }
                 if !lc.starts_with("/system/")
                     && !lc.starts_with("/usr/lib")

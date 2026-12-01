@@ -8,18 +8,65 @@ CONTENTS_DIR="$BUNDLE_DIR/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
 
-echo "==> Building $APP_NAME (release)..."
+BINARY_PATH=""
+UNIVERSAL=false
+INSTALL=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --binary)
+      BINARY_PATH="${2:?Missing path after --binary}"
+      shift 2
+      ;;
+    --universal)
+      UNIVERSAL=true
+      shift
+      ;;
+    --install)
+      INSTALL=true
+      shift
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      echo "Usage: $0 [--binary <path>] [--universal] [--install]" >&2
+      exit 1
+      ;;
+  esac
+done
+
 cd "$ROOT_DIR"
-cargo build --release
+
+# Read version dynamically from Cargo.toml
+VERSION="${DEPLOYDECK_VERSION:-$(awk -F'"' '/^version[[:space:]]*=/ { print $2; exit }' "$ROOT_DIR/Cargo.toml")}"
+BUILD_NUMBER="${DEPLOYDECK_BUILD_NUMBER:-1}"
+
+if [[ -n "$BINARY_PATH" ]]; then
+  echo "==> Packaging pre-built binary: $BINARY_PATH (v$VERSION)..."
+elif [[ "$UNIVERSAL" == "true" ]]; then
+  echo "==> Building $APP_NAME v$VERSION (universal: arm64 + x86_64)..."
+  cargo build --release --target aarch64-apple-darwin
+  cargo build --release --target x86_64-apple-darwin
+  mkdir -p "$ROOT_DIR/target/universal"
+  BINARY_PATH="$ROOT_DIR/target/universal/deploydeck"
+  lipo -create \
+    "$ROOT_DIR/target/aarch64-apple-darwin/release/deploydeck" \
+    "$ROOT_DIR/target/x86_64-apple-darwin/release/deploydeck" \
+    -output "$BINARY_PATH"
+  lipo -info "$BINARY_PATH"
+else
+  echo "==> Building $APP_NAME v$VERSION (release)..."
+  cargo build --release
+  BINARY_PATH="$ROOT_DIR/target/release/deploydeck"
+fi
 
 echo "==> Creating macOS app bundle at $BUNDLE_DIR..."
 rm -rf "$BUNDLE_DIR"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 
-cp "$ROOT_DIR/target/release/deploydeck" "$MACOS_DIR/deploydeck"
+cp "$BINARY_PATH" "$MACOS_DIR/deploydeck"
 chmod +x "$MACOS_DIR/deploydeck"
 
-cat > "$CONTENTS_DIR/Info.plist" <<'EOF'
+cat > "$CONTENTS_DIR/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -41,9 +88,9 @@ cat > "$CONTENTS_DIR/Info.plist" <<'EOF'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
+    <string>${VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>${BUILD_NUMBER}</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>NSHighResolutionCapable</key>
@@ -153,12 +200,18 @@ SWIFT
   iconutil -c icns "$ICON_WORK/AppIcon.iconset" -o "$RESOURCES_DIR/AppIcon.icns"
 fi
 
-echo "==> Ad-hoc codesigning bundle..."
-codesign --force --deep --sign - "$BUNDLE_DIR" >/dev/null 2>&1 || true
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+  echo "==> Signing bundle with Developer ID ($SIGN_IDENTITY)..."
+  codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$BUNDLE_DIR"
+  codesign --verify --deep --strict --verbose=2 "$BUNDLE_DIR"
+else
+  echo "==> Ad-hoc codesigning bundle..."
+  codesign --force --deep --sign - "$BUNDLE_DIR" >/dev/null 2>&1 || true
+fi
 
-echo "==> Built: $BUNDLE_DIR"
+echo "==> Built: $BUNDLE_DIR (v$VERSION)"
 
-if [[ "${1:-}" == "--install" ]]; then
+if [[ "$INSTALL" == "true" ]]; then
   INSTALL_DIR="$HOME/Applications"
   mkdir -p "$INSTALL_DIR"
   rm -rf "$INSTALL_DIR/$APP_NAME.app"

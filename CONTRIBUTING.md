@@ -38,6 +38,19 @@ open dist/DeployDeck.app
 - Keep subprocess and disk work off the `tao` UI thread (use `tokio::task::spawn_blocking`).
 - Never commit personal file paths, tokens, local SQLite databases, or `dist/` build outputs.
 
+## Releases & Optional Code Signing
+
+Pushing a semver tag matching `Cargo.toml` (`git tag v0.1.0 && git push origin v0.1.0`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds a Universal macOS binary (`arm64` + `x86_64`), packages `.dmg`, `.zip`, and `SHA256SUMS.txt`, and publishes a GitHub Release.
+
+By default, releases are ad-hoc signed. To enable Apple Developer ID signing and notarization automatically, add these repository secrets in GitHub:
+
+- `APPLE_CERTIFICATE_BASE64` — base64-encoded Developer ID Application `.p12`
+- `APPLE_CERTIFICATE_PASSWORD` — password for the `.p12`
+- `APPLE_SIGNING_IDENTITY` — e.g. `Developer ID Application: Your Name (TEAMID)`
+- `APPLE_ID` — Apple ID email (for `notarytool`)
+- `APPLE_APP_SPECIFIC_PASSWORD` — app-specific password (for `notarytool`)
+- `APPLE_TEAM_ID` — 10-character Apple Team ID
+
 ## Licensing
 
 By contributing to DeployDeck, you agree that your contributions will be dual-licensed under both the [MIT License](LICENSE-MIT) and the [Apache License, Version 2.0](LICENSE-APACHE).
