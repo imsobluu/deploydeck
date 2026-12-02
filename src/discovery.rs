@@ -1724,3 +1724,150 @@ fn sanitize_key_part(s: &str) -> String {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_lsof_endpoint_handles_ipv4_ipv6_and_wildcards() {
+        let v4 = parse_lsof_endpoint("127.0.0.1:3000 (LISTEN)").unwrap();
+        assert_eq!(v4.port, 3000);
+        assert_eq!(v4.bind_addr, "127.0.0.1");
+
+        let star = parse_lsof_endpoint("*:5173 (LISTEN)").unwrap();
+        assert_eq!(star.port, 5173);
+        assert_eq!(star.bind_addr, "*");
+
+        let v6 = parse_lsof_endpoint("[::1]:8080 (LISTEN)").unwrap();
+        assert_eq!(v6.port, 8080);
+        assert_eq!(v6.bind_addr, "::1");
+
+        assert!(parse_lsof_endpoint("not-a-port").is_none());
+    }
+
+    #[test]
+    fn parse_etime_to_secs_parses_all_ps_formats() {
+        assert_eq!(parse_etime_to_secs("04:15"), Some(255));
+        assert_eq!(parse_etime_to_secs("02:10:05"), Some(7805));
+        assert_eq!(parse_etime_to_secs("3-01:02:03"), Some(3 * 86400 + 3723));
+        assert_eq!(parse_etime_to_secs("bad"), None);
+    }
+
+    #[test]
+    fn find_nth_token_offset_locates_command_column() {
+        let row = "  1234  567  1.2  45000  01:20  /usr/local/bin/node server.js --port 3000";
+        let off = find_nth_token_offset(row, 5).unwrap();
+        assert_eq!(&row[off..], "/usr/local/bin/node server.js --port 3000");
+        assert!(find_nth_token_offset("one two", 5).is_none());
+    }
+
+    #[test]
+    fn parse_docker_ports_deduplicates_ipv4_and_ipv6_bindings() {
+        let ports = parse_docker_ports(
+            "0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp, 127.0.0.1:8080->80/tcp, 9000/tcp",
+        );
+        assert_eq!(ports.len(), 2);
+        assert_eq!(ports[0].port, 5432);
+        assert_eq!(ports[0].bind_addr, "0.0.0.0");
+        assert_eq!(ports[1].port, 8080);
+        assert_eq!(ports[1].bind_addr, "127.0.0.1");
+    }
+
+    #[test]
+    fn classify_noise_filters_macos_daemons_but_keeps_user_apps() {
+        assert!(classify_noise(
+            "ControlCe",
+            "ControlCenter",
+            Some("/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter"),
+            Some("/")
+        ));
+        assert!(!classify_noise(
+            "node",
+            "node",
+            Some("node /Users/dev/webapp/server.js"),
+            Some("/Users/dev/webapp")
+        ));
+    }
+
+    #[test]
+    fn derive_friendly_name_prefers_project_folder_for_generic_runtimes() {
+        let (name, group) = derive_friendly_name(
+            "node",
+            "node",
+            Some("node server.js"),
+            Some("/Users/dev/my-api"),
+        );
+        assert_eq!(name, "my-api");
+        assert_eq!(group, "my-api");
+
+        let (dir_name, _) = derive_friendly_name(
+            "Python",
+            "python3",
+            Some("python3 -m http.server 8000 --directory /Users/dev/static-site"),
+            Some("/Users/dev"),
+        );
+        assert_eq!(dir_name, "static-site");
+    }
+
+    #[test]
+    fn resolve_launcher_and_chain_prefers_highest_priority_ancestor() {
+        let mut tree = HashMap::new();
+        tree.insert(1, (0, "launchd".to_string()));
+        tree.insert(100, (1, "Ghostty".to_string()));
+        tree.insert(200, (100, "zsh".to_string()));
+        tree.insert(300, (200, "claude".to_string()));
+        tree.insert(400, (300, "node".to_string()));
+
+        let (launcher, chain) = resolve_launcher_and_chain(400, &tree);
+        // Priority 1 (Claude Code) beats Priority 3 (Ghostty) and Priority 6 (launchd)
+        assert_eq!(launcher.as_deref(), Some("Claude Code"));
+        assert_eq!(chain.len(), 4);
+        assert_eq!(chain[0].pid, 300);
+        assert_eq!(chain.last().unwrap().pid, 1);
+    }
+
+    #[test]
+    fn detect_framework_recognizes_common_stacks_and_well_known_ports() {
+        assert_eq!(
+            detect_framework_from_cmd_and_port("node", Some("next-server (v16.0.0)"), Some(3000))
+                .as_deref(),
+            Some("Next.js")
+        );
+        assert_eq!(
+            detect_framework_from_cmd_and_port(
+                "node",
+                Some("node ./node_modules/.bin/vite"),
+                Some(5173)
+            )
+            .as_deref(),
+            Some("Vite")
+        );
+        assert_eq!(
+            detect_framework_from_cmd_and_port("python3", Some("uvicorn app:main"), Some(8000))
+                .as_deref(),
+            Some("FastAPI")
+        );
+        assert_eq!(
+            detect_framework_from_cmd_and_port("custom-bin", None, Some(5432)).as_deref(),
+            Some("PostgreSQL")
+        );
+        assert_eq!(
+            detect_framework_from_cmd_and_port("custom-bin", None, Some(6379)).as_deref(),
+            Some("Redis")
+        );
+    }
+
+    #[test]
+    fn derive_binary_name_and_sanitize_key_part() {
+        assert_eq!(
+            derive_binary_name(Some("/opt/homebrew/bin/redis-server *:6379"), "redis"),
+            "redis-server"
+        );
+        assert_eq!(derive_binary_name(None, "My\\x20App"), "My App");
+        assert_eq!(
+            sanitize_key_part("My Service/v1:8080"),
+            "my_service_v1_8080"
+        );
+    }
+}

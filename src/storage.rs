@@ -27,6 +27,26 @@ impl Storage {
         let conn = Connection::open(&db_path)
             .with_context(|| format!("failed to open sqlite db {:?}", db_path))?;
 
+        Self::init_schema(&conn)?;
+
+        Ok(Self {
+            conn: Mutex::new(conn),
+            logs_dir,
+        })
+    }
+
+    #[cfg(test)]
+    pub fn open_in_memory() -> Result<Self> {
+        let conn = Connection::open_in_memory()?;
+        Self::init_schema(&conn)?;
+        let logs_dir = std::env::temp_dir().join(format!("deploydeck-test-{}", Uuid::new_v4()));
+        Ok(Self {
+            conn: Mutex::new(conn),
+            logs_dir,
+        })
+    }
+
+    fn init_schema(conn: &Connection) -> Result<()> {
         conn.execute_batch(
             "
             PRAGMA journal_mode = WAL;
@@ -80,11 +100,7 @@ impl Storage {
             );
             ",
         )?;
-
-        Ok(Self {
-            conn: Mutex::new(conn),
-            logs_dir,
-        })
+        Ok(())
     }
 
     pub fn managed_log_path(&self, key_or_id: &str) -> PathBuf {
@@ -412,5 +428,113 @@ impl Storage {
 
     pub fn set_bool_setting(&self, key: &str, value: bool) -> Result<()> {
         self.set_setting(key, if value { "1" } else { "0" })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_req(id: Option<&str>, name: &str, pinned: bool) -> UpsertRegistryRequest {
+        UpsertRegistryRequest {
+            id: id.map(str::to_string),
+            name: name.to_string(),
+            notes: "local service".to_string(),
+            tags: vec!["api".to_string()],
+            source: DeploymentSource::Process,
+            match_port: Some(8080),
+            match_cmd: Some("cargo run".to_string()),
+            match_cwd: Some("/Users/dev/app".to_string()),
+            service_ref: None,
+            start_cmd: Some("cargo run".to_string()),
+            cwd: Some("/Users/dev/app".to_string()),
+            url: Some("http://127.0.0.1:8080".to_string()),
+            health_url: Some("http://127.0.0.1:8080/health".to_string()),
+            health_interval_secs: Some(2), // should clamp to >= 5
+            auto_check: Some(true),
+            pinned: Some(pinned),
+        }
+    }
+
+    #[test]
+    fn registry_crud_preserves_created_at_and_clamps_interval() {
+        let storage = Storage::open_in_memory().unwrap();
+        let inserted = storage
+            .upsert_registry(sample_req(Some("svc-1"), "Beta API", true))
+            .unwrap();
+        assert_eq!(inserted.id, "svc-1");
+        assert_eq!(inserted.health_interval_secs, 5);
+        assert_eq!(inserted.tags, vec!["api"]);
+
+        let updated = storage
+            .upsert_registry(sample_req(Some("svc-1"), "Alpha API", true))
+            .unwrap();
+        assert_eq!(updated.created_at, inserted.created_at);
+        assert_eq!(updated.name, "Alpha API");
+
+        storage
+            .upsert_registry(sample_req(Some("svc-2"), "aardvark", false))
+            .unwrap();
+        let list = storage.list_registry().unwrap();
+        assert_eq!(list.len(), 2);
+        // Pinned items sort before unpinned items
+        assert_eq!(list[0].id, "svc-1");
+        assert_eq!(list[1].id, "svc-2");
+
+        storage.delete_registry("svc-1").unwrap();
+        assert!(storage.get_registry("svc-1").unwrap().is_none());
+        assert_eq!(storage.list_registry().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn health_checks_prune_to_120_and_return_chronological_order() {
+        let storage = Storage::open_in_memory().unwrap();
+        for i in 0..130u64 {
+            storage
+                .record_health_check("proc:8080", Some(200), i, true, None)
+                .unwrap();
+        }
+        let by_key = storage.recent_health_by_key(200).unwrap();
+        let records = by_key.get("proc:8080").unwrap();
+        assert_eq!(records.len(), 120);
+        // Chronological order: oldest retained (10) -> newest (129)
+        assert_eq!(records.first().unwrap().latency_ms, 10);
+        assert_eq!(records.last().unwrap().latency_ms, 129);
+    }
+
+    #[test]
+    fn events_and_settings_roundtrip() {
+        let storage = Storage::open_in_memory().unwrap();
+        storage
+            .record_event("proc:3000", "web", "started", "PID 42")
+            .unwrap();
+        storage
+            .record_event("proc:3000", "web", "stopped", "SIGTERM")
+            .unwrap();
+        let events = storage.list_events(10).unwrap();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].event_type, "stopped");
+        assert_eq!(events[1].event_type, "started");
+
+        storage.clear_events().unwrap();
+        assert!(storage.list_events(10).unwrap().is_empty());
+
+        assert!(storage.get_bool_setting("missing", true));
+        assert!(!storage.get_bool_setting("missing", false));
+        storage.set_bool_setting("notify", false).unwrap();
+        assert!(!storage.get_bool_setting("notify", true));
+        storage.set_bool_setting("notify", true).unwrap();
+        assert!(storage.get_bool_setting("notify", false));
+    }
+
+    #[test]
+    fn managed_log_path_sanitizes_traversal_characters() {
+        let storage = Storage::open_in_memory().unwrap();
+        let path = storage.managed_log_path("../../etc/passwd:8080");
+        assert_eq!(path.parent(), Some(storage.logs_dir.as_path()));
+        let name = path.file_name().unwrap().to_string_lossy();
+        assert!(!name.contains('/'));
+        assert!(!name.contains(".."));
+        assert!(name.ends_with(".log"));
     }
 }
