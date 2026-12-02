@@ -456,3 +456,132 @@ async fn execute_tool(
         other => anyhow::bail!("Unknown tool: {}", other),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::PortBinding;
+
+    fn dummy_deployment(key: &str, name: &str, port: u16) -> Deployment {
+        Deployment {
+            key: key.to_string(),
+            registry_id: None,
+            pinned: false,
+            name: name.to_string(),
+            group_name: name.to_string(),
+            notes: String::new(),
+            tags: Vec::new(),
+            source: DeploymentSource::Process,
+            status: DeploymentStatus::Running,
+            is_system_noise: false,
+            pid: Some(1234),
+            ppid: Some(1),
+            ports: vec![PortBinding {
+                port,
+                bind_addr: "127.0.0.1".to_string(),
+                protocol: "TCP".to_string(),
+            }],
+            primary_port: Some(port),
+            url: Some(format!("http://127.0.0.1:{}", port)),
+            command: Some("node server.js".to_string()),
+            start_cmd: None,
+            binary_name: Some("node".to_string()),
+            cwd: Some("/Users/dev/app".to_string()),
+            service_ref: None,
+            cpu_percent: 0.0,
+            memory_mb: 32.0,
+            started_at: None,
+            uptime_secs: Some(60),
+            framework: Some("Next.js".to_string()),
+            http_title: None,
+            launcher: None,
+            process_chain: Vec::new(),
+            git: None,
+            health: None,
+            health_url: None,
+            auto_check: false,
+            log_paths: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn tool_schemas_gate_lifecycle_control_tools() {
+        let ro_names: Vec<String> = tool_schemas(false)
+            .into_iter()
+            .filter_map(|t| t["name"].as_str().map(str::to_string))
+            .collect();
+        assert_eq!(ro_names.len(), 5);
+        assert!(!ro_names.contains(&"start_deployment".to_string()));
+        assert!(!ro_names.contains(&"stop_deployment".to_string()));
+        assert!(!ro_names.contains(&"restart_deployment".to_string()));
+
+        let rw_names: Vec<String> = tool_schemas(true)
+            .into_iter()
+            .filter_map(|t| t["name"].as_str().map(str::to_string))
+            .collect();
+        assert_eq!(rw_names.len(), 8);
+        assert!(rw_names.contains(&"start_deployment".to_string()));
+        assert!(rw_names.contains(&"stop_deployment".to_string()));
+        assert!(rw_names.contains(&"restart_deployment".to_string()));
+    }
+
+    #[test]
+    fn find_deployment_matches_by_key_port_and_name() {
+        let deps = vec![
+            dummy_deployment("proc:3000", "Frontend Web", 3000),
+            dummy_deployment("proc:8080", "Backend API", 8080),
+        ];
+
+        assert_eq!(
+            find_deployment(&deps, &json!({ "key": "proc:8080" }))
+                .unwrap()
+                .name,
+            "Backend API"
+        );
+        assert_eq!(
+            find_deployment(&deps, &json!({ "port": 3000 }))
+                .unwrap()
+                .name,
+            "Frontend Web"
+        );
+        assert_eq!(
+            find_deployment(&deps, &json!({ "name": "backend api" }))
+                .unwrap()
+                .key,
+            "proc:8080"
+        );
+        assert_eq!(
+            find_deployment(&deps, &json!({ "name": "front" }))
+                .unwrap()
+                .key,
+            "proc:3000"
+        );
+        assert!(find_deployment(&deps, &json!({ "port": 9999 })).is_none());
+    }
+
+    #[tokio::test]
+    async fn execute_tool_blocks_control_actions_without_flag() {
+        let storage = Arc::new(Storage::open_in_memory().unwrap());
+        let discovery = Arc::new(DiscoveryEngine::new(Arc::clone(&storage)));
+        let health = Arc::new(HealthEngine::new(Arc::clone(&storage)));
+
+        for tool in ["start_deployment", "stop_deployment", "restart_deployment"] {
+            let err = execute_tool(
+                tool,
+                &json!({ "port": 3000 }),
+                false,
+                &storage,
+                &discovery,
+                &health,
+            )
+            .await
+            .unwrap_err();
+            assert!(
+                err.to_string().contains("--allow-control"),
+                "expected --allow-control error for {}, got: {}",
+                tool,
+                err
+            );
+        }
+    }
+}

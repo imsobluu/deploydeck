@@ -633,3 +633,95 @@ fn run_checked(program: &str, args: &[&str]) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sensitive_env_keys_are_conservatively_masked() {
+        let sensitive = [
+            "API_KEY",
+            "OPENAI_API_KEY",
+            "MY_APIKEY",
+            "GITHUB_TOKEN",
+            "SESSION_SECRET",
+            "DB_PASSWORD",
+            "ROOT_PASSWD",
+            "SSH_PRIVATE_KEY",
+            "OAUTH_CLIENT_AUTH",
+            "SESSION_COOKIE",
+            "AWS_CREDENTIAL_FILE",
+            "JWT_SIGNING_KEY",
+            "DATABASE_URL",
+            "REDIS_URL",
+            "SENTRY_DSN",
+            "AWS_ACCESS_KEY_ID",
+            "lowercase_secret_value",
+        ];
+        for key in sensitive {
+            assert!(
+                is_sensitive_env_key(key),
+                "expected {} to be classified as sensitive",
+                key
+            );
+        }
+
+        let safe = [
+            "PATH",
+            "HOME",
+            "PORT",
+            "HOST",
+            "NODE_ENV",
+            "RUST_LOG",
+            "PUBLIC_BASE_URL",
+            "TZ",
+        ];
+        for key in safe {
+            assert!(
+                !is_sensitive_env_key(key),
+                "expected {} NOT to be classified as sensitive",
+                key
+            );
+        }
+    }
+
+    #[test]
+    fn valid_env_key_checks_posix_bounds() {
+        assert!(is_valid_env_key("PATH"));
+        assert!(is_valid_env_key("_PRIVATE_1"));
+        assert!(!is_valid_env_key(""));
+        assert!(!is_valid_env_key("1LEADING_DIGIT"));
+        assert!(!is_valid_env_key("BAD-DASH"));
+        assert!(!is_valid_env_key("HAS SPACE"));
+        assert!(!is_valid_env_key(&"A".repeat(81)));
+    }
+
+    #[test]
+    fn xml_escape_escapes_plist_special_chars() {
+        assert_eq!(
+            xml_escape(r#"/Users/dev/A&B <"app">"#),
+            "/Users/dev/A&amp;B &lt;&quot;app&quot;&gt;"
+        );
+    }
+
+    #[test]
+    fn tail_file_respects_max_lines_and_max_bytes() {
+        let path =
+            std::env::temp_dir().join(format!("deploydeck-tail-{}.log", uuid::Uuid::new_v4()));
+        let content = (1..=50)
+            .map(|i| format!("line-{:02}", i))
+            .collect::<Vec<_>>()
+            .join("\n");
+        std::fs::write(&path, &content).unwrap();
+
+        let last5 = tail_file(&path, 1024 * 64, 5).unwrap();
+        assert_eq!(last5, "line-46\nline-47\nline-48\nline-49\nline-50");
+
+        let small_window = tail_file(&path, 24, 10).unwrap();
+        assert!(small_window.ends_with("line-50"));
+        assert!(!small_window.contains("line-01"));
+
+        let _ = std::fs::remove_file(&path);
+    }
+}

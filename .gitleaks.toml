@@ -1,0 +1,38 @@
+title = "DeployDeck Public Repository Leak Policy"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore Rust build outputs, macOS app bundles, and lockfiles"
+paths = [
+  '''(^|/)target/''',
+  '''(^|/)dist/''',
+  '''(^|/)\.git/''',
+  '''(^|/)Cargo\.lock$''',
+]
+
+[[rules]]
+id = "personal-macos-path"
+description = "Personal macOS /Users/<name> home path in a public repository"
+regex = '''/Users/[A-Za-z0-9._-]+(?:/|\b)'''
+  [[rules.allowlists]]
+  regexTarget = "match"
+  regexes = [
+    '''^/Users/(?:dev|you|user|alice|bob|name|username|yourname|example)(?:/|$)''',
+  ]
+
+[[rules]]
+id = "tailscale-host"
+description = "Private Tailscale hostname (.ts.net)"
+regex = '''(?i)\b[a-z0-9-]+\.ts\.net\b'''
+
+[[rules]]
+id = "local-mdns-host"
+description = "Local mDNS or cluster .local hostname"
+regex = '''(?i)(?:^|[^A-Za-z0-9_.-])(?:[a-z0-9][a-z0-9-]*\.)+local\b'''
+  [[rules.allowlists]]
+  regexTarget = "match"
+  regexes = [
+    '''(?i)(?:^|[^A-Za-z0-9_.-])env\.local$''',
+  ]
