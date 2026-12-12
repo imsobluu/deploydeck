@@ -11,15 +11,16 @@ use crate::storage::Storage;
 use anyhow::{anyhow, bail, Context, Result};
 use chrono::Utc;
 use std::collections::VecDeque;
-use std::fs::{File, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom, Write};
-use std::os::unix::fs::OpenOptionsExt;
+use std::fs::OpenOptions;
+use std::io::{self, Write};
+use std::os::unix::fs::{FileExt, MetadataExt, OpenOptionsExt};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+const MAX_LOG_BYTES: usize = 256 * 1024;
 pub fn set_launch_at_login(enabled: bool) -> Result<bool> {
     let plist_path = login_plist_path().context("could not resolve home directory")?;
     update_login_plist(&plist_path, enabled)
@@ -486,210 +487,359 @@ pub fn restart_deployment(
     }
 }
 
-pub fn inspect_deployment(dep: &Deployment, storage: &Arc<Storage>) -> InspectionDetails {
-    let mut env_vars = Vec::new();
-    let mut open_files = Vec::new();
-    let mut log_sources = Vec::new();
+// Keep only the log IDs reported by recent inspections, never environment values.
+// The GUI polls these IDs every three seconds. Refresh process file descriptors
+// periodically instead of spawning lsof on every tail read.
+struct InspectedLogs {
+    key: String,
+    pid: Option<u32>,
+    started_at: Option<String>,
+    ids: Vec<(String, LogIdentity)>,
+    fetched: Instant,
+}
+static INSPECTED_LOGS: Mutex<VecDeque<InspectedLogs>> = Mutex::new(VecDeque::new());
 
-    // 1. Managed DeployDeck log if it exists
-    let log_id = dep.registry_id.as_deref().unwrap_or(&dep.key);
-    let managed = storage.managed_log_path(log_id);
-    if managed.exists() {
-        log_sources.push(LogSource {
-            id: format!("file:{}", managed.to_string_lossy()),
-            label: "DeployDeck Managed Log".to_string(),
-            kind: "file".to_string(),
-            path: Some(managed.to_string_lossy().to_string()),
-        });
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum LogIdentity {
+    File(u64, u64),
+    Docker,
+}
+
+impl LogIdentity {
+    fn for_source(id: &str) -> Option<Self> {
+        if id.starts_with("docker:") {
+            return Some(Self::Docker);
+        }
+        let metadata = std::fs::symlink_metadata(id.strip_prefix("file:")?).ok()?;
+        metadata
+            .is_file()
+            .then_some(Self::File(metadata.dev(), metadata.ino()))
     }
+}
 
-    // 2. Declared log paths (e.g. LaunchAgent StandardOutPath / StandardErrorPath)
-    for lp in &dep.log_paths {
-        let id = format!("file:{}", lp);
-        if !log_sources.iter().any(|s| s.id == id) {
-            let label = Path::new(lp)
-                .file_name()
-                .and_then(|s| s.to_str())
-                .unwrap_or(lp)
-                .to_string();
-            log_sources.push(LogSource {
-                id,
-                label,
-                kind: "file".to_string(),
-                path: Some(lp.clone()),
-            });
+fn log_sources(dep: &Deployment, storage: &Storage) -> (Vec<LogSource>, Vec<String>) {
+    let mut sources = Vec::<LogSource>::new();
+    let mut add_file = |path: &str, label: Option<&str>| {
+        let file = Path::new(path);
+        if !file.is_absolute() || sources.iter().any(|s| s.path.as_deref() == Some(path)) {
+            return;
+        }
+        let name = file.file_name().and_then(|s| s.to_str()).unwrap_or(path);
+        sources.push(LogSource {
+            id: format!("file:{}", path),
+            label: label.unwrap_or(name).to_string(),
+            kind: "file".to_string(),
+            path: Some(path.to_string()),
+        });
+    };
+
+    let managed = storage.managed_log_path(dep.registry_id.as_deref().unwrap_or(&dep.key));
+    let rolling = managed::rolling_path(&managed);
+    let prefer_rolling = storage.get_bool_setting(managed::LIMIT_SETTING, false);
+    let mut paths = [
+        (&managed, "DeployDeck Managed Log"),
+        (&rolling, "DeployDeck Rolling Log"),
+    ];
+    if prefer_rolling {
+        paths.reverse();
+    }
+    for (path, label) in paths {
+        if path.is_file() {
+            add_file(&path.to_string_lossy(), Some(label));
         }
     }
-
-    // 3. Docker logs source
+    for path in &dep.log_paths {
+        add_file(path, None);
+    }
+    let mut open_files = Vec::new();
+    if let Some(pid) = current_pid(dep) {
+        let (logs, files) = read_process_open_files(pid);
+        // lsof can race a process exiting or being replaced.
+        if current_pid(dep).is_some() {
+            open_files = files;
+            for path in logs {
+                add_file(&path, None);
+            }
+        }
+    }
     if dep.source == DeploymentSource::Docker {
-        if let Some(cname) = dep.service_ref.as_deref() {
-            log_sources.push(LogSource {
-                id: format!("docker:{}", cname),
-                label: format!("Docker Container Logs ({})", cname),
+        if let Ok(name) = service_name(dep) {
+            sources.push(LogSource {
+                id: format!("docker:{}", name),
+                label: format!("Docker Container Logs ({})", name),
                 kind: "docker".to_string(),
                 path: None,
             });
         }
     }
-
-    // 4. Process env vars & open log files
-    if let Some(pid) = dep.pid {
-        env_vars = read_process_env(pid, dep.command.as_deref());
-        let (detected_logs, interesting_files) = read_process_open_files(pid);
-        open_files = interesting_files;
-        for lp in detected_logs {
-            let id = format!("file:{}", lp);
-            if !log_sources.iter().any(|s| s.id == id) {
-                let label = Path::new(&lp)
-                    .file_name()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or(&lp)
-                    .to_string();
-                log_sources.push(LogSource {
-                    id,
-                    label: format!("Detected: {}", label),
-                    kind: "file".to_string(),
-                    path: Some(lp),
-                });
-            }
+    // A cached path alone would allow a replacement file to be read without a
+    // fresh inspection. Capture the underlying file identity, including hard links.
+    let mut ids = Vec::with_capacity(sources.len());
+    sources.retain(|source| {
+        if let Some(identity) = LogIdentity::for_source(&source.id) {
+            ids.push((source.id.clone(), identity));
+            true
+        } else {
+            false
         }
+    });
+    if let Ok(mut cache) = INSPECTED_LOGS.lock() {
+        cache.retain(|entry| entry.key != dep.key);
+        cache.truncate(15);
+        cache.push_front(InspectedLogs {
+            key: dep.key.clone(),
+            pid: dep.pid,
+            started_at: dep.started_at.clone(),
+            ids,
+            fetched: Instant::now(),
+        });
     }
+    (sources, open_files)
+}
 
+pub fn inspect_deployment(
+    dep: &Deployment,
+    storage: &Storage,
+    reveal_secrets: bool,
+) -> InspectionDetails {
+    let (log_sources, open_files) = log_sources(dep, storage);
     InspectionDetails {
         key: dep.key.clone(),
-        env_vars,
+        env_vars: current_pid(dep)
+            .map(|pid| read_process_env(pid, reveal_secrets))
+            .filter(|_| current_pid(dep).is_some())
+            .unwrap_or_default(),
         log_sources,
         open_files,
     }
 }
 
-pub fn read_logs(source_id: &str, max_lines: usize) -> Result<LogsResponse> {
-    let max_lines = max_lines.clamp(20, 1000);
-    if let Some(cname) = source_id.strip_prefix("docker:") {
-        let output = Command::new("docker")
-            .args(["logs", "--tail", &max_lines.to_string(), cname])
-            .env("PATH", augmented_path())
-            .output()
-            .context("failed to run docker logs")?;
-        let mut combined = String::from_utf8_lossy(&output.stdout).to_string();
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        if !stderr.is_empty() {
-            if !combined.is_empty() {
-                combined.push('\n');
-            }
-            combined.push_str(&stderr);
-        }
-        let line_count = combined.lines().count();
-        return Ok(LogsResponse {
-            source_id: source_id.to_string(),
-            label: format!("Docker: {}", cname),
-            content: combined,
-            line_count,
-        });
-    }
+fn inspected_identity(dep: Option<&Deployment>, source_id: &str) -> Option<LogIdentity> {
+    let cache = INSPECTED_LOGS.lock().ok()?;
+    cache
+        .iter()
+        .filter(|entry| {
+            entry.fetched.elapsed() < Duration::from_secs(60)
+                && dep.is_none_or(|d| {
+                    d.key == entry.key && d.pid == entry.pid && d.started_at == entry.started_at
+                })
+        })
+        .find_map(|entry| {
+            entry
+                .ids
+                .iter()
+                .find(|(id, _)| id == source_id)
+                .map(|(_, identity)| *identity)
+        })
+}
 
-    if let Some(path_str) = source_id.strip_prefix("file:") {
-        let path = Path::new(path_str);
-        if !path.exists() {
-            return Ok(LogsResponse {
-                source_id: source_id.to_string(),
-                label: path_str.to_string(),
-                content: format!("Log file not found: {}", path_str),
-                line_count: 1,
-            });
+// MCP accepts a source ID from inspect_deployment without a separate selector.
+pub fn read_inspected_logs(source_id: &str, max_lines: usize) -> Result<LogsResponse> {
+    let identity = inspected_identity(None, source_id)
+        .context("Unknown or expired log source. Inspect the deployment first.")?;
+    read_logs(source_id, identity, max_lines)
+}
+
+pub fn read_deployment_logs(
+    dep: &Deployment,
+    storage: &Storage,
+    source_id: Option<&str>,
+    max_lines: usize,
+) -> Result<LogsResponse> {
+    if let Some(id) = source_id {
+        if let Some(identity) = inspected_identity(Some(dep), id) {
+            // Rotated logs need a new inspection before following the new file.
+            if LogIdentity::for_source(id) == Some(identity) {
+                return read_logs(id, identity, max_lines);
+            }
         }
-        let content = tail_file(path, 256 * 1024, max_lines)?;
-        let line_count = content.lines().count();
+    }
+    let (sources, _) = log_sources(dep, storage);
+    let source = sources
+        .iter()
+        .find(|s| source_id.is_none_or(|id| id == s.id))
+        .ok_or_else(|| anyhow!("No matching log source for {}", dep.name))?;
+    let identity = inspected_identity(Some(dep), &source.id)
+        .context("Log source changed. Retry inspection.")?;
+    read_logs(&source.id, identity, max_lines)
+}
+
+fn read_logs(source_id: &str, identity: LogIdentity, max_lines: usize) -> Result<LogsResponse> {
+    let max_lines = max_lines.clamp(1, 1000);
+    let (label, content) = if let Some(name) = source_id.strip_prefix("docker:") {
+        let output = run_output(
+            "docker",
+            &["logs", "--tail", &max_lines.to_string(), name],
+            Duration::from_secs(8),
+            MAX_LOG_BYTES,
+        )?;
+        (
+            format!("Docker: {}", name),
+            tail_text(output.into(), max_lines),
+        )
+    } else if let Some(path_str) = source_id.strip_prefix("file:") {
+        let path = Path::new(path_str);
         let label = path
             .file_name()
             .and_then(|s| s.to_str())
-            .unwrap_or(path_str)
-            .to_string();
-        return Ok(LogsResponse {
-            source_id: source_id.to_string(),
-            label,
-            content,
-            line_count,
+            .unwrap_or(path_str);
+        (
+            label.to_string(),
+            tail_inspected_file(path, MAX_LOG_BYTES, max_lines, identity)?,
+        )
+    } else {
+        bail!("Unknown log source");
+    };
+    Ok(LogsResponse {
+        source_id: source_id.to_string(),
+        label,
+        line_count: content.lines().count(),
+        content,
+    })
+}
+
+fn tail_inspected_file(
+    path: &Path,
+    max_bytes: usize,
+    max_lines: usize,
+    expected: LogIdentity,
+) -> Result<String> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
+        .open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || expected != LogIdentity::File(meta.dev(), meta.ino()) {
+        bail!("Log source changed. Inspect the deployment again.");
+    }
+    // Snapshot the length and read backwards. Even a constantly growing file
+    // can't make this read more than max_bytes. Typical short tails need one read.
+    let limit = max_bytes.min(meta.len() as usize);
+    let mut target = 4096.min(limit);
+    let mut buf = Vec::new();
+    let mut breaks = 0;
+    while target > buf.len() {
+        let old_len = buf.len();
+        let size = target - old_len;
+        buf.resize(target, 0);
+        buf.copy_within(..old_len, size);
+        file.read_exact_at(&mut buf[..size], meta.len() - target as u64)?;
+        breaks += memchr::memchr_iter(b'\n', &buf[..size]).count();
+        if breaks > max_lines || target == limit {
+            break;
+        }
+        // Estimate the remaining bytes from the line density seen so far.
+        // At least double the window so uneven lengths cannot cause tiny reads.
+        let estimate = ((max_lines + 2) * target).div_ceil(breaks.max(1));
+        target = estimate.max(target * 2).min(limit);
+    }
+    Ok(tail_text(buf, max_lines))
+}
+
+fn tail_text(mut bytes: Vec<u8>, max_lines: usize) -> String {
+    if bytes.ends_with(b"\n") {
+        bytes.pop();
+        if bytes.ends_with(b"\r") {
+            bytes.pop();
+        }
+    }
+    if let Some(boundary) = memchr::memrchr_iter(b'\n', &bytes).nth(max_lines.saturating_sub(1)) {
+        bytes.drain(..=boundary);
+    }
+    let text = String::from_utf8(bytes)
+        .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned());
+    if memchr::memchr(b'\r', text.as_bytes()).is_some() {
+        text.replace("\r\n", "\n")
+    } else {
+        text
+    }
+}
+
+fn read_process_env(pid: u32, reveal_secrets: bool) -> Vec<EnvVarItem> {
+    // macOS exposes argv and envp as distinct NUL-delimited entries. Unlike
+    // ps eww, this preserves spaces and cannot mistake a secret's value for a key.
+    let Ok(pid) = i32::try_from(pid) else {
+        return Vec::new();
+    };
+    let mut mib = [libc::CTL_KERN, libc::KERN_PROCARGS2, pid];
+    let mut len = 0usize;
+    // SAFETY: mib points to three initialized integers. The first read-only
+    // query supplies no output buffer to ask the kernel for the required size.
+    let result = unsafe {
+        libc::sysctl(
+            mib.as_mut_ptr(),
+            3,
+            std::ptr::null_mut(),
+            &mut len,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    if result != 0 || len == 0 || len > 1024 * 1024 {
+        return Vec::new();
+    }
+    let mut buf = vec![0u8; len];
+    // SAFETY: len matches the length of the writable buffer passed to sysctl.
+    let result = unsafe {
+        libc::sysctl(
+            mib.as_mut_ptr(),
+            3,
+            buf.as_mut_ptr().cast(),
+            &mut len,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    if result != 0 || len > buf.len() {
+        return Vec::new();
+    }
+    parse_process_env(&buf[..len], reveal_secrets)
+}
+
+fn parse_process_env(buf: &[u8], reveal_secrets: bool) -> Vec<EnvVarItem> {
+    let Some((argc, rest)) = buf.split_first_chunk::<4>() else {
+        return Vec::new();
+    };
+    let argc = i32::from_ne_bytes(*argc);
+    let Some(first_arg) = rest
+        .iter()
+        .position(|&b| b == 0)
+        .and_then(|end| rest[end..].iter().position(|&b| b != 0).map(|i| end + i))
+    else {
+        return Vec::new();
+    };
+    if argc < 1 || argc as usize > rest.len() {
+        return Vec::new();
+    }
+    let mut vars = Vec::new();
+    for entry in rest[first_arg..]
+        .split(|&b| b == 0)
+        .skip(argc as usize)
+        .take_while(|s| !s.is_empty())
+    {
+        let Some(eq) = entry.iter().position(|&b| b == b'=') else {
+            continue;
+        };
+        let Ok(key) = std::str::from_utf8(&entry[..eq]) else {
+            continue;
+        };
+        if !is_valid_env_key(key) {
+            continue;
+        }
+        let value = &entry[eq + 1..];
+        let sensitive = is_sensitive_env_key(key)
+            || (value.contains(&b'@') && value.windows(3).any(|s| s == b"://"));
+        vars.push(EnvVarItem {
+            key: key.to_string(),
+            value: if sensitive && !reveal_secrets {
+                String::new()
+            } else {
+                String::from_utf8_lossy(value).into_owned()
+            },
+            sensitive,
         });
     }
-
-    bail!("Unknown log source: {}", source_id)
-}
-
-fn tail_file(path: &Path, max_bytes: u64, max_lines: usize) -> Result<String> {
-    let mut file = File::open(path)?;
-    let len = file.metadata()?.len();
-    if len > max_bytes {
-        file.seek(SeekFrom::End(-(max_bytes as i64)))?;
-    }
-    let mut buf = Vec::new();
-    file.read_to_end(&mut buf)?;
-    let text = String::from_utf8_lossy(&buf);
-    let lines: Vec<&str> = text.lines().collect();
-    let start = lines.len().saturating_sub(max_lines);
-    Ok(lines[start..].join("\n"))
-}
-
-fn read_process_env(pid: u32, known_command: Option<&str>) -> Vec<EnvVarItem> {
-    let Some(raw) = run_cmd(
-        "/bin/ps",
-        &["eww", "-p", &pid.to_string(), "-o", "command="],
-    ) else {
-        return Vec::new();
-    };
-    let line = raw.trim();
-    if line.is_empty() {
-        return Vec::new();
-    }
-
-    // Strip the command prefix if we know it
-    let env_slice = if let Some(cmd) = known_command {
-        if let Some(rest) = line.strip_prefix(cmd.trim()) {
-            rest.trim()
-        } else {
-            line
-        }
-    } else {
-        line
-    };
-
-    // Parse env tokens: split at boundaries where a valid ENV_KEY= begins
-    let mut vars = Vec::new();
-    let bytes = env_slice.as_bytes();
-    let mut starts = Vec::new();
-
-    for i in 0..bytes.len() {
-        if i == 0 || bytes[i - 1] == b' ' {
-            if let Some(eq_rel) = env_slice[i..].find('=') {
-                let key = &env_slice[i..i + eq_rel];
-                if is_valid_env_key(key) {
-                    starts.push(i);
-                }
-            }
-        }
-    }
-
-    for idx in 0..starts.len() {
-        let s = starts[idx];
-        let e = if idx + 1 < starts.len() {
-            starts[idx + 1].saturating_sub(1)
-        } else {
-            env_slice.len()
-        };
-        let pair = env_slice[s..e].trim();
-        if let Some((k, v)) = pair.split_once('=') {
-            if is_valid_env_key(k) {
-                vars.push(EnvVarItem {
-                    key: k.to_string(),
-                    value: v.to_string(),
-                    sensitive: is_sensitive_env_key(k),
-                });
-            }
-        }
-    }
-
-    vars.sort_by(|a, b| a.key.cmp(&b.key));
+    vars.sort_unstable_by(|a, b| a.key.cmp(&b.key));
     vars
 }
 
@@ -708,9 +858,17 @@ fn is_valid_env_key(s: &str) -> bool {
 }
 
 fn is_sensitive_env_key(key: &str) -> bool {
-    let u = key.to_uppercase();
+    let u = key.to_ascii_uppercase();
     const PATTERNS: &[&str] = &[
         "SECRET",
+        "PASSCODE",
+        "PASSPHRASE",
+        "SESSION",
+        "SIGNING_KEY",
+        "ENCRYPTION_KEY",
+        "CONNECTION_STRING",
+        "WEBHOOK",
+        "BEARER",
         "TOKEN",
         "PASSWORD",
         "PASSWD",
@@ -726,30 +884,47 @@ fn is_sensitive_env_key(key: &str) -> bool {
         "DSN",
         "ACCESS_KEY",
     ];
-    PATTERNS.iter().any(|p| u.contains(p))
+    u == "KEY"
+        || u == "PASS"
+        || u.ends_with("_KEY")
+        || u.ends_with("_PASS")
+        || PATTERNS.iter().any(|p| u.contains(p))
 }
 
 fn read_process_open_files(pid: u32) -> (Vec<String>, Vec<String>) {
-    let Some(out) = run_cmd("/usr/sbin/lsof", &["-p", &pid.to_string(), "-Fn", "-Ft"]) else {
+    let Ok(result) = crate::discovery::run_probe(
+        "/usr/sbin/lsof",
+        &["-nP", "-p", &pid.to_string(), "-Ftn"],
+        Instant::now() + Duration::from_secs(3),
+    ) else {
         return (Vec::new(), Vec::new());
     };
+    let output = &result.stdout[..result.stdout.len().min(512 * 1024)];
     let mut logs = Vec::new();
     let mut files = Vec::new();
-    let mut current_type = String::new();
+    let mut regular = false;
 
-    for line in out.lines() {
-        if let Some(t) = line.strip_prefix('t') {
-            current_type = t.to_string();
+    for line in output.split_inclusive(|&b| b == b'\n') {
+        // Discard truncated names rather than treating a prefix as a real path.
+        let Some(line) = line.strip_suffix(b"\n") else {
+            break;
+        };
+        let Ok(line) = std::str::from_utf8(line) else {
+            continue;
+        };
+        if line.starts_with('t') {
+            regular = line == "tREG";
         } else if let Some(n) = line.strip_prefix('n') {
-            if current_type == "REG" && n.starts_with('/') {
-                let lc = n.to_lowercase();
+            if regular && n.starts_with('/') {
+                let lc = n.to_ascii_lowercase();
                 if (lc.ends_with(".log")
                     || lc.ends_with(".out")
                     || lc.ends_with(".err")
                     || lc.contains("/logs/"))
                     && !lc.starts_with("/system/")
                     && !lc.starts_with("/usr/")
-                    && !logs.contains(&n.to_string())
+                    && logs.len() < 40
+                    && !logs.iter().any(|log| log == n)
                 {
                     logs.push(n.to_string());
                 }
@@ -758,7 +933,7 @@ fn read_process_open_files(pid: u32) -> (Vec<String>, Vec<String>) {
                     && !lc.ends_with(".dylib")
                     && !lc.ends_with(".so")
                     && files.len() < 40
-                    && !files.contains(&n.to_string())
+                    && !files.iter().any(|file| file == n)
                 {
                     files.push(n.to_string());
                 }
@@ -805,6 +980,7 @@ fn run_output(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Read;
 
     #[test]
     fn login_preference_replaces_symlinks_and_can_be_disabled_twice() {
@@ -823,15 +999,6 @@ mod tests {
         assert!(!plist.exists());
         assert!(!update_login_plist(&plist, false).unwrap());
         std::fs::remove_dir_all(folder).unwrap();
-    }
-
-    #[test]
-    fn rejects_non_web_url_handlers() {
-        assert!(browser_url(" http://localhost:8080 ").is_ok());
-        assert!(browser_url("https://example.invalid").is_ok());
-        for rejected in ["file:///tmp", "custom://test", "-a", ""] {
-            assert!(browser_url(rejected).is_err());
-        }
     }
 
     #[test]
@@ -901,6 +1068,12 @@ mod tests {
         );
     }
 
+    fn tail_file(path: &Path, max_bytes: usize, max_lines: usize) -> Result<String> {
+        let identity = LogIdentity::for_source(&format!("file:{}", path.display()))
+            .context("Not a log file")?;
+        tail_inspected_file(path, max_bytes, max_lines, identity)
+    }
+
     #[test]
     fn tail_file_respects_max_lines_and_max_bytes() {
         let path =
@@ -919,5 +1092,99 @@ mod tests {
         assert!(!small_window.contains("line-01"));
 
         let _ = std::fs::remove_file(&path);
+    }
+    #[test]
+    fn rejects_non_web_url_handlers() {
+        assert!(browser_url(" http://localhost:8080 ").is_ok());
+        assert!(browser_url("https://example.invalid").is_ok());
+        for rejected in ["file:///tmp", "custom://test", "-a", ""] {
+            assert!(browser_url(rejected).is_err());
+        }
+    }
+
+    #[test]
+    fn process_env_keeps_spaces_in_values_and_never_returns_sensitive_defaults() {
+        let mut input = 2i32.to_ne_bytes().to_vec();
+        input.extend_from_slice(
+            b"/bin/app\0\0app\0ARG=ignored\0DB_PASS=one TWO=three\0HOST=local name\0\0",
+        );
+        let hidden = parse_process_env(&input, false);
+        assert_eq!(hidden.len(), 2);
+        assert!(hidden[0].sensitive && hidden[0].value.is_empty());
+        assert_eq!(hidden[1].value, "local name");
+        let revealed = parse_process_env(&input, true);
+        assert_eq!(revealed[0].value, "one TWO=three");
+        assert!(parse_process_env(&input[..3], false).is_empty());
+    }
+
+    #[test]
+    fn inspect_only_a_test_childs_environment() {
+        // macOS omits the environment for system-protected executables.
+        // Start a copy of this test with a minimal synthetic environment.
+        if std::env::var_os("DEPLOYDECK_TEST_WAIT").is_some() {
+            let _ = io::stdin().read(&mut [0]);
+            return;
+        }
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "control::tests::inspect_only_a_test_childs_environment",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .env_clear()
+            .env("DEPLOYDECK_TEST_WAIT", "1")
+            .env("EXAMPLE_TOKEN", "synthetic")
+            .env("EXAMPLE_MODE", "sample text")
+            .spawn()
+            .unwrap();
+        let vars = read_process_env(child.id(), false);
+        child.wait().unwrap();
+        assert!(vars
+            .iter()
+            .any(|v| v.key == "EXAMPLE_TOKEN" && v.sensitive && v.value.is_empty()));
+        assert!(vars
+            .iter()
+            .any(|v| v.key == "EXAMPLE_MODE" && v.value == "sample text"));
+    }
+
+    #[test]
+    fn log_output_is_bounded_and_regular_files_only() {
+        let output = run_output(
+            "/bin/sh",
+            &[
+                "-c",
+                r"head -c 786432 /dev/zero; printf '\nlast line\r\n' >&2",
+            ],
+            Duration::from_secs(3),
+            MAX_LOG_BYTES,
+        )
+        .unwrap();
+        assert_eq!(output.len(), MAX_LOG_BYTES);
+        assert_eq!(tail_text(output.into(), 1), "last line");
+        assert!(tail_file(Path::new("/dev/null"), 4096, 1).is_err());
+        assert!(tail_file(&std::env::temp_dir(), 4096, 1).is_err());
+        assert!(read_inspected_logs("file:/example/unregistered.log", 1).is_err());
+    }
+    #[test]
+    fn tail_remains_correct_across_read_windows_and_line_endings() {
+        let path = std::env::temp_dir().join(format!("deploydeck-{}.log", uuid::Uuid::new_v4()));
+        let content = (1..=5000)
+            .map(|i| format!("line {i} {}\r\n", "x".repeat(i % 90)))
+            .collect::<String>();
+        std::fs::write(&path, &content).unwrap();
+        let lines: Vec<_> = content.lines().collect();
+        for n in [1, 300, 1000] {
+            assert_eq!(
+                tail_file(&path, MAX_LOG_BYTES, n).unwrap(),
+                lines[lines.len() - n..].join("\n")
+            );
+        }
+        std::fs::write(&path, "x".repeat(MAX_LOG_BYTES * 2)).unwrap();
+        assert_eq!(
+            tail_file(&path, MAX_LOG_BYTES, 1).unwrap().len(),
+            MAX_LOG_BYTES
+        );
+        std::fs::remove_file(path).unwrap();
     }
 }

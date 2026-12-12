@@ -377,7 +377,7 @@ async fn execute_tool(
             let snap = discovery.scan();
             let dep = find_deployment(&snap.deployments, args)
                 .ok_or_else(|| anyhow::anyhow!("Deployment not found"))?;
-            let details = control::inspect_deployment(dep, storage);
+            let details = control::inspect_deployment(dep, storage, false);
             Ok(json!({
                 "deployment": dep,
                 "inspection": details
@@ -389,20 +389,14 @@ async fn execute_tool(
                 .and_then(|v| v.as_u64())
                 .unwrap_or(150)
                 .clamp(10, 1000) as usize;
-            let source_id = if let Some(sid) = args.get("source_id").and_then(|v| v.as_str()) {
-                sid.to_string()
+            let logs = if let Some(sid) = args.get("source_id").and_then(|v| v.as_str()) {
+                control::read_inspected_logs(sid, max_lines)?
             } else {
                 let snap = discovery.scan();
                 let dep = find_deployment(&snap.deployments, args)
                     .ok_or_else(|| anyhow::anyhow!("Deployment not found"))?;
-                let details = control::inspect_deployment(dep, storage);
-                details
-                    .log_sources
-                    .first()
-                    .map(|s| s.id.clone())
-                    .ok_or_else(|| anyhow::anyhow!("No log sources detected for {}", dep.name))?
+                control::read_deployment_logs(dep, storage, None, max_lines)?
             };
-            let logs = control::read_logs(&source_id, max_lines)?;
             Ok(serde_json::to_value(logs)?)
         }
         "get_deployment_events" => {
@@ -583,5 +577,263 @@ mod tests {
                 err
             );
         }
+    }
+
+    #[test]
+    fn log_source_belongs_to_inspected_deployment() {
+        let storage = Storage::open_in_memory().unwrap();
+        let path = std::env::temp_dir().join(format!("test-{}.log", uuid::Uuid::new_v4()));
+        std::fs::write(&path, "first\nsecond\n").unwrap();
+        let mut dep = dummy_deployment("logs", "Logs", 1234);
+        dep.pid = None;
+        dep.log_paths.push(path.to_string_lossy().into_owned());
+        let id = format!("file:{}", path.display());
+        assert!(control::read_inspected_logs(&id, 1).is_err());
+        let inspection = control::inspect_deployment(&dep, &storage, false);
+        assert!(inspection.log_sources.iter().any(|s| s.id == id));
+        assert_eq!(
+            control::read_inspected_logs(&id, 1).unwrap().content,
+            "second"
+        );
+        // Reusing the same path must not let a cached ID read a different file.
+        let archive = path.with_extension("old");
+        std::fs::rename(&path, &archive).unwrap();
+        std::fs::write(&path, "replacement\n").unwrap();
+        assert!(control::read_inspected_logs(&id, 1).is_err());
+        // The dashboard supplies a selector, so it can re-inspect rotated logs.
+        assert_eq!(
+            control::read_deployment_logs(&dep, &storage, Some(&id), 1)
+                .unwrap()
+                .content,
+            "replacement"
+        );
+        std::fs::remove_file(&path).unwrap();
+        std::os::unix::fs::symlink(&archive, &path).unwrap();
+        assert!(control::read_inspected_logs(&id, 1).is_err());
+        assert!(control::read_deployment_logs(&dep, &storage, Some(&id), 1).is_err());
+        std::fs::remove_file(&path).unwrap();
+        std::fs::rename(&archive, &path).unwrap();
+        dep.key = "other".into();
+        dep.log_paths.clear();
+        assert!(control::read_deployment_logs(&dep, &storage, Some(&id), 1).is_err());
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn stale_process_identity_and_missing_restart_command_leave_child_running() {
+        use std::process::{Command, Stdio};
+
+        let storage = Arc::new(Storage::open_in_memory().unwrap());
+        let discovery = Arc::new(DiscoveryEngine::new(Arc::clone(&storage)));
+        // This child reads only our pipe and exits when the parent closes stdin.
+        let mut child = Command::new("/bin/cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut dep = dummy_deployment("test-child", "Test", 3000);
+        dep.pid = Some(child.id());
+        dep.started_at =
+            crate::discovery::process_started_at(child.id()).map(|time| time.to_rfc3339());
+        let rejected = control::stop_deployment(&dep, false, &storage, &discovery);
+        assert!(rejected
+            .unwrap_err()
+            .to_string()
+            .contains("Process changed"));
+        dep.command = Some("/bin/cat".into());
+        assert!(control::restart_deployment(&dep, &storage, &discovery).is_err());
+        let started_at = dep.started_at.replace("2000-01-01T00:00:00Z".into());
+        assert!(control::stop_deployment(&dep, false, &storage, &discovery).is_err());
+        let inspection = control::inspect_deployment(&dep, &storage, true);
+        assert!(inspection.env_vars.is_empty() && inspection.open_files.is_empty());
+        dep.started_at = started_at;
+        assert!(child.try_wait().unwrap().is_none());
+        control::stop_deployment(&dep, false, &storage, &discovery).unwrap();
+        assert!(!child.wait().unwrap().success());
+    }
+
+    #[test]
+    fn managed_process_start_restart_stop_and_reap() {
+        use std::process::Command;
+
+        // Run the real login shell with a disposable home, environment and
+        // startup files. No global environment changes race other tests.
+        if std::env::var_os("DEPLOYDECK_LIFECYCLE_FIXTURE").is_none() {
+            let home =
+                std::env::temp_dir().join(format!("deploydeck-shell-{}", uuid::Uuid::new_v4()));
+            std::fs::create_dir(&home).unwrap();
+            let status = Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "mcp::tests::managed_process_start_restart_stop_and_reap",
+                    "--nocapture",
+                ])
+                .env_clear()
+                .env("DEPLOYDECK_LIFECYCLE_FIXTURE", "1")
+                .env("HOME", &home)
+                .env("TMPDIR", &home)
+                .env("ZDOTDIR", &home)
+                .current_dir(&home)
+                .status();
+            std::fs::remove_dir_all(&home).unwrap();
+            assert!(status.unwrap().success());
+            return;
+        }
+        exercise_managed_lifecycle(false);
+        exercise_managed_lifecycle(true);
+    }
+
+    fn exercise_managed_lifecycle(rolling: bool) {
+        use std::time::{Duration, Instant};
+
+        fn wait_until(mut condition: impl FnMut() -> bool) {
+            let end = Instant::now() + Duration::from_secs(4);
+            while !condition() {
+                assert!(Instant::now() < end, "Timed out waiting for test child");
+                std::thread::sleep(Duration::from_millis(15));
+            }
+        }
+
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        let _guard = rt.enter();
+        let storage = Arc::new(Storage::open_in_memory().unwrap());
+        std::fs::create_dir_all(&storage.logs_dir).unwrap();
+        if rolling {
+            storage
+                .set_bool_setting(control::managed::LIMIT_SETTING, true)
+                .unwrap();
+        }
+        let discovery = Arc::new(DiscoveryEngine::new(Arc::clone(&storage)));
+        let cwd = std::env::current_dir().unwrap();
+        let saved = storage.upsert_registry(serde_json::from_value(json!({
+            "name":"Fixture", "source":"process", "tags":[], "notes":"",
+            "match_cmd":"sleep", "cwd":cwd,
+            "start_cmd":"echo ready-$$ > fixture.pid; echo test-output-$$; echo test-error-$$ >&2; exec /bin/sleep 15"
+        })).unwrap()).unwrap();
+        let log_path = storage.managed_log_path(&saved.id);
+        if rolling {
+            std::fs::write(&log_path, "existing archive").unwrap();
+        }
+        let mut dep = dummy_deployment(&format!("reg:{}", saved.id), &saved.name, 1234);
+        dep.pid = None;
+        dep.status = DeploymentStatus::Error;
+        dep.cwd = saved.cwd;
+        dep.registry_id = Some(saved.id.clone());
+        dep.start_cmd = saved.start_cmd;
+        assert!(control::start_deployment(&dep, &storage, &discovery).is_err());
+        dep.status = DeploymentStatus::Stopped;
+
+        let read_pid = |previous: Option<u32>| {
+            let mut found = None;
+            wait_until(|| {
+                let Ok(s) = std::fs::read_to_string(cwd.join("fixture.pid")) else {
+                    return false;
+                };
+                let Some(pid) = s
+                    .trim()
+                    .strip_prefix("ready-")
+                    .and_then(|p| p.parse::<u32>().ok())
+                else {
+                    return false;
+                };
+                if Some(pid) == previous {
+                    return false;
+                }
+                let args = crate::discovery::run_cmd(
+                    "/bin/ps",
+                    &["-ww", "-p", &pid.to_string(), "-o", "command="],
+                );
+                if !args.is_some_and(|s| s.trim() == "/bin/sleep 15") {
+                    return false;
+                }
+                found = Some(pid);
+                true
+            });
+            found.unwrap()
+        };
+        let select = |dep: &mut Deployment, pid| {
+            dep.status = DeploymentStatus::Running;
+            dep.pid = Some(pid);
+            dep.command = Some("/bin/sleep 15".into());
+            dep.started_at =
+                crate::discovery::process_started_at(pid).map(|time| time.to_rfc3339());
+        };
+        control::start_deployment(&dep, &storage, &discovery).unwrap();
+        // The dashboard may still show the old stopped snapshot until the
+        // first socket opens. A repeated Start must not spawn a second child.
+        assert!(control::start_deployment(&dep, &storage, &discovery)
+            .unwrap_err()
+            .to_string()
+            .contains("already in progress"));
+        let first = read_pid(None);
+        select(&mut dep, first);
+        let read_log = |dep: &Deployment| {
+            control::read_deployment_logs(dep, &storage, None, 100)
+                .unwrap()
+                .content
+        };
+        wait_until(|| read_log(&dep).contains(&format!("test-error-{first}")));
+        assert!(control::start_deployment(&dep, &storage, &discovery).is_err());
+        control::restart_deployment(&dep, &storage, &discovery).unwrap();
+        let second = read_pid(Some(first));
+        assert!(crate::discovery::process_started_at(first).is_none());
+        select(&mut dep, second);
+        wait_until(|| read_log(&dep).contains(&format!("test-error-{second}")));
+        let log = read_log(&dep);
+        assert!(log.contains(&format!("test-output-{second}")));
+        if rolling {
+            assert_eq!(
+                std::fs::read_to_string(&log_path).unwrap(),
+                "existing archive"
+            );
+        } else {
+            assert_eq!(log.matches("test-output").count(), 2);
+            assert_eq!(log.matches("test-error").count(), 2);
+        }
+        assert!(!log.contains("exec /bin/sleep"));
+        storage.delete_registry(&saved.id).unwrap();
+        assert!(control::restart_deployment(&dep, &storage, &discovery).is_err());
+        assert!(crate::discovery::process_started_at(second).is_some());
+        control::stop_deployment(&dep, false, &storage, &discovery).unwrap();
+        wait_until(|| crate::discovery::process_started_at(second).is_none());
+        std::fs::remove_file(cwd.join("fixture.pid")).unwrap();
+        let events = storage.list_events(10).unwrap();
+        assert_eq!(
+            events
+                .iter()
+                .map(|e| e.event_type.as_str())
+                .collect::<Vec<_>>(),
+            ["stopped", "restarted", "started"]
+        );
+
+        // A command that fails before opening a socket has no discovered PID
+        // and would otherwise leave only a misleading successful start event.
+        let failed = storage
+            .upsert_registry(
+                serde_json::from_value(json!({
+                    "name":"Fixture", "source":"process", "tags":[], "notes":"",
+                    "match_cmd":"fixture", "cwd":cwd, "start_cmd":"exit 42"
+                }))
+                .unwrap(),
+            )
+            .unwrap();
+        dep.pid = None;
+        dep.status = DeploymentStatus::Stopped;
+        dep.key = format!("reg:{}", failed.id);
+        dep.registry_id = Some(failed.id);
+        dep.start_cmd = failed.start_cmd;
+        control::start_deployment(&dep, &storage, &discovery).unwrap();
+        wait_until(|| {
+            storage
+                .list_events(1)
+                .unwrap()
+                .first()
+                .is_some_and(|event| {
+                    event.event_type == "start_failed" && event.message.contains("42")
+                })
+        });
     }
 }

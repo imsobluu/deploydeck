@@ -554,7 +554,8 @@ async fn dispatch_ipc_request(
                 .ok_or_else(|| anyhow::anyhow!("Deployment not found: {}", key))?;
             let st = Arc::clone(&ctx.storage);
             let details =
-                tokio::task::spawn_blocking(move || control::inspect_deployment(&dep, &st)).await?;
+                tokio::task::spawn_blocking(move || control::inspect_deployment(&dep, &st, false))
+                    .await?;
             Ok(serde_json::to_value(details)?)
         }
         "read_logs" => {
@@ -563,9 +564,10 @@ async fn dispatch_ipc_request(
                 .unwrap_or_default()
                 .to_string();
             let max_lines = req.payload["max_lines"].as_u64().unwrap_or(250) as usize;
-            let logs =
-                tokio::task::spawn_blocking(move || control::read_logs(&source_id, max_lines))
-                    .await??;
+            let logs = tokio::task::spawn_blocking(move || {
+                control::read_inspected_logs(&source_id, max_lines)
+            })
+            .await??;
             Ok(serde_json::to_value(logs)?)
         }
         "upsert_registry" => {

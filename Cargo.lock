@@ -362,6 +362,7 @@ dependencies = [
  "chrono",
  "dirs",
  "libc",
+ "memchr",
  "muda",
  "objc2",
  "objc2-app-kit",
