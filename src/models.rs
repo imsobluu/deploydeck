@@ -11,7 +11,7 @@ pub enum DeploymentSource {
     Launchd,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum DeploymentStatus {
     Running,
@@ -164,6 +164,8 @@ pub struct Deployment {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SystemSummary {
+    #[serde(default)]
+    pub revision: u64,
     pub active_deployments: usize,
     pub total_pinned: usize,
     pub pinned_running: usize,
@@ -177,7 +179,7 @@ pub struct SystemSummary {
     pub updated_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct DashboardSnapshot {
     pub summary: SystemSummary,
     pub deployments: Vec<Deployment>,

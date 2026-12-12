@@ -1863,22 +1863,61 @@
   function rpc(cmd, payload = {}) {
     return new Promise((resolve, reject) => {
       const id = reqSeq++;
-      pending.set(id, { resolve, reject });
-      window.ipc.postMessage(JSON.stringify({ id, cmd, payload }));
+      const timeout = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error("DeployDeck did not respond in time. Check the current status before trying again."));
+      }, 90000);
+      pending.set(id, { resolve, reject, timeout });
+      try { window.ipc.postMessage(JSON.stringify({ id, cmd, payload })); }
+      catch (err) { clearTimeout(timeout); pending.delete(id); reject(err); }
     });
   }
 
   window.__deploydeckResolve = (resp) => {
     const entry = pending.get(resp.id);
     if (!entry) return;
+    clearTimeout(entry.timeout);
     pending.delete(resp.id);
     if (resp.ok) entry.resolve(resp.data);
     else entry.reject(new Error(resp.error || "Unknown error"));
   };
 
   window.__deploydeckSnapshot = (snap) => {
+    if (!snap || state.suspended) return;
+    if (snap.summary.revision < state.snapshot?.summary.revision) return;
+    const previous = getSelectedDeployment();
     state.snapshot = snap;
-    renderAll();
+    const current = getSelectedDeployment();
+    if (previous && (!current || previous.pid !== current.pid || previous.started_at !== current.started_at)) {
+      resetInspection();
+      if (!current) state.selectedKey = null;
+    }
+    if (window.__initialKey) {
+      const key = window.__initialKey;
+      window.__initialKey = null;
+      window.__deploydeckSelect(key);
+    } else {
+      renderAll();
+    }
+  };
+
+  async function fetchSnapshot() {
+    try {
+      await rpc("get_snapshot");
+    } catch (err) { showToast(err.message, true); }
+  }
+
+  window.__deploydeckSuspend = () => {
+    state.suspended = true;
+    resetInspection();
+    renderInspector();
+  };
+
+  window.__deploydeckResume = async key => {
+    const hidden = state.suspended;
+    state.suspended = false;
+    if (hidden) await fetchSnapshot();
+    if (key) window.__deploydeckSelect(key);
   };
 
   window.__deploydeckFullscreen = (isFs) => {
@@ -1887,6 +1926,7 @@
   };
 
   window.__deploydeckSelect = (key) => {
+    if (!state.snapshot) { window.__initialKey = key; return; }
     if (state.view === "settings" || state.view === "events") setView("active");
     state.selectedKey = key;
     state.inspectorTab = "overview";
@@ -1894,8 +1934,15 @@
     loadInspection(key);
   };
 
+  window.__deploydeckError = message => showToast(message, true);
+
   const state = {
     snapshot: null,
+    suspended: false,
+    inspectionRequest: 0,
+    inspectionLoading: false,
+    logRequest: null,
+    healthDraft: null,
     view: "active",
     search: "",
     sort: "default",
@@ -2752,6 +2799,10 @@
     if (!e.target.closest("#ctx-menu") && !e.target.closest("[data-ia='more']")) closeContextMenu();
   });
 
+  function processTarget(dep) {
+    return { key: dep?.key, pid: dep?.pid ?? null, started_at: dep?.started_at ?? null };
+  }
+
   async function runRowAction(act, key, url) {
     const dep = state.snapshot?.deployments.find((d) => d.key === key);
     try {
@@ -2759,18 +2810,18 @@
       else if (act === "copy_url") copyText(url || dep?.url);
       else if (act === "start") {
         showToast(`Starting ${dep?.name || key}…`);
-        const res = await rpc("start", { key });
+        const res = await rpc("start", processTarget(dep));
         showToast(res.message || "Started");
       } else if (act === "stop") {
         showToast(`Stopping ${dep?.name || key}…`);
-        const res = await rpc("stop", { key, force: false });
+        const res = await rpc("stop", { ...processTarget(dep), force: false });
         showToast(res.message || "Stopped");
       } else if (act === "kill") {
-        const res = await rpc("stop", { key, force: true });
+        const res = await rpc("stop", { ...processTarget(dep), force: true });
         showToast(res.message || "Force killed");
       } else if (act === "restart") {
         showToast(`Restarting ${dep?.name || key}…`);
-        const res = await rpc("restart", { key });
+        const res = await rpc("restart", processTarget(dep));
         showToast(res.message || "Restarted");
       } else if (act === "pin" && dep) {
         openRegistryModal(dep);
@@ -2781,13 +2832,27 @@
   }
 
   // Inspector
+  function resetInspection() {
+    state.inspectionRequest++;
+    state.inspectionLoading = false;
+    state.inspection = null;
+    state.inspectionError = null;
+    state.logRequest = null;
+    state.logsData = null;
+    state.selectedLogSource = null;
+    state.revealSecrets = false;
+    state.envFilter = "";
+    state.healthDraft = null;
+    document.getElementById("insp-body").replaceChildren();
+  }
+
   async function loadInspection(key) {
     state.inspection = null;
     state.logsData = null;
     state.selectedLogSource = null;
     renderInspector();
     try {
-      const details = await rpc("inspect", { key });
+      const details = await rpc("inspect", processTarget(getSelectedDeployment()));
       if (state.selectedKey !== key) return;
       state.inspection = details;
       if (details.log_sources && details.log_sources.length > 0) {
@@ -2801,7 +2866,7 @@
   async function loadLogs() {
     if (!state.selectedLogSource) return;
     try {
-      state.logsData = await rpc("read_logs", { source_id: state.selectedLogSource, max_lines: 300 });
+      state.logsData = await rpc("read_logs", { ...processTarget(getSelectedDeployment()), source_id: state.selectedLogSource, max_lines: 300 });
       renderInspector();
       const box = document.getElementById("log-console");
       if (box) box.scrollTop = box.scrollHeight;
@@ -3248,6 +3313,20 @@
     };
   });
 
+  const modal = document.getElementById("reg-modal");
+  window.__deploydeckMenu = command => {
+    if (modal.classList.contains("open") || document.querySelector("dialog[open]")) return;
+    closeContextMenu();
+    if (command === "find") { searchInput.focus(); searchInput.select(); }
+    if (command === "register") openRegistryModal();
+    if (command === "inspector") document.getElementById("btn-toggle-insp").click();
+    if (command === "refresh") document.getElementById("btn-refresh").click();
+    if (command === "settings") {
+      setView("settings");
+      document.querySelector(".nav-item.active")?.focus();
+    }
+  };
+
   // Keyboard shortcuts
   window.addEventListener("keydown", (e) => {
     const inField = e.target.matches("input, textarea, select");
@@ -3305,10 +3384,7 @@
     });
   });
 
-  rpc("get_snapshot").then((snap) => {
-    state.snapshot = snap;
-    renderAll();
-  });
+  fetchSnapshot();
 })();
 </script>
 </body>

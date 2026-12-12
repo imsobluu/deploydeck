@@ -597,6 +597,16 @@ fn log_sources(dep: &Deployment, storage: &Storage) -> (Vec<LogSource>, Vec<Stri
     (sources, open_files)
 }
 
+pub fn inspect_logs(dep: &Deployment, storage: &Storage) -> InspectionDetails {
+    let (log_sources, _) = log_sources(dep, storage);
+    InspectionDetails {
+        key: dep.key.clone(),
+        env_vars: Vec::new(),
+        log_sources,
+        open_files: Vec::new(),
+    }
+}
+
 pub fn inspect_deployment(
     dep: &Deployment,
     storage: &Storage,

@@ -1,4 +1,5 @@
 mod control;
+mod dashboard;
 mod discovery;
 mod health;
 mod mcp;
@@ -15,11 +16,12 @@ use crate::tray::{TrayAction, TrayController};
 use muda::MenuEvent;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 use tao::dpi::LogicalSize;
 use tao::event::{Event, StartCause, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
+use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget};
 #[cfg(target_os = "macos")]
 use tao::platform::macos::{
     ActivationPolicy, EventLoopExtMacOS, WindowBuilderExtMacOS, WindowExtMacOS,
@@ -31,7 +33,7 @@ const INDEX_HTML: &str = include_str!("../assets/index.html");
 
 #[derive(Debug)]
 enum UserEvent {
-    SnapshotUpdated(DashboardSnapshot),
+    SnapshotUpdated(Arc<DashboardSnapshot>, Option<String>),
     EvalJs(String),
     IpcMessage(String),
     MenuActivated(String),
@@ -63,7 +65,18 @@ struct AppContext {
     storage: Arc<Storage>,
     discovery: Arc<DiscoveryEngine>,
     health: Arc<HealthEngine>,
-    snapshot: Arc<RwLock<DashboardSnapshot>>,
+    snapshot: RwLock<Arc<DashboardSnapshot>>,
+    refresh_lock: tokio::sync::Mutex<()>,
+    visible: AtomicBool,
+    wake_discovery: tokio::sync::Notify,
+    wake_probes: tokio::sync::Notify,
+    pending_controls: std::sync::Mutex<std::collections::HashSet<String>>,
+}
+
+impl AppContext {
+    fn snapshot(&self) -> Arc<DashboardSnapshot> {
+        Arc::clone(&self.snapshot.read().unwrap_or_else(|e| e.into_inner()))
+    }
 }
 
 fn main() -> anyhow::Result<()> {
@@ -87,18 +100,23 @@ fn main() -> anyhow::Result<()> {
     let discovery = Arc::new(DiscoveryEngine::new(Arc::clone(&storage)));
     let health = Arc::new(HealthEngine::new(Arc::clone(&storage))?);
 
-    let initial_snapshot = discovery.scan();
-    let snapshot = Arc::new(RwLock::new(initial_snapshot.clone()));
-
+    // First paint must not wait for lsof, Homebrew, or Docker.
+    let initial_snapshot = Arc::new(DashboardSnapshot::default());
     let ctx = Arc::new(AppContext {
-        storage: Arc::clone(&storage),
-        discovery: Arc::clone(&discovery),
-        health: Arc::clone(&health),
-        snapshot: Arc::clone(&snapshot),
+        storage,
+        discovery,
+        health,
+        snapshot: RwLock::new(Arc::clone(&initial_snapshot)),
+        refresh_lock: tokio::sync::Mutex::new(()),
+        visible: AtomicBool::new(!tray_only),
+        pending_controls: Default::default(),
+        wake_discovery: Default::default(),
+        wake_probes: Default::default(),
     });
 
     let rt = Arc::new(
         tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
             .enable_all()
             .build()?,
     );
@@ -123,103 +141,76 @@ fn main() -> anyhow::Result<()> {
     }));
 
     let mut tray_ctrl = TrayController::new(&initial_snapshot)?;
-    init_macos_app_menu();
+    drop(initial_snapshot);
 
-    let mut win_builder = WindowBuilder::new()
-        .with_title("DeployDeck")
-        .with_inner_size(LogicalSize::new(1240.0, 820.0))
-        .with_min_inner_size(LogicalSize::new(920.0, 600.0))
-        .with_visible(!tray_only);
-
-    #[cfg(target_os = "macos")]
-    {
-        win_builder = win_builder
-            .with_titlebar_transparent(true)
-            .with_fullsize_content_view(true)
-            .with_title_hidden(true);
-    }
-
-    let window = win_builder.build(&event_loop)?;
-
-    let ipc_proxy = proxy.clone();
-    let webview = WebViewBuilder::new()
-        .with_transparent(true)
-        .with_custom_protocol("deploydeck".into(), move |_webview_id, request| {
-            let path = request.uri().path();
-            if path == "/" || path.is_empty() || path == "/index.html" {
-                wry::http::Response::builder()
-                    .header("Content-Type", "text/html; charset=utf-8")
-                    .body(INDEX_HTML.as_bytes().to_vec().into())
-                    .unwrap()
-            } else {
-                wry::http::Response::builder()
-                    .status(404)
-                    .body(b"Not Found".to_vec().into())
-                    .unwrap()
+    // A login item needs only the status menu. Defer both AppKit's window
+    // and WebKit until the first request to open the dashboard.
+    let mut dashboard = if tray_only {
+        None
+    } else {
+        Some(build_dashboard(&event_loop, proxy.clone(), None)?)
+    };
+    // A slow health endpoint must never block discovery. Notify coalesces ticks
+    // while checks are running, so at most one automatic batch is in flight.
+    let poll_ctx = Arc::clone(&ctx);
+    let poll_proxy = proxy.clone();
+    rt.spawn(async move {
+        loop {
+            let started = tokio::time::Instant::now();
+            if let Err(error) = refresh(&poll_ctx, &poll_proxy, Refresh::Poll).await {
+                eprintln!("Discovery failed: {error}");
             }
-        })
-        .with_url("deploydeck://localhost/")
-        .with_ipc_handler(move |msg| {
-            let _ = ipc_proxy.send_event(UserEvent::IpcMessage(msg.into_body()));
-        })
-        .with_devtools(cfg!(debug_assertions))
-        .build(&window)?;
-
-    // Apply vibrancy + unified toolbar AFTER wry sets its WryWebViewParent contentView
-    apply_macos_vibrancy(&window);
-    sync_macos_window_layout(&window);
-
-    // Spawn background polling & health check loop
-    {
-        let bg_ctx = Arc::clone(&ctx);
-        let bg_proxy = proxy.clone();
-        rt.spawn(async move {
-            let mut ticker = tokio::time::interval(Duration::from_millis(3500));
-            loop {
-                ticker.tick().await;
-
-                let d = Arc::clone(&bg_ctx.discovery);
-                let snap = tokio::task::spawn_blocking(move || d.scan())
+            // Reopening wakes discovery immediately. Skip missed ticks after a
+            // slow external tool instead of running back-to-back scans.
+            let period = if poll_ctx.visible.load(Ordering::Relaxed) {
+                Duration::from_millis(3500)
+            } else {
+                Duration::from_secs(15)
+            };
+            let remaining = period.checked_sub(started.elapsed()).unwrap_or(period);
+            let _ = tokio::time::timeout(remaining, poll_ctx.wake_discovery.notified()).await;
+        }
+    });
+    let bg_ctx = Arc::clone(&ctx);
+    let bg_proxy = proxy.clone();
+    rt.spawn(async move {
+        loop {
+            // A five-second health check must stay on schedule even when
+            // menu-bar discovery is sleeping for fifteen seconds.
+            let delay = bg_ctx
+                .health
+                .next_check_delay(&bg_ctx.snapshot().deployments);
+            let scanned = match delay {
+                Some(wait) => tokio::time::timeout(wait, bg_ctx.wake_probes.notified())
                     .await
-                    .unwrap_or_else(|_| bg_ctx.snapshot.read().unwrap().clone());
-
-                // Run due automatic health checks & lightweight HTTP <title> probes
-                let probed_titles = bg_ctx
-                    .health
-                    .probe_http_titles(&snap.deployments, &bg_ctx.discovery)
-                    .await;
-                let ran_health =
-                    if bg_ctx.health.next_check_delay(&snap.deployments) == Some(Duration::ZERO) {
-                        bg_ctx.health.run_due_checks(&snap.deployments, false).await
+                    .is_ok(),
+                None => {
+                    bg_ctx.wake_probes.notified().await;
+                    true
+                }
+            };
+            let snap = bg_ctx.snapshot();
+            let (titles, checked) = tokio::join!(
+                async {
+                    if scanned {
+                        bg_ctx
+                            .health
+                            .probe_http_titles(&snap.deployments, &bg_ctx.discovery)
+                            .await
                     } else {
                         0
-                    };
-
-                if ran_health > 0 || probed_titles > 0 {
-                    let d2 = Arc::clone(&bg_ctx.discovery);
-                    let mut updated = snap.clone();
-                    if let Ok(updated) = tokio::task::spawn_blocking(move || {
-                        d2.refresh_metadata(&mut updated);
-                        updated
-                    })
-                    .await
-                    {
-                        *bg_ctx.snapshot.write().unwrap() = updated.clone();
-                        let _ = bg_proxy.send_event(UserEvent::SnapshotUpdated(updated));
-                        continue;
                     }
-                }
-
-                *bg_ctx.snapshot.write().unwrap() = snap.clone();
-                let _ = bg_proxy.send_event(UserEvent::SnapshotUpdated(snap));
+                },
+                bg_ctx.health.run_due_checks(&snap.deployments, false)
+            );
+            drop(snap);
+            if titles + checked > 0 {
+                let _ = refresh(&bg_ctx, &bg_proxy, Refresh::Metadata).await;
             }
-        });
-    }
+        }
+    });
 
-    let mut is_window_visible = !tray_only;
-    let mut last_fullscreen = false;
-
-    event_loop.run(move |event, _, control_flow| {
+    event_loop.run(move |event, target, control_flow| {
         *control_flow = ControlFlow::Wait;
 
         match event {
@@ -232,10 +223,11 @@ fn main() -> anyhow::Result<()> {
                 event: WindowEvent::Resized(_),
                 ..
             } => {
-                let is_fs = sync_macos_window_layout(&window);
-                if is_fs != last_fullscreen {
-                    last_fullscreen = is_fs;
-                    let _ = webview.evaluate_script(&format!(
+                let Some(ui) = dashboard.as_mut() else { return };
+                let is_fs = sync_macos_window_layout(&ui.window);
+                if is_fs != ui.fullscreen {
+                    ui.fullscreen = is_fs;
+                    let _ = ui.view.evaluate_script(&format!(
                         "window.__deploydeckFullscreen && window.__deploydeckFullscreen({});",
                         if is_fs { "true" } else { "false" }
                     ));
@@ -245,52 +237,77 @@ fn main() -> anyhow::Result<()> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
-                // Keep running in the menu bar when closed!
-                window.set_visible(false);
-                is_window_visible = false;
+                ctx.visible.store(false, Ordering::Relaxed);
+                if let Some(ui) = &dashboard {
+                    let _ = ui.view.evaluate_script("window.__deploydeckSuspend?.()");
+                    ui.window.set_visible(false);
+                }
+                if tray_only {
+                    set_dock_visible(false);
+                }
             }
             #[cfg(target_os = "macos")]
             Event::Reopen { .. } => {
-                window.set_visible(true);
-                window.set_focus();
-                activate_macos_app();
-                is_window_visible = true;
-                let snap = ctx.snapshot.read().unwrap().clone();
-                push_snapshot_to_webview(&webview, &snap);
+                let _ = proxy.send_event(UserEvent::ShowAndInspect(None));
             }
             Event::UserEvent(UserEvent::ShowAndInspect(opt_key)) => {
-                window.set_visible(true);
-                window.set_focus();
+                let reopening = !ctx.visible.load(Ordering::Relaxed);
+                if let Some(ui) = &dashboard {
+                    if let Ok(key) = serde_json::to_string(&opt_key) {
+                        let _ = ui
+                            .view
+                            .evaluate_script(&format!("window.__deploydeckResume?.({key})"));
+                    }
+                } else {
+                    match build_dashboard(target, proxy.clone(), opt_key.as_deref()) {
+                        Ok(ui) => dashboard = Some(ui),
+                        Err(err) => {
+                            eprintln!("Could not open DeployDeck: {err}");
+                            return;
+                        }
+                    }
+                }
+                ctx.visible.store(true, Ordering::Relaxed);
+                if reopening {
+                    if tray_only {
+                        set_dock_visible(true);
+                    }
+                    ctx.wake_discovery.notify_one();
+                }
+                if let Some(ui) = &dashboard {
+                    ui.window.set_visible(true);
+                    ui.window.set_minimized(false);
+                    ui.window.set_focus();
+                }
                 activate_macos_app();
-                is_window_visible = true;
-                let snap = ctx.snapshot.read().unwrap().clone();
-                push_snapshot_to_webview(&webview, &snap);
-                if let Some(key) = opt_key {
-                    if let Ok(key_json) = serde_json::to_string(&key) {
-                        let _ = webview.evaluate_script(&format!(
-                            "window.__deploydeckSelect && window.__deploydeckSelect({});",
-                            key_json
-                        ));
+            }
+            Event::UserEvent(UserEvent::SnapshotUpdated(snap, script)) => {
+                tray_ctrl.update(&snap);
+                if ctx.visible.load(Ordering::Relaxed) {
+                    if let (Some(ui), Some(js)) = (&dashboard, script) {
+                        let _ = ui.view.evaluate_script(&js);
                     }
                 }
             }
-            Event::UserEvent(UserEvent::SnapshotUpdated(snap)) => {
-                tray_ctrl.update(&snap);
-                if is_window_visible {
-                    push_snapshot_to_webview(&webview, &snap);
+            Event::UserEvent(UserEvent::EvalJs(script)) => {
+                if let Some(ui) = &dashboard {
+                    let _ = ui.view.evaluate_script(&script);
                 }
             }
-            Event::UserEvent(UserEvent::EvalJs(script)) => {
-                let _ = webview.evaluate_script(&script);
-            }
             Event::UserEvent(UserEvent::DragWindow) => {
-                let _ = window.drag_window();
+                if let Some(ui) = &dashboard {
+                    let _ = ui.window.drag_window();
+                }
             }
             Event::UserEvent(UserEvent::ToggleMaximize) => {
-                window.set_maximized(!window.is_maximized());
+                if let Some(ui) = &dashboard {
+                    ui.window.set_maximized(!ui.window.is_maximized());
+                }
             }
             Event::UserEvent(UserEvent::SetAppearance(mode)) => {
-                apply_macos_appearance(&window, &mode);
+                if let Some(ui) = &dashboard {
+                    apply_macos_appearance(&ui.window, &mode);
+                }
             }
             Event::UserEvent(UserEvent::IpcMessage(raw)) => {
                 let ctx_clone = Arc::clone(&ctx);
@@ -300,7 +317,14 @@ fn main() -> anyhow::Result<()> {
                 });
             }
             Event::UserEvent(UserEvent::MenuActivated(menu_id)) => {
-                if let Some(action) = tray_ctrl.resolve_action(&menu_id) {
+                if let Some(command) = menu_id.strip_prefix("ui:") {
+                    let _ = proxy.send_event(UserEvent::ShowAndInspect(None));
+                    if let Ok(command) = serde_json::to_string(command) {
+                        let _ = proxy.send_event(UserEvent::EvalJs(format!(
+                            "window.__deploydeckMenu?.({command})"
+                        )));
+                    }
+                } else if let Some(action) = tray_ctrl.resolve_action(&menu_id) {
                     match action {
                         TrayAction::OpenWindow => {
                             let _ = proxy.send_event(UserEvent::ShowAndInspect(None));
@@ -308,82 +332,54 @@ fn main() -> anyhow::Result<()> {
                         TrayAction::Inspect(key) => {
                             let _ = proxy.send_event(UserEvent::ShowAndInspect(Some(key)));
                         }
-                        TrayAction::OpenUrl(url) => {
-                            let _ = control::open_url(&url);
-                        }
-                        TrayAction::Quit => {
-                            *control_flow = ControlFlow::Exit;
-                        }
-                        TrayAction::RefreshNow => {
+                        TrayAction::Quit => *control_flow = ControlFlow::Exit,
+                        _ => {
                             let c = Arc::clone(&ctx);
                             let p = proxy.clone();
                             rt.spawn(async move {
-                                refresh_now(&c, &p).await;
-                            });
-                        }
-                        TrayAction::RunHealthChecks => {
-                            let c = Arc::clone(&ctx);
-                            let p = proxy.clone();
-                            rt.spawn(async move {
-                                let snap = c.snapshot.read().unwrap().clone();
-                                let _ = c.health.run_due_checks(&snap.deployments, true).await;
-                                refresh_now(&c, &p).await;
-                            });
-                        }
-                        TrayAction::ToggleLogin => {
-                            let enabled = !discovery::is_launch_at_login_enabled();
-                            let _ = control::set_launch_at_login(enabled);
-                            let c = Arc::clone(&ctx);
-                            let p = proxy.clone();
-                            rt.spawn(async move {
-                                refresh_now(&c, &p).await;
-                            });
-                        }
-                        TrayAction::Start(key) => {
-                            let c = Arc::clone(&ctx);
-                            let p = proxy.clone();
-                            rt.spawn(async move {
-                                if let Some(dep) = find_dep(&c, &key) {
-                                    let _ = tokio::task::spawn_blocking({
-                                        let st = Arc::clone(&c.storage);
-                                        let di = Arc::clone(&c.discovery);
-                                        move || control::start_deployment(&dep, &st, &di)
-                                    })
-                                    .await;
-                                    tokio::time::sleep(Duration::from_millis(600)).await;
-                                    refresh_now(&c, &p).await;
-                                }
-                            });
-                        }
-                        TrayAction::Stop(key) => {
-                            let c = Arc::clone(&ctx);
-                            let p = proxy.clone();
-                            rt.spawn(async move {
-                                if let Some(dep) = find_dep(&c, &key) {
-                                    let _ = tokio::task::spawn_blocking({
-                                        let st = Arc::clone(&c.storage);
-                                        let di = Arc::clone(&c.discovery);
-                                        move || control::stop_deployment(&dep, false, &st, &di)
-                                    })
-                                    .await;
-                                    tokio::time::sleep(Duration::from_millis(500)).await;
-                                    refresh_now(&c, &p).await;
-                                }
-                            });
-                        }
-                        TrayAction::Restart(key) => {
-                            let c = Arc::clone(&ctx);
-                            let p = proxy.clone();
-                            rt.spawn(async move {
-                                if let Some(dep) = find_dep(&c, &key) {
-                                    let _ = tokio::task::spawn_blocking({
-                                        let st = Arc::clone(&c.storage);
-                                        let di = Arc::clone(&c.discovery);
-                                        move || control::restart_deployment(&dep, &st, &di)
-                                    })
-                                    .await;
-                                    tokio::time::sleep(Duration::from_millis(700)).await;
-                                    refresh_now(&c, &p).await;
+                                let (cmd, payload) = match action {
+                                    TrayAction::Start(key, pid, started_at) => (
+                                        "start",
+                                        json!({ "key": key, "pid": pid, "started_at": started_at }),
+                                    ),
+                                    TrayAction::Stop(key, pid, started_at) => (
+                                        "stop",
+                                        json!({ "key": key, "pid": pid, "started_at": started_at }),
+                                    ),
+                                    TrayAction::Restart(key, pid, started_at) => (
+                                        "restart",
+                                        json!({ "key": key, "pid": pid, "started_at": started_at }),
+                                    ),
+                                    TrayAction::OpenUrl(url) => ("open_url", json!({ "url": url })),
+                                    TrayAction::RunHealthChecks => ("run_health_all", Value::Null),
+                                    TrayAction::RefreshNow => ("refresh", Value::Null),
+                                    TrayAction::ToggleLogin => (
+                                        "set_launch_at_login",
+                                        json!({ "enabled": !c.snapshot().summary.launch_at_login }),
+                                    ),
+                                    _ => return,
+                                };
+                                let req = IpcRequest {
+                                    id: 0,
+                                    cmd: cmd.into(),
+                                    payload,
+                                };
+                                if let Err(err) =
+                                    dispatch_ipc_request(req, Arc::clone(&c), &p).await
+                                {
+                                    eprintln!("Could not {cmd}: {err}");
+                                    if c.visible.load(Ordering::Relaxed) {
+                                        let msg = json!(err.to_string());
+                                        let _ = p.send_event(UserEvent::EvalJs(format!(
+                                            "window.__deploydeckError?.({msg})"
+                                        )));
+                                    } else if notify::notifications_enabled(&c.storage) {
+                                        notify::send_macos_notification(
+                                            "DeployDeck",
+                                            "Command Failed",
+                                            "Open DeployDeck and try the action again for details.",
+                                        );
+                                    }
                                 }
                             });
                         }
@@ -395,38 +391,193 @@ fn main() -> anyhow::Result<()> {
     });
 }
 
-fn push_snapshot_to_webview(webview: &wry::WebView, snap: &DashboardSnapshot) {
-    if let Ok(json_str) = serde_json::to_string(snap) {
-        let js = format!(
-            "window.__deploydeckSnapshot && window.__deploydeckSnapshot({});",
-            json_str
-        );
-        let _ = webview.evaluate_script(&js);
-    }
+const APP_URL: &str = "deploydeck://localhost/";
+
+struct DashboardWindow {
+    // Drop WebKit before its host window.
+    view: wry::WebView,
+    window: tao::window::Window,
+    _menu: muda::Menu,
+    fullscreen: bool,
 }
 
-fn find_dep(ctx: &Arc<AppContext>, key: &str) -> Option<crate::models::Deployment> {
-    ctx.snapshot
-        .read()
-        .unwrap()
+fn build_dashboard(
+    target: &EventLoopWindowTarget<UserEvent>,
+    proxy: EventLoopProxy<UserEvent>,
+    selected_key: Option<&str>,
+) -> anyhow::Result<DashboardWindow> {
+    let window = WindowBuilder::new()
+        .with_title("DeployDeck")
+        .with_inner_size(LogicalSize::new(1240.0, 820.0))
+        .with_min_inner_size(LogicalSize::new(920.0, 600.0))
+        .with_titlebar_transparent(true)
+        .with_fullsize_content_view(true)
+        .with_title_hidden(true)
+        .build(target)?;
+
+    // Only the embedded document may navigate here or call the native IPC bridge.
+    let executable = std::env::current_exe().ok();
+    let webview = WebViewBuilder::new()
+        .with_transparent(true)
+        .with_custom_protocol("deploydeck".into(), move |_, request| {
+            use wry::http::{header, HeaderValue, Response, StatusCode};
+            let mut response = Response::new(INDEX_HTML.as_bytes().into());
+            if request.uri() != APP_URL {
+                *response.status_mut() = StatusCode::NOT_FOUND;
+                *response.body_mut() = [].as_slice().into();
+                return response;
+            }
+            let headers = response.headers_mut();
+            headers.insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("text/html; charset=utf-8"),
+            );
+            headers.insert(
+                header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_static(concat!(
+                    "default-src 'none'; script-src 'unsafe-inline'; ",
+                    "style-src 'unsafe-inline'; img-src data:; base-uri 'none'; ",
+                    "form-action 'none'; frame-ancestors 'none'"
+                )),
+            );
+            response
+        })
+        .with_navigation_handler(|url| url == APP_URL)
+        .with_new_window_req_handler(|_| false)
+        .with_initialization_script(format!(
+            "window.__initialKey = {}; window.__executablePath = {};",
+            serde_json::to_string(&selected_key)?,
+            serde_json::to_string(&executable.as_ref().and_then(|p| p.to_str()))?
+        ))
+        .with_url(APP_URL)
+        .with_ipc_handler(move |msg| {
+            if msg.uri() == APP_URL {
+                let _ = proxy.send_event(UserEvent::IpcMessage(msg.into_body()));
+            }
+        })
+        .with_devtools(cfg!(debug_assertions))
+        .build(&window)?;
+
+    apply_macos_vibrancy(&window);
+    let fullscreen = sync_macos_window_layout(&window);
+    Ok(DashboardWindow {
+        view: webview,
+        window,
+        _menu: init_macos_app_menu(),
+        fullscreen,
+    })
+}
+
+fn find_dep(ctx: &AppContext, key: &str) -> Option<crate::models::Deployment> {
+    ctx.snapshot()
         .deployments
         .iter()
         .find(|d| d.key == key)
         .cloned()
 }
 
-async fn refresh_now(
+fn selected_deployment(ctx: &AppContext, payload: &Value) -> anyhow::Result<models::Deployment> {
+    let key = payload["key"].as_str().unwrap_or_default();
+    let dep =
+        find_dep(ctx, key).ok_or_else(|| anyhow::anyhow!("Deployment no longer available"))?;
+    // A registry key or port can survive a process replacement while a menu is open.
+    if payload.get("pid") != Some(&json!(dep.pid))
+        || payload.get("started_at") != Some(&json!(dep.started_at))
+    {
+        anyhow::bail!("The process changed. Select it again to continue.");
+    }
+    Ok(dep)
+}
+
+async fn run_control(
+    req: IpcRequest,
+    ctx: Arc<AppContext>,
+    proxy: &EventLoopProxy<UserEvent>,
+) -> anyhow::Result<Value> {
+    let dep = selected_deployment(&ctx, &req.payload)?;
+    let key = dep.key.clone();
+    if !ctx
+        .pending_controls
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(key.clone())
+    {
+        anyhow::bail!("A command is already in progress for this deployment.");
+    }
+    let st = Arc::clone(&ctx.storage);
+    let di = Arc::clone(&ctx.discovery);
+    let result = tokio::task::spawn_blocking(move || match req.cmd.as_str() {
+        "start" => control::start_deployment(&dep, &st, &di),
+        "stop" => control::stop_deployment(
+            &dep,
+            req.payload["force"].as_bool().unwrap_or(false),
+            &st,
+            &di,
+        ),
+        "restart" => control::restart_deployment(&dep, &st, &di),
+        _ => anyhow::bail!("Unknown deployment action"),
+    })
+    .await;
+    // Respond as soon as the command returns. Refresh after the service settles,
+    // including partial failures such as a failed start after a successful stop.
+    let proxy = proxy.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        let _ = refresh(&ctx, &proxy, Refresh::Poll).await;
+        ctx.pending_controls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&key);
+    });
+    let message = result??;
+    Ok(json!({ "message": message }))
+}
+
+#[derive(Clone, Copy)]
+enum Refresh {
+    Poll,
+    Force,
+    Metadata,
+}
+
+async fn refresh(
     ctx: &Arc<AppContext>,
     proxy: &EventLoopProxy<UserEvent>,
-) -> DashboardSnapshot {
-    let d = Arc::clone(&ctx.discovery);
-    d.invalidate_slow_caches();
-    let snap = tokio::task::spawn_blocking(move || d.scan())
-        .await
-        .unwrap_or_else(|_| ctx.snapshot.read().unwrap().clone());
-    *ctx.snapshot.write().unwrap() = snap.clone();
-    let _ = proxy.send_event(UserEvent::SnapshotUpdated(snap.clone()));
-    snap
+    mode: Refresh,
+) -> anyhow::Result<()> {
+    // Serialize discovery and publication so an older poll cannot overwrite a user action.
+    let _guard = ctx.refresh_lock.lock().await;
+    let c = Arc::clone(ctx);
+    let mut snap = tokio::task::spawn_blocking(move || {
+        let discovery = &c.discovery;
+        match mode {
+            Refresh::Force => {
+                discovery.invalidate_slow_caches();
+                discovery.scan()
+            }
+            Refresh::Poll => discovery.scan(),
+            Refresh::Metadata => {
+                let mut current = (*c.snapshot()).clone();
+                discovery.refresh_metadata(&mut current);
+                current
+            }
+        }
+    })
+    .await?;
+    let previous = ctx.snapshot();
+    snap.summary.revision = previous.summary.revision + 1;
+    let script = if ctx.visible.load(Ordering::Relaxed) {
+        Some(dashboard::snapshot(&snap)?)
+    } else {
+        None
+    };
+    let snap = Arc::new(snap);
+    *ctx.snapshot.write().unwrap_or_else(|e| e.into_inner()) = Arc::clone(&snap);
+    let _ = proxy.send_event(UserEvent::SnapshotUpdated(snap, script));
+    if !matches!(mode, Refresh::Metadata) {
+        ctx.wake_probes.notify_one();
+    }
+    Ok(())
 }
 
 async fn handle_ipc_message(raw: String, ctx: Arc<AppContext>, proxy: EventLoopProxy<UserEvent>) {
@@ -467,18 +618,25 @@ async fn dispatch_ipc_request(
 ) -> anyhow::Result<Value> {
     match req.cmd.as_str() {
         "get_snapshot" => {
-            let snap = ctx.snapshot.read().unwrap().clone();
-            Ok(serde_json::to_value(snap)?)
+            let snap = ctx.snapshot();
+            // A direct push avoids materializing a second dashboard as a
+            // serde_json::Value tree and encoding it again in the RPC envelope.
+            if snap.summary.revision != 0 {
+                let _ = proxy.send_event(UserEvent::EvalJs(dashboard::snapshot(&snap)?));
+            }
+            Ok(Value::Null)
         }
         "refresh" => {
-            let snap = refresh_now(&ctx, proxy).await;
-            Ok(serde_json::to_value(snap)?)
+            refresh(&ctx, proxy, Refresh::Force).await?;
+            Ok(Value::Null)
         }
         "run_health_all" => {
-            let snap = ctx.snapshot.read().unwrap().clone();
-            let count = ctx.health.run_due_checks(&snap.deployments, true).await;
-            let updated = refresh_now(&ctx, proxy).await;
-            Ok(json!({ "checked": count, "snapshot": updated }))
+            let count = ctx
+                .health
+                .run_due_checks(&ctx.snapshot().deployments, true)
+                .await;
+            refresh(&ctx, proxy, Refresh::Metadata).await?;
+            Ok(json!({ "checked": count }))
         }
         "check_health_one" => {
             let key = req.payload["key"].as_str().unwrap_or_default().to_string();
@@ -490,54 +648,17 @@ async fn dispatch_ipc_request(
                 .or(dep.health_url.clone())
                 .or(dep.url.clone())
                 .ok_or_else(|| anyhow::anyhow!("No HTTP URL available for {}", dep.name))?;
+            control::browser_url(&target_url)?;
             let rec = ctx
                 .health
                 .check_one(&dep.key, &dep.name, &target_url)
                 .await?;
-            let _ = refresh_now(&ctx, proxy).await;
+            refresh(&ctx, proxy, Refresh::Metadata).await?;
             Ok(serde_json::to_value(rec)?)
         }
-        "start" => {
-            let key = req.payload["key"].as_str().unwrap_or_default().to_string();
-            let dep = find_dep(&ctx, &key)
-                .ok_or_else(|| anyhow::anyhow!("Deployment not found: {}", key))?;
-            let st = Arc::clone(&ctx.storage);
-            let di = Arc::clone(&ctx.discovery);
-            let msg =
-                tokio::task::spawn_blocking(move || control::start_deployment(&dep, &st, &di))
-                    .await??;
-            tokio::time::sleep(Duration::from_millis(600)).await;
-            let _ = refresh_now(&ctx, proxy).await;
-            Ok(json!({ "message": msg }))
-        }
-        "stop" => {
-            let key = req.payload["key"].as_str().unwrap_or_default().to_string();
-            let force = req.payload["force"].as_bool().unwrap_or(false);
-            let dep = find_dep(&ctx, &key)
-                .ok_or_else(|| anyhow::anyhow!("Deployment not found: {}", key))?;
-            let st = Arc::clone(&ctx.storage);
-            let di = Arc::clone(&ctx.discovery);
-            let msg = tokio::task::spawn_blocking(move || {
-                control::stop_deployment(&dep, force, &st, &di)
-            })
-            .await??;
-            tokio::time::sleep(Duration::from_millis(500)).await;
-            let _ = refresh_now(&ctx, proxy).await;
-            Ok(json!({ "message": msg }))
-        }
-        "restart" => {
-            let key = req.payload["key"].as_str().unwrap_or_default().to_string();
-            let dep = find_dep(&ctx, &key)
-                .ok_or_else(|| anyhow::anyhow!("Deployment not found: {}", key))?;
-            let st = Arc::clone(&ctx.storage);
-            let di = Arc::clone(&ctx.discovery);
-            let msg =
-                tokio::task::spawn_blocking(move || control::restart_deployment(&dep, &st, &di))
-                    .await??;
-            tokio::time::sleep(Duration::from_millis(700)).await;
-            let _ = refresh_now(&ctx, proxy).await;
-            Ok(json!({ "message": msg }))
-        }
+        "start" => run_control(req, ctx, proxy).await,
+        "stop" => run_control(req, ctx, proxy).await,
+        "restart" => run_control(req, ctx, proxy).await,
         "open_url" => {
             let url = req.payload["url"].as_str().unwrap_or_default().to_owned();
             tokio::task::spawn_blocking(move || control::open_url(&url)).await??;
@@ -549,23 +670,30 @@ async fn dispatch_ipc_request(
             Ok(json!({ "revealed": true }))
         }
         "inspect" => {
-            let key = req.payload["key"].as_str().unwrap_or_default().to_string();
-            let dep = find_dep(&ctx, &key)
-                .ok_or_else(|| anyhow::anyhow!("Deployment not found: {}", key))?;
+            let dep = selected_deployment(&ctx, &req.payload)?;
             let st = Arc::clone(&ctx.storage);
-            let details =
-                tokio::task::spawn_blocking(move || control::inspect_deployment(&dep, &st, false))
-                    .await?;
+            let reveal = req.payload["reveal_secrets"].as_bool().unwrap_or(false);
+            let logs_only = req.payload["logs_only"].as_bool().unwrap_or(false);
+            let details = tokio::task::spawn_blocking(move || {
+                if logs_only {
+                    control::inspect_logs(&dep, &st)
+                } else {
+                    control::inspect_deployment(&dep, &st, reveal)
+                }
+            })
+            .await?;
             Ok(serde_json::to_value(details)?)
         }
         "read_logs" => {
+            let dep = selected_deployment(&ctx, &req.payload)?;
+            let st = Arc::clone(&ctx.storage);
             let source_id = req.payload["source_id"]
                 .as_str()
                 .unwrap_or_default()
                 .to_string();
             let max_lines = req.payload["max_lines"].as_u64().unwrap_or(250) as usize;
             let logs = tokio::task::spawn_blocking(move || {
-                control::read_inspected_logs(&source_id, max_lines)
+                control::read_deployment_logs(&dep, &st, Some(&source_id), max_lines)
             })
             .await??;
             Ok(serde_json::to_value(logs)?)
@@ -573,24 +701,27 @@ async fn dispatch_ipc_request(
         "upsert_registry" => {
             let entry_req: UpsertRegistryRequest = serde_json::from_value(req.payload)?;
             let saved = ctx.storage.upsert_registry(entry_req)?;
-            let _ = refresh_now(&ctx, proxy).await;
+            refresh(&ctx, proxy, Refresh::Poll).await?;
             Ok(serde_json::to_value(saved)?)
         }
         "delete_registry" => {
             let id = req.payload["id"].as_str().unwrap_or_default().to_string();
             ctx.storage.delete_registry(&id)?;
-            let _ = refresh_now(&ctx, proxy).await;
+            refresh(&ctx, proxy, Refresh::Poll).await?;
             Ok(json!({ "deleted": true }))
         }
         "clear_events" => {
             ctx.storage.clear_events()?;
-            let _ = refresh_now(&ctx, proxy).await;
+            refresh(&ctx, proxy, Refresh::Metadata).await?;
             Ok(json!({ "cleared": true }))
         }
         "set_launch_at_login" => {
-            let enabled = req.payload["enabled"].as_bool().unwrap_or(false);
-            let actual = control::set_launch_at_login(enabled)?;
-            let _ = refresh_now(&ctx, proxy).await;
+            let enabled = req.payload["enabled"]
+                .as_bool()
+                .ok_or_else(|| anyhow::anyhow!("Missing login item setting"))?;
+            let actual = tokio::task::spawn_blocking(move || control::set_launch_at_login(enabled))
+                .await??;
+            refresh(&ctx, proxy, Refresh::Metadata).await?;
             Ok(json!({ "launch_at_login": actual }))
         }
         "drag_window" => {
@@ -615,7 +746,7 @@ async fn dispatch_ipc_request(
                 ctx.storage
                     .set_bool_setting(notify::SETTING_HTTP_TITLE_PROBE_ENABLED, enabled)?;
             }
-            let _ = refresh_now(&ctx, proxy).await;
+            refresh(&ctx, proxy, Refresh::Metadata).await?;
             Ok(json!({
                 "notifications_enabled": notify::notifications_enabled(&ctx.storage),
                 "http_title_probe_enabled": notify::http_title_probe_enabled(&ctx.storage),
@@ -626,11 +757,24 @@ async fn dispatch_ipc_request(
 }
 
 #[cfg(target_os = "macos")]
-fn init_macos_app_menu() {
-    use muda::{Menu, PredefinedMenuItem, Submenu};
+fn init_macos_app_menu() -> muda::Menu {
+    use muda::accelerator::{Accelerator, Code, CMD_OR_CTRL};
+    use muda::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+    let command = |id: &str, label: &str, key| {
+        MenuItem::with_id(
+            id,
+            label,
+            true,
+            Some(Accelerator::new(Some(CMD_OR_CTRL), key)),
+        )
+    };
     let app_menu = Menu::new();
     let app_sub = Submenu::new("DeployDeck", true);
     let _ = app_sub.append(&PredefinedMenuItem::about(None, None));
+    let _ = app_sub.append(&PredefinedMenuItem::separator());
+    let _ = app_sub.append(&command("ui:settings", "Settings…", Code::Comma));
+    let _ = app_sub.append(&PredefinedMenuItem::separator());
+    let _ = app_sub.append(&PredefinedMenuItem::services(None));
     let _ = app_sub.append(&PredefinedMenuItem::separator());
     let _ = app_sub.append(&PredefinedMenuItem::hide(None));
     let _ = app_sub.append(&PredefinedMenuItem::hide_others(None));
@@ -638,6 +782,12 @@ fn init_macos_app_menu() {
     let _ = app_sub.append(&PredefinedMenuItem::separator());
     let _ = app_sub.append(&PredefinedMenuItem::quit(None));
     let _ = app_menu.append(&app_sub);
+
+    let file_sub = Submenu::new("File", true);
+    let _ = file_sub.append(&command("ui:register", "Register Deployment…", Code::KeyN));
+    let _ = file_sub.append(&PredefinedMenuItem::separator());
+    let _ = file_sub.append(&PredefinedMenuItem::close_window(None));
+    let _ = app_menu.append(&file_sub);
 
     let edit_sub = Submenu::new("Edit", true);
     let _ = edit_sub.append(&PredefinedMenuItem::undo(None));
@@ -647,14 +797,31 @@ fn init_macos_app_menu() {
     let _ = edit_sub.append(&PredefinedMenuItem::copy(None));
     let _ = edit_sub.append(&PredefinedMenuItem::paste(None));
     let _ = edit_sub.append(&PredefinedMenuItem::select_all(None));
+    let _ = edit_sub.append(&PredefinedMenuItem::separator());
+    let _ = edit_sub.append(&command("ui:find", "Find…", Code::KeyF));
     let _ = app_menu.append(&edit_sub);
+
+    let view_sub = Submenu::new("View", true);
+    let _ = view_sub.append(&command("ui:inspector", "Toggle Inspector", Code::KeyI));
+    let _ = view_sub.append(&command("ui:refresh", "Refresh", Code::KeyR));
+    let _ = view_sub.append(&PredefinedMenuItem::separator());
+    let _ = view_sub.append(&PredefinedMenuItem::fullscreen(None));
+    let _ = app_menu.append(&view_sub);
 
     let win_sub = Submenu::new("Window", true);
     let _ = win_sub.append(&PredefinedMenuItem::minimize(None));
-    let _ = win_sub.append(&PredefinedMenuItem::close_window(None));
+    let _ = win_sub.append(&PredefinedMenuItem::maximize(None));
+    let _ = win_sub.append(&PredefinedMenuItem::separator());
+    let _ = win_sub.append(&MenuItem::with_id(
+        tray::MENU_OPEN_WINDOW,
+        "DeployDeck",
+        true,
+        None,
+    ));
     let _ = app_menu.append(&win_sub);
 
     app_menu.init_for_nsapp();
+    app_menu
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -779,6 +946,19 @@ fn apply_macos_appearance(window: &tao::window::Window, mode: &str) {
 #[cfg(not(target_os = "macos"))]
 fn apply_macos_appearance(_window: &tao::window::Window, _mode: &str) {}
 
+fn set_dock_visible(visible: bool) {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+    if let Some(mtm) = MainThreadMarker::new() {
+        let policy = if visible {
+            NSApplicationActivationPolicy::Regular
+        } else {
+            NSApplicationActivationPolicy::Accessory
+        };
+        NSApplication::sharedApplication(mtm).setActivationPolicy(policy);
+    }
+}
+
 #[cfg(target_os = "macos")]
 fn activate_macos_app() {
     use objc2::MainThreadMarker;
@@ -873,5 +1053,46 @@ fn truncate(s: &str, max: usize) -> String {
         let mut out: String = s.chars().take(max.saturating_sub(1)).collect();
         out.push('…');
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stale_or_missing_pid_cannot_select_a_replacement_process() {
+        let storage = Arc::new(Storage::open_in_memory().unwrap());
+        let mut snap = DashboardSnapshot::default();
+        snap.deployments.push(
+            serde_json::from_value(json!({
+                "key":"reg:api", "pid":222, "started_at":"new", "name":"API", "source":"process", "status":"running",
+                "pinned":true, "group_name":"API", "notes":"", "tags":[], "is_system_noise":false,
+                "ports":[], "log_paths":[], "process_chain":[], "memory_mb":0, "cpu_percent":0,
+                "health_interval_secs":30, "auto_check":false
+            }))
+            .unwrap(),
+        );
+        let ctx = AppContext {
+            discovery: Arc::new(DiscoveryEngine::new(Arc::clone(&storage))),
+            health: Arc::new(HealthEngine::new(Arc::clone(&storage)).unwrap()),
+            storage,
+            snapshot: RwLock::new(Arc::new(snap)),
+            refresh_lock: Default::default(),
+            visible: AtomicBool::new(false),
+            pending_controls: Default::default(),
+            wake_discovery: Default::default(),
+            wake_probes: Default::default(),
+        };
+        assert!(selected_deployment(&ctx, &json!({"key":"reg:api"})).is_err());
+        assert!(selected_deployment(&ctx, &json!({"key":"reg:api","pid":111})).is_err());
+        assert!(
+            selected_deployment(&ctx, &json!({"key":"reg:api","pid":222,"started_at":"old"}))
+                .is_err()
+        );
+        assert!(
+            selected_deployment(&ctx, &json!({"key":"reg:api","pid":222,"started_at":"new"}))
+                .is_ok()
+        );
     }
 }

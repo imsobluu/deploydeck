@@ -1,6 +1,7 @@
-use crate::models::{DashboardSnapshot, Deployment, DeploymentStatus};
+use crate::models::{DashboardSnapshot, Deployment, DeploymentSource, DeploymentStatus};
 use muda::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 pub const MENU_OPEN_WINDOW: &str = "app:open";
@@ -18,21 +19,23 @@ pub enum TrayAction {
     Quit,
     Inspect(String),
     OpenUrl(String),
-    Start(String),
-    Stop(String),
-    Restart(String),
+    Start(String, Option<u32>, Option<String>),
+    Stop(String, Option<u32>, Option<String>),
+    Restart(String, Option<u32>, Option<String>),
 }
 
 pub struct TrayController {
     tray: TrayIcon,
-    last_signature: String,
+    last_signature: u64,
     action_map: HashMap<String, TrayAction>,
 }
 
 impl TrayController {
     pub fn new(initial: &DashboardSnapshot) -> anyhow::Result<Self> {
         let icon = build_template_icon()?;
-        let (menu, action_map, sig) = build_menu(initial);
+        let items = select_tray_deployments(initial);
+        let sig = compute_menu_signature(initial, &items);
+        let (menu, action_map) = build_menu(initial, &items);
         let title = format_tray_title(initial);
 
         let tray = TrayIconBuilder::new()
@@ -51,15 +54,14 @@ impl TrayController {
     }
 
     pub fn update(&mut self, snapshot: &DashboardSnapshot) {
-        let title = format_tray_title(snapshot);
-        self.tray.set_title(Some(&title));
-
-        let sig = compute_menu_signature(snapshot);
+        let items = select_tray_deployments(snapshot);
+        let sig = compute_menu_signature(snapshot, &items);
         if sig != self.last_signature {
-            let (menu, action_map, new_sig) = build_menu(snapshot);
+            self.tray.set_title(Some(&format_tray_title(snapshot)));
+            let (menu, action_map) = build_menu(snapshot, &items);
             self.tray.set_menu(Some(Box::new(menu)));
             self.action_map = action_map;
-            self.last_signature = new_sig;
+            self.last_signature = sig;
         }
     }
 
@@ -86,56 +88,79 @@ fn format_tray_title(snapshot: &DashboardSnapshot) -> String {
     }
 }
 
-fn compute_menu_signature(snapshot: &DashboardSnapshot) -> String {
-    let mut s = format!(
-        "{}|{}|{}|{}|",
-        snapshot.summary.active_deployments,
-        snapshot.summary.total_pinned,
-        snapshot.summary.attention_count,
-        snapshot.summary.launch_at_login
-    );
-    for d in select_tray_deployments(snapshot) {
-        s.push_str(&format!(
-            "{}:{}:{:?}:{:?};",
-            d.key, d.name, d.status, d.primary_port
-        ));
+fn can_start(d: &Deployment) -> bool {
+    match d.source {
+        DeploymentSource::Process => d.start_cmd.as_ref().is_some_and(|s| !s.trim().is_empty()),
+        DeploymentSource::Launchd => d.service_ref.is_some(),
+        DeploymentSource::Docker | DeploymentSource::Brew => true,
     }
-    s
+}
+
+fn compute_menu_signature(snapshot: &DashboardSnapshot, items: &[&Deployment]) -> u64 {
+    let mut hash = DefaultHasher::new();
+    let s = &snapshot.summary;
+    (
+        s.active_deployments,
+        s.pinned_running,
+        s.total_pinned,
+        s.attention_count,
+        s.launch_at_login,
+    )
+        .hash(&mut hash);
+    for d in items {
+        (
+            &d.key,
+            &d.name,
+            &d.status,
+            d.primary_port,
+            d.pid,
+            &d.started_at,
+            &d.service_ref,
+            &d.url,
+            d.pinned,
+            can_start(d),
+        )
+            .hash(&mut hash);
+    }
+    hash.finish()
 }
 
 fn select_tray_deployments(snapshot: &DashboardSnapshot) -> Vec<&Deployment> {
-    let mut list: Vec<&Deployment> = snapshot
+    let mut group_counts = HashMap::new();
+    snapshot
         .deployments
         .iter()
         .filter(|d| {
-            !d.is_system_noise
-                && (d.pinned
-                    || d.status == DeploymentStatus::Running
-                    || d.status == DeploymentStatus::Crashed
-                    || d.status == DeploymentStatus::Degraded)
+            if d.is_system_noise {
+                return false;
+            }
+            if d.pinned
+                || matches!(
+                    d.status,
+                    DeploymentStatus::Crashed
+                        | DeploymentStatus::Degraded
+                        | DeploymentStatus::Error
+                )
+            {
+                return true;
+            }
+            if d.status != DeploymentStatus::Running {
+                return false;
+            }
+            let count = group_counts.entry(&d.group_name).or_insert(0);
+            *count += 1;
+            *count <= 2
         })
-        .collect();
-    // Deduplicate excessive worker replicas of the same group in the compact menu (keep up to 2 per group unless pinned)
-    let mut group_counts: HashMap<&str, usize> = HashMap::new();
-    list.retain(|d| {
-        if d.pinned
-            || d.status == DeploymentStatus::Crashed
-            || d.status == DeploymentStatus::Degraded
-        {
-            return true;
-        }
-        let c = group_counts.entry(d.group_name.as_str()).or_insert(0);
-        *c += 1;
-        *c <= 2
-    });
-    list.truncate(14);
-    list
+        .take(14)
+        .collect()
 }
 
-fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction>, String) {
+fn build_menu(
+    snapshot: &DashboardSnapshot,
+    items: &[&Deployment],
+) -> (Menu, HashMap<String, TrayAction>) {
     let menu = Menu::new();
     let mut actions = HashMap::new();
-    let sig = compute_menu_signature(snapshot);
 
     let header_text = if snapshot.summary.attention_count > 0 {
         format!(
@@ -144,7 +169,7 @@ fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction
         )
     } else if snapshot.summary.total_pinned > 0 {
         format!(
-            "DeployDeck — {} active · {}/{} pinned up",
+            "DeployDeck — {} active · {}/{} pinned running",
             snapshot.summary.active_deployments,
             snapshot.summary.pinned_running,
             snapshot.summary.total_pinned
@@ -158,7 +183,6 @@ fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction
     let _ = menu.append(&MenuItem::new(header_text, false, None));
     let _ = menu.append(&PredefinedMenuItem::separator());
 
-    let items = select_tray_deployments(snapshot);
     if items.is_empty() {
         let _ = menu.append(&MenuItem::new(
             "No active deployments detected",
@@ -166,30 +190,32 @@ fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction
             None,
         ));
     } else {
-        for (idx, dep) in items.iter().enumerate() {
-            let dot = match dep.status {
-                DeploymentStatus::Running => "●",
-                DeploymentStatus::Degraded => "▲",
-                DeploymentStatus::Crashed | DeploymentStatus::Error => "✕",
-                DeploymentStatus::Stopped => "○",
+        for dep in items {
+            // Stable IDs ensure a delayed menu event never targets a different row.
+            let key = format!("{}:{:?}:{:?}", dep.key, dep.pid, dep.started_at);
+            let status = match dep.status {
+                DeploymentStatus::Running => "",
+                DeploymentStatus::Degraded => " · Degraded",
+                DeploymentStatus::Crashed => " · Crashed",
+                DeploymentStatus::Error => " · Error",
+                DeploymentStatus::Stopped => " · Stopped",
             };
-            let port_suffix = dep
+            let port = dep
                 .primary_port
-                .map(|p| format!("  :{}", p))
+                .map(|p| format!("  :{p}"))
                 .unwrap_or_default();
-            let pin_prefix = if dep.pinned { "★ " } else { "" };
-            let label = format!("{} {}{}{}", dot, pin_prefix, dep.name, port_suffix);
+            let label = format!("{}{port}{status}", dep.name);
 
             let sub = Submenu::new(label, true);
 
             if let Some(url) = &dep.url {
-                let id = format!("dep:{}:open", idx);
-                let item = MenuItem::with_id(&id, format!("Open {}", url), true, None);
+                let id = format!("dep:{key}:open");
+                let item = MenuItem::with_id(&id, "Open in Browser", true, None);
                 let _ = sub.append(&item);
                 actions.insert(id, TrayAction::OpenUrl(url.clone()));
             }
 
-            let inspect_id = format!("dep:{}:inspect", idx);
+            let inspect_id = format!("dep:{key}:inspect");
             let _ = sub.append(&MenuItem::with_id(
                 &inspect_id,
                 "Inspect in DeployDeck",
@@ -201,18 +227,32 @@ fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction
             let _ = sub.append(&PredefinedMenuItem::separator());
 
             if dep.status == DeploymentStatus::Running || dep.status == DeploymentStatus::Degraded {
-                let restart_id = format!("dep:{}:restart", idx);
-                let _ = sub.append(&MenuItem::with_id(&restart_id, "Restart", true, None));
-                actions.insert(restart_id, TrayAction::Restart(dep.key.clone()));
+                let restart_id = format!("dep:{key}:restart");
+                let _ = sub.append(&MenuItem::with_id(
+                    &restart_id,
+                    "Restart",
+                    can_start(dep),
+                    None,
+                ));
+                actions.insert(
+                    restart_id,
+                    TrayAction::Restart(dep.key.clone(), dep.pid, dep.started_at.clone()),
+                );
 
-                let stop_id = format!("dep:{}:stop", idx);
+                let stop_id = format!("dep:{key}:stop");
                 let _ = sub.append(&MenuItem::with_id(&stop_id, "Stop", true, None));
-                actions.insert(stop_id, TrayAction::Stop(dep.key.clone()));
+                actions.insert(
+                    stop_id,
+                    TrayAction::Stop(dep.key.clone(), dep.pid, dep.started_at.clone()),
+                );
             } else {
-                let start_id = format!("dep:{}:start", idx);
-                let can_start = dep.start_cmd.is_some() || dep.service_ref.is_some();
+                let start_id = format!("dep:{key}:start");
+                let can_start = can_start(dep);
                 let _ = sub.append(&MenuItem::with_id(&start_id, "Start", can_start, None));
-                actions.insert(start_id, TrayAction::Start(dep.key.clone()));
+                actions.insert(
+                    start_id,
+                    TrayAction::Start(dep.key.clone(), dep.pid, dep.started_at.clone()),
+                );
             }
 
             let _ = menu.append(&sub);
@@ -248,7 +288,7 @@ fn build_menu(snapshot: &DashboardSnapshot) -> (Menu, HashMap<String, TrayAction
     let _ = menu.append(&PredefinedMenuItem::separator());
     let _ = menu.append(&MenuItem::with_id(MENU_QUIT, "Quit DeployDeck", true, None));
 
-    (menu, actions, sig)
+    (menu, actions)
 }
 
 /// Generates a crisp 36x36 (@2x Retina 18pt) macOS menu bar template icon:
