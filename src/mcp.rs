@@ -498,6 +498,7 @@ mod tests {
             git: None,
             health: None,
             health_url: None,
+            health_interval_secs: 30,
             auto_check: false,
             log_paths: Vec::new(),
         }

@@ -198,7 +198,13 @@ fn main() -> anyhow::Result<()> {
 
                 if ran_health > 0 || probed_titles > 0 {
                     let d2 = Arc::clone(&bg_ctx.discovery);
-                    if let Ok(updated) = tokio::task::spawn_blocking(move || d2.scan()).await {
+                    let mut updated = snap.clone();
+                    if let Ok(updated) = tokio::task::spawn_blocking(move || {
+                        d2.refresh_metadata(&mut updated);
+                        updated
+                    })
+                    .await
+                    {
                         *bg_ctx.snapshot.write().unwrap() = updated.clone();
                         let _ = bg_proxy.send_event(UserEvent::SnapshotUpdated(updated));
                         continue;
@@ -326,7 +332,7 @@ fn main() -> anyhow::Result<()> {
                             });
                         }
                         TrayAction::ToggleLogin => {
-                            let enabled = !control::is_launch_at_login_enabled();
+                            let enabled = !discovery::is_launch_at_login_enabled();
                             let _ = control::set_launch_at_login(enabled);
                             let c = Arc::clone(&ctx);
                             let p = proxy.clone();

@@ -157,11 +157,12 @@ pub struct Deployment {
     pub git: Option<GitInfo>,
     pub health: Option<HealthSummary>,
     pub health_url: Option<String>,
+    pub health_interval_secs: u64,
     pub auto_check: bool,
     pub log_paths: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SystemSummary {
     pub active_deployments: usize,
     pub total_pinned: usize,

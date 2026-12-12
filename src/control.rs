@@ -1,4 +1,6 @@
-use crate::discovery::{augmented_path, run_cmd, DiscoveryEngine};
+use crate::discovery::{
+    augmented_path, login_plist_path, run_cmd, DiscoveryEngine, LOGIN_PLIST_LABEL,
+};
 use crate::models::{
     Deployment, DeploymentSource, EnvVarItem, InspectionDetails, LogSource, LogsResponse,
 };
@@ -13,19 +15,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-
-const LOGIN_PLIST_LABEL: &str = "com.deploydeck.app";
-
-pub fn login_plist_path() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| {
-        h.join("Library/LaunchAgents")
-            .join(format!("{}.plist", LOGIN_PLIST_LABEL))
-    })
-}
-
-pub fn is_launch_at_login_enabled() -> bool {
-    login_plist_path().map(|p| p.exists()).unwrap_or(false)
-}
 
 pub fn set_launch_at_login(enabled: bool) -> Result<bool> {
     let plist_path = login_plist_path().context("could not resolve home directory")?;
