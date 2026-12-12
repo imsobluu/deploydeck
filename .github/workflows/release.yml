@@ -25,24 +25,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust targets (arm64 + x86_64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - name: Resolve release version
         id: meta
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
         run: |
-          CARGO_VERSION="$(awk -F'"' '/^version[[:space:]]*=/ { print $2; exit }' Cargo.toml)"
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            TAG_NAME="${GITHUB_REF_NAME}"
-            TAG_VERSION="${TAG_NAME#v}"
-            if [[ "$TAG_VERSION" != "$CARGO_VERSION" ]]; then
-              echo "Tag version ($TAG_VERSION) does not match Cargo.toml version ($CARGO_VERSION)" >&2
-              exit 1
-            fi
-          elif [[ -n "${{ inputs.tag }}" ]]; then
-            TAG_NAME="${{ inputs.tag }}"
-            TAG_VERSION="${TAG_NAME#v}"
-          else
-            TAG_NAME="v${CARGO_VERSION}"
-            TAG_VERSION="${CARGO_VERSION}"
+          set -euo pipefail
+          TAG_VERSION="$(./scripts/package-dmg.sh --version)"
+          TAG_NAME="v${TAG_VERSION}"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$TAG_NAME" ]] ||
+             [[ -n "$REQUESTED_TAG" && "$REQUESTED_TAG" != "$TAG_NAME" ]]; then
+            echo "The release tag must match Cargo.toml ($TAG_NAME)." >&2
+            exit 1
           fi
           echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
           echo "version=${TAG_VERSION}" >> "$GITHUB_OUTPUT"
@@ -50,27 +52,16 @@ jobs:
           echo "DEPLOYDECK_BUILD_NUMBER=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           echo "Releasing DeployDeck ${TAG_NAME} (build ${GITHUB_RUN_NUMBER})"
 
-      - name: Install Rust targets (arm64 + x86_64)
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
 
       - name: Run tests
-        run: cargo test
+        run: |
+          cargo test --locked
+          swift scripts/test-ui.swift
 
       - name: Build Universal macOS binary
-        run: |
-          cargo build --release --target aarch64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin
-          mkdir -p target/universal
-          lipo -create \
-            target/aarch64-apple-darwin/release/deploydeck \
-            target/x86_64-apple-darwin/release/deploydeck \
-            -output target/universal/deploydeck
-          lipo -info target/universal/deploydeck
+        run: ./scripts/build-release.sh --universal
 
       - name: Import Apple Developer ID certificate (optional)
         id: signing
@@ -85,17 +76,17 @@ jobs:
             KEYCHAIN_PASS="$(uuidgen)"
             CERT_PATH="$RUNNER_TEMP/developer-id.p12"
 
+            umask 077
+            trap 'rm -f "$CERT_PATH"' EXIT
             echo "$APPLE_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
             security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
             security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
             security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
             security import "$CERT_PATH" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
             security list-keychain -d user -s "$KEYCHAIN_PATH"
             security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
-            rm -f "$CERT_PATH"
-
             echo "SIGN_IDENTITY=$APPLE_SIGNING_IDENTITY" >> "$GITHUB_ENV"
-            echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "==> Apple Developer ID secrets not configured; using ad-hoc signing."
@@ -106,6 +97,8 @@ jobs:
         run: ./scripts/bundle-macos.sh --binary target/universal/deploydeck
 
       - name: Package DMG, ZIP & SHA256SUMS
+        env:
+          DEPLOYDECK_ARCH: universal
         run: ./scripts/package-dmg.sh dist/DeployDeck.app
 
       - name: Notarize & staple release artifacts (optional)
@@ -130,6 +123,8 @@ jobs:
             echo "==> Stapling notarization ticket..."
             xcrun stapler staple dist/DeployDeck.app
             xcrun stapler staple "$DMG_PATH"
+            xcrun stapler validate dist/DeployDeck.app
+            xcrun stapler validate "$DMG_PATH"
 
             # Re-pack ZIP with the stapled app bundle and refresh SHA256SUMS
             rm -f "$ZIP_PATH"
@@ -145,7 +140,22 @@ jobs:
         if: always() && env.KEYCHAIN_PATH != ''
         run: security delete-keychain "$KEYCHAIN_PATH" || true
 
+      - name: Verify final release artifacts
+        run: |
+          set -euo pipefail
+          cd dist/release
+          shasum -a 256 --check SHA256SUMS.txt
+          hdiutil verify "DeployDeck-${DEPLOYDECK_VERSION}-macos-universal.dmg"
+          CHECK_DIR="$(mktemp -d "$RUNNER_TEMP/deploydeck-verify.XXXXXX")"
+          trap 'rm -rf "$CHECK_DIR"' EXIT
+          ditto -x -k "DeployDeck-${DEPLOYDECK_VERSION}-macos-universal.zip" "$CHECK_DIR"
+          lipo "$CHECK_DIR/DeployDeck.app/Contents/MacOS/deploydeck" -verify_arch arm64 x86_64
+          codesign --verify --all-architectures --deep --strict "$CHECK_DIR/DeployDeck.app"
+
       - name: Prepare release notes
+        env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
+          NOTARIZED: ${{ steps.notarize.outputs.notarized }}
         run: |
           VERSION="${DEPLOYDECK_VERSION}"
           cat > "$RUNNER_TEMP/release-notes.md" <<EOF
@@ -157,22 +167,25 @@ jobs:
           - **\`SHA256SUMS.txt\`** — SHA-256 checksums
 
           EOF
-          if [[ "${{ steps.notarize.outputs.notarized }}" != "true" ]]; then
-            cat >> "$RUNNER_TEMP/release-notes.md" <<'EOF'
-          > **Note (Gatekeeper):** This build is ad-hoc signed. On first launch, macOS may show an unidentified developer prompt — run:
-          > ```sh
-          > xattr -dr com.apple.quarantine /Applications/DeployDeck.app
-          > ```
-          > or right-click `DeployDeck.app` → **Open**.
-
-          EOF
+          if [[ "$NOTARIZED" == true ]]; then
+            STATUS="The app is signed with Developer ID and notarized by Apple."
+          elif [[ "$SIGNED" == true ]]; then
+            STATUS="The app is signed with Developer ID. This release has not been notarized by Apple."
+          else
+            STATUS="The app has an ad-hoc signature. This release has not been notarized by Apple."
+          fi
+          echo "$STATUS" >> "$RUNNER_TEMP/release-notes.md"
+          if [[ "$NOTARIZED" != true ]]; then
+            echo "If macOS blocks the download, build from source or wait for a notarized release." >> "$RUNNER_TEMP/release-notes.md"
           fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: DeployDeck ${{ steps.meta.outputs.tag }}
+          fail_on_unmatched_files: true
           body_path: ${{ runner.temp }}/release-notes.md
           generate_release_notes: true
           files: |
