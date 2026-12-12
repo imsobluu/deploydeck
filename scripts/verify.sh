@@ -10,7 +10,10 @@ gitleaks git --redact --no-banner --no-color .
 gitleaks git --staged --redact --no-banner --no-color .
 gitleaks dir --redact --no-banner --no-color .
 
-echo "==> [2/5] Inline JS syntax check (assets/index.html)"
+echo "==> [2/5] Shell syntax, inline JS and WebKit checks"
+for script in scripts/*.sh; do
+  bash -n "$script"
+done
 if command -v node >/dev/null 2>&1; then
   TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/deploydeck-ui.XXXXXX")"
   trap 'rm -rf "$TMP_DIR"' EXIT
@@ -23,14 +26,15 @@ if command -v node >/dev/null 2>&1; then
   ' "$TMP_DIR/ui.js"
   node --check "$TMP_DIR/ui.js"
 fi
+swift scripts/test-ui.swift
 
 echo "==> [3/5] Rust formatting"
 cargo fmt --check
 
 echo "==> [4/5] Rust lints"
-cargo clippy --all-targets -- -D warnings
+cargo clippy --locked --all-targets -- -D warnings
 
 echo "==> [5/5] Rust tests & architectural invariants"
-cargo test
+cargo test --locked
 
 echo "==> All deploydeck verification gates PASSED."
