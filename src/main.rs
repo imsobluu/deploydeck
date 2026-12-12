@@ -566,6 +566,9 @@ async fn refresh(
     .await?;
     let previous = ctx.snapshot();
     snap.summary.revision = previous.summary.revision + 1;
+    snap.summary.limit_managed_logs = ctx
+        .storage
+        .get_bool_setting(control::managed::LIMIT_SETTING, false);
     let script = if ctx.visible.load(Ordering::Relaxed) {
         Some(dashboard::update(&previous, &mut snap)?)
     } else {
@@ -763,6 +766,13 @@ async fn dispatch_ipc_request(
             Ok(json!({ "mode": mode }))
         }
         "set_settings" => {
+            if let Some(enabled) = req.payload["limit_managed_logs"].as_bool() {
+                if enabled && !std::path::Path::new(control::managed::ROTATOR).is_file() {
+                    anyhow::bail!("The macOS log rotation utility is unavailable on this Mac.");
+                }
+                ctx.storage
+                    .set_bool_setting(control::managed::LIMIT_SETTING, enabled)?;
+            }
             if let Some(enabled) = req.payload["notifications_enabled"].as_bool() {
                 ctx.storage
                     .set_bool_setting(notify::SETTING_NOTIFICATIONS_ENABLED, enabled)?;
@@ -773,6 +783,7 @@ async fn dispatch_ipc_request(
             }
             refresh(&ctx, proxy, Refresh::Metadata).await?;
             Ok(json!({
+                "limit_managed_logs": ctx.storage.get_bool_setting(control::managed::LIMIT_SETTING, false),
                 "notifications_enabled": notify::notifications_enabled(&ctx.storage),
                 "http_title_probe_enabled": notify::http_title_probe_enabled(&ctx.storage),
             }))

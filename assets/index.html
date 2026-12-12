@@ -2557,6 +2557,13 @@
             </div>
             <div class="pref-item">
               <div class="pref-copy">
+                <div class="pref-title">Limit managed logs</div>
+                <div class="pref-desc" id="log-limit-hint">Keep two rotating 5 MB files per process starting with its next launch. Existing unlimited logs are preserved.</div>
+              </div>
+              <button role="switch" class="apple-switch ${summary.limit_managed_logs ? "on" : ""}" id="set-log-limit" aria-describedby="log-limit-hint"></button>
+            </div>
+            <div class="pref-item">
+              <div class="pref-copy">
                 <div class="pref-title">Launch at login</div>
                 <div class="pref-desc">Start DeployDeck quietly in the menu bar when you sign in to macOS.</div>
               </div>
@@ -2640,6 +2647,12 @@
         try {
           const res = await rpc("set_settings", { notifications_enabled: !cur });
           showToast(res.notifications_enabled ? "Notifications enabled" : "Notifications muted");
+        } catch (e) { showToast(e.message, true); }
+      };
+      document.getElementById("set-log-limit").onclick = async () => {
+        try {
+          const res = await rpc("set_settings", { limit_managed_logs: !summary.limit_managed_logs });
+          showToast(res.limit_managed_logs ? "New launches will use rolling logs" : "New launches will keep unlimited logs");
         } catch (e) { showToast(e.message, true); }
       };
       document.getElementById("set-login").onclick = async () => {

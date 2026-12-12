@@ -166,6 +166,8 @@ pub struct Deployment {
 pub struct SystemSummary {
     #[serde(default)]
     pub revision: u64,
+    #[serde(default)]
+    pub limit_managed_logs: bool,
     pub active_deployments: usize,
     pub total_pinned: usize,
     pub pinned_running: usize,
