@@ -5,8 +5,9 @@ use crate::models::{
 use crate::storage::Storage;
 use anyhow::{anyhow, bail, Context, Result};
 use chrono::Utc;
+use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -620,18 +621,36 @@ fn read_process_open_files(pid: u32) -> (Vec<String>, Vec<String>) {
 }
 
 fn run_checked(program: &str, args: &[&str]) -> Result<()> {
-    let output = Command::new(program)
-        .args(args)
-        .env("PATH", augmented_path())
-        .output()
-        .with_context(|| format!("failed to execute {} {:?}", program, args))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
-        let detail = if !stderr.is_empty() { stderr } else { stdout };
-        bail!("{} failed: {}", program, detail);
+    // Runtime tools can take time to shut services down gracefully. Keep a
+    // short diagnostic tail while allowing more time than a read-only probe.
+    run_output(program, args, Duration::from_secs(60), 8192).map(|_| ())
+}
+
+fn run_output(
+    program: &str,
+    args: &[&str],
+    timeout: Duration,
+    max_bytes: usize,
+) -> Result<VecDeque<u8>> {
+    let (status, mut output) =
+        crate::discovery::run_merged(program, args, Instant::now() + timeout, max_bytes).map_err(
+            |err| {
+                if err.kind() == io::ErrorKind::TimedOut {
+                    anyhow!("{program} timed out. Refresh to check the current state.")
+                } else {
+                    anyhow!("Could not run {program}: {err}")
+                }
+            },
+        )?;
+    if !status.success() {
+        bail!(
+            "{} failed ({}): {}",
+            program,
+            status,
+            String::from_utf8_lossy(output.make_contiguous()).trim()
+        );
     }
-    Ok(())
+    Ok(output)
 }
 
 #[cfg(test)]

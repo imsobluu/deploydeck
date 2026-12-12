@@ -1,3 +1,5 @@
+mod command;
+
 use crate::models::{
     AncestorProcess, DashboardSnapshot, Deployment, DeploymentSource, DeploymentStatus, GitInfo,
     HealthCheckRecord, HealthSummary, PortBinding, RegistryEntry, SystemSummary,
@@ -5,10 +7,10 @@ use crate::models::{
 use crate::notify;
 use crate::storage::Storage;
 use chrono::{Duration as ChronoDuration, Utc};
+pub(crate) use command::{run_merged, run_probe};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -74,17 +76,19 @@ pub fn augmented_path() -> String {
     }
 }
 
+const PROBE_BUDGET: Duration = Duration::from_secs(3);
+
 pub fn run_cmd(program: &str, args: &[&str]) -> Option<String> {
-    let output = Command::new(program)
-        .args(args)
-        .env("PATH", augmented_path())
-        .output()
-        .ok()?;
-    if output.status.success() {
-        Some(String::from_utf8_lossy(&output.stdout).to_string())
-    } else {
-        None
-    }
+    probe_text(program, args, Instant::now() + PROBE_BUDGET)
+}
+
+fn probe_text(program: &str, args: &[&str], deadline: Instant) -> Option<String> {
+    let output = run_probe(program, args, deadline).ok()?;
+    output.status.success().then(|| decoded(output.stdout))
+}
+
+fn decoded(bytes: Vec<u8>) -> String {
+    String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
 }
 
 struct CachedValue<T> {

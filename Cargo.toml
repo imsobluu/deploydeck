@@ -11,6 +11,7 @@ readme = "README.md"
 anyhow = "1.0"
 chrono = { version = "0.4", features = ["serde"] }
 dirs = "6.0"
+libc = "0.2"
 muda = "0.16"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = ["NSAppearance", "NSApplication", "NSColor", "NSImage", "NSResponder", "NSRunningApplication", "NSToolbar", "NSView", "NSVisualEffectView", "NSWindow"] }
