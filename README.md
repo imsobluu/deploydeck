@@ -91,6 +91,14 @@ dist/DeployDeck.app/Contents/MacOS/deploydeck --tray-only
 dist/DeployDeck.app/Contents/MacOS/deploydeck status
 ```
 
+### Update DeployDeck
+
+The desktop app checks [GitHub Releases](https://github.com/imsobluu/deploydeck/releases) on launch and every 24 hours. The request identifies the app version and sends no deployment details. The CLI and MCP server skip these checks. Choose **Check for Updates…** in either native menu or open **Settings → Software Update** to check manually and read the release notes.
+
+- **Homebrew** users can copy `brew upgrade --cask deploydeck` from Settings when an update is available.
+- **Standalone copies** in `/Applications` or `~/Applications` offer **Install and Relaunch…** for compatible releases. DeployDeck asks for confirmation, verifies the download and stages the new app beside the original. If macOS rejects the relaunch, DeployDeck restores the original. The database and logs stay in Application Support.
+- **Other locations** link to the release downloads. If a folder is read-only or verification fails, the app reports the problem in Settings.
+
 ### Register a local process
 
 Press **⌘N** and enter a port or a distinctive part of the command. If you supply multiple match rules, including a working directory, all must match. Add a trusted start command to enable Start and Restart. DeployDeck runs the saved command in a login shell and never replays the command line it discovered.

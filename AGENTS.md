@@ -32,6 +32,7 @@ Single Rust binary crate (`src/`) with an embedded single-file frontend (`assets
 - `src/control.rs` — All side effects: starting/stopping/restarting processes, Docker containers, Homebrew services, and LaunchAgents; managed log capture; env/open-file inspection; `open_url` / `reveal_path`; Login Item plist management.
 - [src/control/managed.rs](src/control/managed.rs) — Appends logs by default. Opt-in rotation uses separate files and must preserve pre-existing logs.
 - [src/dashboard.rs](src/dashboard.rs) — Serializes full snapshots and changes since the last visible revision.
+- [src/updates.rs](src/updates.rs) — Desktop update state. [Release downloads](src/updates/release.rs) use GitHub and SHA-256. The [standalone installer](src/updates/install.rs) stages, verifies and swaps app bundles on the blocking pool.
 - `src/mcp.rs` — Built-in stdio JSON-RPC 2.0 MCP server (`deploydeck mcp`, optional `--allow-control` for start/stop/restart).
 - `src/tray.rs` — macOS menu bar icon (`tray-icon`) and dynamic `muda` menu generation with signature-based diffing to avoid rebuilding the menu on unchanged ticks.
 - `src/main.rs` — Event loop (`tao`), webview (`wry`) custom protocol (`deploydeck://localhost/`), AppKit vibrancy (`NSVisualEffectView`) & appearance sync, Tokio background poll/health/title loop, IPC dispatch (`handle_ipc_message`), CLI `status` mode, and `mcp` mode.
@@ -48,6 +49,7 @@ Keep dependencies acyclic. `models` has no dependencies on other modules. Storag
 - Rust pushes full state via `window.__deploydeckSnapshot(DashboardSnapshot)`. The `get_snapshot` command uses the same push and returns an acknowledgment.
 - Apply `window.__deploydeckPatch(patch)` only to its base revision. Request full state if a revision is missing.
 - Reopening calls `window.__deploydeckResume(key)`. Native menu shortcuts use `window.__deploydeckMenu(command)`.
+- The desktop app pushes `window.__deploydeckUpdate(status)`. `get_update_status` and `check_for_updates` return that same shape. `install_update` accepts only the confirmed version. Rust chooses the download and installation paths.
 - When adding a new IPC command, register it in `dispatch_ipc_request` in `src/main.rs` and handle errors by returning `anyhow::Result<Value>` (do not panic inside the async handler).
 
 ## Invariants & Conventions
@@ -64,6 +66,7 @@ Keep dependencies acyclic. `models` has no dependencies on other modules. Storag
 6. Include the selected `pid` and `started_at` with control, inspection and log requests. Send explicit `null` values when absent. Only use saved start commands to launch local processes.
 7. **Sensitive env masking**: Never reveal secret environment variables by default; keep `is_sensitive_env_key` in `src/control.rs` conservative.
 8. **Rust hygiene**: Avoid `.unwrap()` on fallible OS/IPC inputs; prefer `anyhow::Result` or graceful fallbacks. Check that `cargo check` produces zero new warnings.
+9. **Updates** require explicit confirmation before installation. Keep checks out of CLI and MCP sessions. Test replacements against disposable bundles and keep checksum, signature and rollback checks intact.
 
 ## This repo is public
 

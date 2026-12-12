@@ -12,6 +12,8 @@ flowchart TD
     CLI["CLI and MCP"] --> Discovery["Discovery and registry matching"]
     CLI -->|MCP| Actions["Control and inspection"]
     CLI -->|MCP| Health["HTTP health and title probes"]
+    Runtime --> Updates["Release checks and confirmed updates"]
+    Updates --> Releases["GitHub Releases"]
     Runtime --> Discovery
     Runtime --> Health
     Runtime --> Actions
@@ -33,6 +35,14 @@ The macOS window uses an AppKit sidebar material behind a transparent Wry webvie
 - JavaScript sends `{ id, cmd, payload }` through `window.ipc.postMessage`. Rust routes requests through `dispatch_ipc_request` and returns `{ id, ok, data?, error? }` via `window.__deploydeckResolve`. See the [IPC contract](AGENTS.md#ipc-contract) for push events.
 - The [dashboard bridge](src/dashboard.rs) sends a full snapshot on first load or when keys change order. Otherwise it sends a revision, new summary, metric updates and any changed rows or events. The webview requests a fresh snapshot if it misses a revision.
 - The list patches live metrics in place when the row structure is unchanged. The inspector loads detail on demand and discards late results after a selection change. The visible Logs tab requests up to 300 lines every three seconds.
+
+## Software updates
+
+The [desktop updater](src/updates.rs) checks on startup and every 24 hours, including in menu-bar mode. Manual checks share the same state. A check and an installation cannot run concurrently. The [release client](src/updates/release.rs) compares stable versions by SemVer precedence. It constructs URLs for this repository, rejects API redirects and permits one HTTPS download redirect to a GitHub release CDN. It prefers a Universal ZIP, then a ZIP for the running architecture. A missing archive or checksum file leaves the manual release link available.
+
+Homebrew installations offer the cask upgrade command. For a standalone installation, the user confirms a specific version. Rust chooses the destination and verifies the archive against the exact filename in the release checksum manifest and any GitHub asset digests. The checksum and package come from the same release. For ad-hoc builds, trust in the publisher depends on the GitHub repository.
+
+The [installer](src/updates/install.rs) runs on the blocking pool. It extracts only expected files into a private sibling directory, checks the bundle identity, version, architecture and code signature, and requires the same Apple team for a team-signed installation. It locks the current bundle and checks for changes before an atomic directory exchange. If macOS rejects the launch, it reverses the exchange. If restoration fails, it preserves the backup and reports its path. The old process exits when macOS accepts the launch.
 
 ## Discovery and refresh
 
