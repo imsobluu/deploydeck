@@ -12,7 +12,7 @@
     --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, monospace;
 
     /* macOS 26 Tahoe — Light Appearance (Pure Neutral Palette) */
-    --bg-canvas: #f3f3f3;
+    --bg-canvas: #f5f5f7;
     --bg-rail-backdrop: transparent;
     --bg-sidebar-glass: rgba(247, 247, 247, 0.80);
     --glass-border: rgba(0, 0, 0, 0.09);
@@ -33,16 +33,16 @@
     --bg-nav-hover: rgba(0, 0, 0, 0.05);
 
     /* Theme Accent Tokens (overridden dynamically by data-accent) */
-    --accent: #007aff;
+    --accent: #006bdf;
     --accent-hover: #0066d6;
-    --accent-text: #007aff;
+    --accent-text: #005abf;
     --accent-soft: rgba(0, 122, 255, 0.13);
 
     --bg-nav-active: var(--accent);
     --nav-active-fg: #ffffff;
     --row-selected: var(--accent);
     --row-selected-fg: #ffffff;
-    --row-selected-sub: rgba(255, 255, 255, 0.82);
+    --row-selected-sub: rgba(255, 255, 255, 0.95);
 
     --seg-track: rgba(0, 0, 0, 0.065);
     --seg-thumb: #ffffff;
@@ -54,20 +54,20 @@
     --card-shadow: 0 0.5px 1.5px rgba(0, 0, 0, 0.04);
 
     --label-primary: rgba(0, 0, 0, 0.88);
-    --label-secondary: rgba(0, 0, 0, 0.56);
-    --label-tertiary: rgba(0, 0, 0, 0.38);
+    --label-secondary: rgba(25, 25, 28, 0.69);
+    --label-tertiary: rgba(25, 25, 28, 0.58);
 
     --sys-blue: var(--accent);
     --sys-blue-hover: var(--accent-hover);
     --sys-blue-text: var(--accent-text);
     --sys-blue-soft: var(--accent-soft);
     --sys-green: #28cd41;
-    --sys-green-text: #18962e;
+    --sys-green-text: #087836;
     --sys-green-soft: rgba(40, 205, 65, 0.14);
     --sys-orange: #ff9500;
-    --sys-orange-text: #c26a00;
+    --sys-orange-text: #994700;
     --sys-orange-soft: rgba(255, 149, 0, 0.15);
-    --sys-red: #ff3b30;
+    --sys-red: #ce3030;
     --sys-red-soft: rgba(255, 59, 48, 0.12);
     --sys-purple: #af52de;
     --sys-purple-soft: rgba(175, 82, 222, 0.13);
@@ -91,86 +91,7 @@
     --bg-pill-glass: rgba(255, 255, 255, 0.58);
   }
 
-  /* macOS 26 Tahoe — Dark Appearance (Pixel-matched to System Settings: #1E1E1E canvas, #252525 cards, #141415 smoked glass sidebar, #2458CA blue) */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-appearance="light"]) {
-      --bg-canvas: #1e1e1e;
-      --bg-rail-backdrop: transparent;
-      --bg-sidebar-glass: rgba(12, 12, 13, 0.78);
-      --glass-border: rgba(255, 255, 255, 0.14);
-      --glass-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
-      --glass-shadow: 0 8px 26px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.34);
-
-      --bg-pill-glass: #1a1a1a;
-      --pill-glass-border: rgba(255, 255, 255, 0.125);
-      --pill-glass-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.10), 0 1px 2px rgba(0, 0, 0, 0.28);
-
-      --bg-card: #252525;
-      --bg-card-hover: #2c2c2c;
-      --bg-child-row: #212121;
-      --bg-inspector-card: #252525;
-      --bg-control: rgba(255, 255, 255, 0.065);
-      --bg-control-hover: rgba(255, 255, 255, 0.11);
-      --bg-search: rgba(255, 255, 255, 0.08);
-      --bg-nav-hover: rgba(255, 255, 255, 0.065);
-
-      --accent: #2458ca;
-      --accent-hover: #2d65dd;
-      --accent-text: #4d90ff;
-      --accent-soft: rgba(36, 88, 202, 0.26);
-
-      --bg-nav-active: var(--accent);
-      --nav-active-fg: #ffffff;
-      --row-selected: var(--accent);
-      --row-selected-fg: #ffffff;
-      --row-selected-sub: rgba(255, 255, 255, 0.82);
-
-      --seg-track: rgba(255, 255, 255, 0.07);
-      --seg-thumb: rgba(255, 255, 255, 0.16);
-      --seg-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
-
-      --separator: rgba(255, 255, 255, 0.055);
-      --separator-strong: rgba(255, 255, 255, 0.11);
-      --card-border: rgba(255, 255, 255, 0.045);
-      --card-shadow: none;
-
-      --label-primary: rgba(255, 255, 255, 0.90);
-      --label-secondary: rgba(255, 255, 255, 0.58);
-      --label-tertiary: rgba(255, 255, 255, 0.40);
-
-      --sys-blue: var(--accent);
-      --sys-blue-hover: var(--accent-hover);
-      --sys-blue-text: var(--accent-text);
-      --sys-blue-soft: var(--accent-soft);
-      --sys-green: #30d158;
-      --sys-green-text: #30d158;
-      --sys-green-soft: rgba(48, 209, 88, 0.16);
-      --sys-orange: #ff9f0a;
-      --sys-orange-text: #ff9f0a;
-      --sys-orange-soft: rgba(255, 159, 10, 0.17);
-      --sys-red: #ff453a;
-      --sys-red-soft: rgba(255, 69, 58, 0.16);
-      --sys-purple: #bf5af2;
-      --sys-purple-soft: rgba(191, 90, 242, 0.18);
-      --sys-cyan: #64d2ff;
-      --sys-cyan-soft: rgba(100, 210, 255, 0.17);
-      --sys-gray: #8a8a8a;
-      --sys-gray-soft: rgba(142, 142, 142, 0.18);
-
-      --code-bg: #171717;
-      --code-fg: #e5e5e5;
-      --popover-bg: rgba(34, 34, 34, 0.94);
-      --sheet-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
-      --menu-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
-      --switch-off: rgba(255, 255, 255, 0.16);
-      --switch-on: var(--accent);
-    }
-    :root:not([data-appearance="light"])[data-glass="clear"] {
-      --bg-sidebar-glass: rgba(14, 14, 15, 0.48);
-      --bg-pill-glass: rgba(255, 255, 255, 0.06);
-    }
-  }
-
+  /* System appearance follows the macOS color scheme. */
   :root[data-appearance="dark"] {
     color-scheme: dark;
     --bg-canvas: #1e1e1e;
@@ -195,14 +116,14 @@
 
     --accent: #2458ca;
     --accent-hover: #2d65dd;
-    --accent-text: #4d90ff;
+    --accent-text: #7db2ff;
     --accent-soft: rgba(36, 88, 202, 0.26);
 
     --bg-nav-active: var(--accent);
     --nav-active-fg: #ffffff;
     --row-selected: var(--accent);
     --row-selected-fg: #ffffff;
-    --row-selected-sub: rgba(255, 255, 255, 0.82);
+    --row-selected-sub: rgba(255, 255, 255, 0.95);
 
     --seg-track: rgba(255, 255, 255, 0.07);
     --seg-thumb: rgba(255, 255, 255, 0.16);
@@ -214,8 +135,8 @@
     --card-shadow: none;
 
     --label-primary: rgba(255, 255, 255, 0.90);
-    --label-secondary: rgba(255, 255, 255, 0.58);
-    --label-tertiary: rgba(255, 255, 255, 0.40);
+    --label-secondary: rgba(255, 255, 255, 0.72);
+    --label-tertiary: rgba(255, 255, 255, 0.60);
 
     --sys-blue: var(--accent);
     --sys-blue-hover: var(--accent-hover);
@@ -252,30 +173,21 @@
   :root[data-appearance="light"] { color-scheme: light; }
 
   /* macOS Theme Accent Colors (Light + Dark calibrated) */
-  :root[data-accent="purple"] { --accent: #9b51d4; --accent-hover: #863fc0; --accent-text: #9b51d4; --accent-soft: rgba(155, 81, 212, 0.18); }
-  :root[data-accent="pink"] { --accent: #d9417f; --accent-hover: #c4306d; --accent-text: #d9417f; --accent-soft: rgba(217, 65, 127, 0.18); }
-  :root[data-accent="red"] { --accent: #d8433e; --accent-hover: #c43430; --accent-text: #d8433e; --accent-soft: rgba(216, 67, 62, 0.18); }
-  :root[data-accent="orange"] { --accent: #d87a20; --accent-hover: #c46a14; --accent-text: #d87a20; --accent-soft: rgba(216, 122, 32, 0.18); }
-  :root[data-accent="yellow"] { --accent: #c99a16; --accent-hover: #b4880c; --accent-text: #c99a16; --accent-soft: rgba(201, 154, 22, 0.18); }
-  :root[data-accent="green"] { --accent: #2ea44f; --accent-hover: #248f42; --accent-text: #2ea44f; --accent-soft: rgba(46, 164, 79, 0.18); }
-  :root[data-accent="graphite"] { --accent: #6c6c6c; --accent-hover: #7c7c7c; --accent-text: #8c8c8c; --accent-soft: rgba(130, 130, 130, 0.22); }
+  :root[data-accent="purple"] { --accent: #9146c7; --accent-hover: #803aad; --accent-text: #7331a5; --accent-soft: rgba(155, 81, 212, 0.18); }
+  :root[data-accent="pink"] { --accent: #be2862; --accent-hover: #ab2055; --accent-text: #a52052; --accent-soft: rgba(217, 65, 127, 0.18); }
+  :root[data-accent="red"] { --accent: #c53530; --accent-hover: #b72b26; --accent-text: #a52823; --accent-soft: rgba(216, 67, 62, 0.18); }
+  :root[data-accent="orange"] { --accent: #b2500c; --accent-hover: #9a4304; --accent-text: #934004; --accent-soft: rgba(216, 122, 32, 0.18); }
+  :root[data-accent="yellow"] { --accent: #8e6500; --accent-hover: #795500; --accent-text: #725100; --accent-soft: rgba(201, 154, 22, 0.18); }
+  :root[data-accent="green"] { --accent: #157b37; --accent-hover: #0a6c2f; --accent-text: #066530; --accent-soft: rgba(46, 164, 79, 0.18); }
+  :root[data-accent="graphite"] { --accent: #656565; --accent-hover: #565656; --accent-text: #505050; --accent-soft: rgba(130, 130, 130, 0.22); }
 
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-appearance="light"])[data-accent="purple"] { --accent: #8c4cc2; --accent-hover: #9e5ed4; --accent-text: #c68cff; --accent-soft: rgba(140, 76, 194, 0.28); }
-    :root:not([data-appearance="light"])[data-accent="pink"] { --accent: #c93d7a; --accent-hover: #dc4d8b; --accent-text: #ff70ac; --accent-soft: rgba(201, 61, 122, 0.28); }
-    :root:not([data-appearance="light"])[data-accent="red"] { --accent: #c9403b; --accent-hover: #dc504b; --accent-text: #ff6e68; --accent-soft: rgba(201, 64, 59, 0.28); }
-    :root:not([data-appearance="light"])[data-accent="orange"] { --accent: #c86f1c; --accent-hover: #db7f2a; --accent-text: #ffa54c; --accent-soft: rgba(200, 111, 28, 0.28); }
-    :root:not([data-appearance="light"])[data-accent="yellow"] { --accent: #b88b12; --accent-hover: #cc9d1e; --accent-text: #ffd04d; --accent-soft: rgba(184, 139, 18, 0.28); }
-    :root:not([data-appearance="light"])[data-accent="green"] { --accent: #2a9447; --accent-hover: #35a855; --accent-text: #4dd873; --accent-soft: rgba(42, 148, 71, 0.28); }
-    :root:not([data-appearance="light"])[data-accent="graphite"] { --accent: #606060; --accent-hover: #707070; --accent-text: #a8a8a8; --accent-soft: rgba(140, 140, 140, 0.25); }
-  }
-  :root[data-appearance="dark"][data-accent="purple"] { --accent: #8c4cc2; --accent-hover: #9e5ed4; --accent-text: #c68cff; --accent-soft: rgba(140, 76, 194, 0.28); }
-  :root[data-appearance="dark"][data-accent="pink"] { --accent: #c93d7a; --accent-hover: #dc4d8b; --accent-text: #ff70ac; --accent-soft: rgba(201, 61, 122, 0.28); }
-  :root[data-appearance="dark"][data-accent="red"] { --accent: #c9403b; --accent-hover: #dc504b; --accent-text: #ff6e68; --accent-soft: rgba(201, 64, 59, 0.28); }
-  :root[data-appearance="dark"][data-accent="orange"] { --accent: #c86f1c; --accent-hover: #db7f2a; --accent-text: #ffa54c; --accent-soft: rgba(200, 111, 28, 0.28); }
-  :root[data-appearance="dark"][data-accent="yellow"] { --accent: #b88b12; --accent-hover: #cc9d1e; --accent-text: #ffd04d; --accent-soft: rgba(184, 139, 18, 0.28); }
-  :root[data-appearance="dark"][data-accent="green"] { --accent: #2a9447; --accent-hover: #35a855; --accent-text: #4dd873; --accent-soft: rgba(42, 148, 71, 0.28); }
-  :root[data-appearance="dark"][data-accent="graphite"] { --accent: #606060; --accent-hover: #707070; --accent-text: #a8a8a8; --accent-soft: rgba(140, 140, 140, 0.25); }
+  :root[data-appearance="dark"][data-accent="purple"] { --accent: #803aad; --accent-hover: #9146c7; --accent-text: #c68cff; --accent-soft: rgba(140, 76, 194, 0.28); }
+  :root[data-appearance="dark"][data-accent="pink"] { --accent: #ab2055; --accent-hover: #be2862; --accent-text: #ff8dbb; --accent-soft: rgba(201, 61, 122, 0.28); }
+  :root[data-appearance="dark"][data-accent="red"] { --accent: #b72b26; --accent-hover: #c53530; --accent-text: #ff8e88; --accent-soft: rgba(201, 64, 59, 0.28); }
+  :root[data-appearance="dark"][data-accent="orange"] { --accent: #9a4304; --accent-hover: #b2500c; --accent-text: #ffa54c; --accent-soft: rgba(200, 111, 28, 0.28); }
+  :root[data-appearance="dark"][data-accent="yellow"] { --accent: #795500; --accent-hover: #8e6500; --accent-text: #ffd04d; --accent-soft: rgba(184, 139, 18, 0.28); }
+  :root[data-appearance="dark"][data-accent="green"] { --accent: #0a6c2f; --accent-hover: #157b37; --accent-text: #4dd873; --accent-soft: rgba(42, 148, 71, 0.28); }
+  :root[data-appearance="dark"][data-accent="graphite"] { --accent: #565656; --accent-hover: #656565; --accent-text: #bcbcbc; --accent-soft: rgba(140, 140, 140, 0.25); }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -2003,11 +1915,17 @@
     iconStyle: localStorage.getItem("dd_icon_style") || "default",
   };
 
+  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  function updateAppearance() {
+    document.documentElement.dataset.appearance = state.appearance === "system"
+      ? (systemDark.matches ? "dark" : "light") : state.appearance;
+  }
+  systemDark.addEventListener("change", updateAppearance);
+
   function applyAppearance(mode, notifyNative = true) {
     state.appearance = mode;
     localStorage.setItem("dd_appearance", mode);
-    if (mode === "system") document.documentElement.removeAttribute("data-appearance");
-    else document.documentElement.setAttribute("data-appearance", mode);
+    updateAppearance();
     if (notifyNative) rpc("set_appearance", { mode }).catch(() => {});
     if (state.view === "settings") renderCanvas();
   }
