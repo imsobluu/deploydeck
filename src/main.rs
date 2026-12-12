@@ -611,6 +611,22 @@ async fn handle_ipc_message(raw: String, ctx: Arc<AppContext>, proxy: EventLoopP
     }
 }
 
+fn validate_registry(req: &UpsertRegistryRequest) -> anyhow::Result<()> {
+    if req.name.trim().is_empty() || req.match_port == Some(0) {
+        anyhow::bail!("Enter a valid name and port.");
+    }
+    if req.source == models::DeploymentSource::Process
+        && req.match_port.is_none()
+        && req.match_cmd.as_deref().is_none_or(|s| s.trim().is_empty())
+    {
+        anyhow::bail!("Enter a port or a command substring so DeployDeck can find this process.");
+    }
+    for url in [&req.url, &req.health_url].into_iter().flatten() {
+        control::browser_url(url)?;
+    }
+    Ok(())
+}
+
 async fn dispatch_ipc_request(
     req: IpcRequest,
     ctx: Arc<AppContext>,
@@ -698,8 +714,17 @@ async fn dispatch_ipc_request(
             .await??;
             Ok(serde_json::to_value(logs)?)
         }
+        "get_registry" => {
+            let id = req.payload["id"].as_str().unwrap_or_default();
+            let entry = ctx
+                .storage
+                .get_registry(id)?
+                .ok_or_else(|| anyhow::anyhow!("Deployment is no longer registered"))?;
+            Ok(serde_json::to_value(entry)?)
+        }
         "upsert_registry" => {
             let entry_req: UpsertRegistryRequest = serde_json::from_value(req.payload)?;
+            validate_registry(&entry_req)?;
             let saved = ctx.storage.upsert_registry(entry_req)?;
             refresh(&ctx, proxy, Refresh::Poll).await?;
             Ok(serde_json::to_value(saved)?)
@@ -1059,6 +1084,22 @@ fn truncate(s: &str, max: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn process_registration_requires_a_match_and_web_urls() {
+        let mut request: UpsertRegistryRequest = serde_json::from_value(json!({
+            "name": "API", "source": "process", "notes": "", "tags": []
+        }))
+        .unwrap();
+        assert!(validate_registry(&request).is_err());
+        request.match_port = Some(8080);
+        assert!(validate_registry(&request).is_ok());
+        request.match_port = None;
+        request.match_cmd = Some("server".into());
+        assert!(validate_registry(&request).is_ok());
+        request.health_url = Some("file:///example".into());
+        assert!(validate_registry(&request).is_err());
+    }
 
     #[test]
     fn stale_or_missing_pid_cannot_select_a_replacement_process() {

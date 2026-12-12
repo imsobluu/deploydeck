@@ -1821,10 +1821,10 @@
 
 <!-- Pin / Register macOS Sheet -->
 <div class="modal-backdrop" id="reg-modal">
-  <div class="modal">
+  <form class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" id="reg-form">
     <div class="modal-header">
       <span id="modal-title">Register Deployment</span>
-      <button class="btn-ghost-icon" id="btn-close-modal" title="Close">
+      <button type="button" class="btn-ghost-icon" id="btn-close-modal" aria-label="Close" title="Close">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg>
       </button>
     </div>
@@ -1832,11 +1832,11 @@
       <input type="hidden" id="f-id" />
       <div class="form-row">
         <div class="form-field">
-          <label>Name</label>
-          <input id="f-name" class="form-input" placeholder="e.g. API Gateway" />
+          <label for="f-name">Name</label>
+          <input id="f-name" required class="form-input" placeholder="e.g. API Gateway" />
         </div>
         <div class="form-field">
-          <label>Source</label>
+          <label for="f-source">Source</label>
           <select id="f-source" class="form-input">
             <option value="process">Process</option>
             <option value="docker">Container</option>
@@ -1847,44 +1847,53 @@
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label>Match Port (TCP)</label>
-          <input id="f-port" class="form-input mono" type="number" placeholder="8080" />
+          <label for="f-port">Match Port (TCP)</label>
+          <input id="f-port" min="1" max="65535" class="form-input mono" type="number" placeholder="8080" />
         </div>
         <div class="form-field">
-          <label>Tags (comma separated)</label>
+          <label for="f-tags">Tags (comma separated)</label>
           <input id="f-tags" class="form-input" placeholder="api, rust, local" />
         </div>
       </div>
       <div class="form-field">
-        <label>Start Command</label>
-        <input id="f-start-cmd" class="form-input mono" placeholder="./target/release/server --port 8080" />
+        <label for="f-start-cmd">Start Command</label>
+        <input id="f-start-cmd" class="form-input mono" placeholder="npm run dev" aria-describedby="cmd-hint" />
+        <div class="form-hint" id="cmd-hint">Start and Restart run this command in your shell. Only enter commands you trust.</div>
+      </div>
+      <div class="form-field" hidden>
+        <label for="f-service">Service Reference</label>
+        <input id="f-service" class="form-input mono" />
       </div>
       <div class="form-field">
-        <label>Working Directory</label>
+        <label for="f-cwd">Working Directory</label>
         <input id="f-cwd" class="form-input mono" placeholder="/Users/you/projects/my-service" />
+      </div>
+      <div class="form-field">
+        <label for="f-match-cwd">Match Working Directory</label>
+        <input id="f-match-cwd" class="form-input mono" placeholder="Optional directory for matching a process" />
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label>URL</label>
+          <label for="f-url">URL</label>
           <input id="f-url" class="form-input mono" placeholder="http://127.0.0.1:8080" />
         </div>
         <div class="form-field">
-          <label>Health Check URL</label>
+          <label for="f-health-url">Health Check URL</label>
           <input id="f-health-url" class="form-input mono" placeholder="http://127.0.0.1:8080/health" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-field">
-          <label>Match Command Substring</label>
+          <label for="f-match-cmd">Match Command Substring</label>
           <input id="f-match-cmd" class="form-input mono" placeholder="binary or script name" />
         </div>
         <div class="form-field">
-          <label>Health Interval (seconds)</label>
-          <input id="f-interval" class="form-input mono" type="number" value="30" min="5" />
+          <label for="f-interval">Health Interval (seconds)</label>
+          <input id="f-interval" required class="form-input mono" type="number" value="30" min="5" />
         </div>
       </div>
       <div class="form-field">
-        <label>Notes</label>
+        <label for="f-notes">Notes</label>
         <textarea id="f-notes" class="form-textarea" rows="2" placeholder="Optional description"></textarea>
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label-secondary);cursor:default">
@@ -1894,14 +1903,14 @@
     </div>
     <div class="modal-footer">
       <div>
-        <button class="btn btn-danger" id="btn-delete-reg" style="display:none">Unpin & Delete</button>
+        <button type="button" class="btn btn-danger" id="btn-delete-reg" style="display:none">Unpin & Delete</button>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn" id="btn-cancel-modal">Cancel</button>
+        <button type="button" class="btn" id="btn-cancel-modal">Cancel</button>
         <button class="btn btn-primary" id="btn-save-reg">Save</button>
       </div>
     </div>
-  </div>
+  </form>
 </div>
 
 <div class="ctx-menu" id="ctx-menu" role="menu"></div>
@@ -3508,44 +3517,59 @@
   }
 
   const modal = document.getElementById("reg-modal");
-  // Sheet Modal
-  function openRegistryModal(dep = null) {
-    const modal = document.getElementById("reg-modal");
-    const delBtn = document.getElementById("btn-delete-reg");
+  const field = name => document.getElementById("f-" + name);
+  let modalOpener;
+  let registryRequest = 0;
 
-    if (dep) {
-      document.getElementById("modal-title").textContent = dep.registry_id ? "Edit Tracked Deployment" : "Pin Deployment";
-      document.getElementById("f-id").value = dep.registry_id || "";
-      document.getElementById("f-name").value = dep.name || "";
-      document.getElementById("f-source").value = dep.source || "process";
-      document.getElementById("f-port").value = dep.primary_port || "";
-      document.getElementById("f-tags").value = (dep.tags || []).join(", ");
-      document.getElementById("f-start-cmd").value = dep.start_cmd || dep.command || "";
-      document.getElementById("f-cwd").value = dep.cwd || "";
-      document.getElementById("f-url").value = dep.url || "";
-      document.getElementById("f-health-url").value = dep.health_url || dep.url || "";
-      document.getElementById("f-match-cmd").value = dep.binary_name || "";
-      document.getElementById("f-interval").value = 30;
-      document.getElementById("f-notes").value = dep.notes || "";
-      document.getElementById("f-autocheck").checked = dep.registry_id ? !!dep.auto_check : true;
-      delBtn.style.display = dep.registry_id ? "inline-flex" : "none";
-      modal.dataset.serviceRef = dep.service_ref || "";
-    } else {
-      document.getElementById("modal-title").textContent = "Register Deployment";
-      ["f-id", "f-name", "f-port", "f-tags", "f-start-cmd", "f-cwd", "f-url", "f-health-url", "f-match-cmd", "f-notes"]
-        .forEach((id) => { document.getElementById(id).value = ""; });
-      document.getElementById("f-source").value = "process";
-      document.getElementById("f-interval").value = 30;
-      document.getElementById("f-autocheck").checked = true;
-      delBtn.style.display = "none";
-      modal.dataset.serviceRef = "";
+  function updateSourceFields() {
+    const source = field("source").value;
+    const local = source === "process";
+    for (const name of ["start-cmd", "cwd", "match-cwd", "match-cmd"]) {
+      field(name).closest(".form-field").hidden = !local;
     }
+    field("service").closest(".form-field").hidden = local;
+    field("service").required = source === "launchd";
+    field("service").placeholder = { launchd: "Absolute path to the LaunchAgent plist", docker:"Container name", brew:"Homebrew formula name" }[source] || "";
+  }
+  field("source").onchange = updateSourceFields;
+
+  async function openRegistryModal(dep = null) {
+    const request = ++registryRequest;
+    const opener = document.activeElement;
+    const saved = dep?.registry_id ? await rpc("get_registry", { id: dep.registry_id }) : null;
+    if (request !== registryRequest) return;
+    const entry = saved || dep || {};
+    document.getElementById("modal-title").textContent = saved ? "Edit Deployment" : dep ? "Pin Deployment" : "Register Deployment";
+    const values = {
+      id: saved?.id, name: entry.name, source: entry.source || "process",
+      port: saved ? saved.match_port : dep?.primary_port,
+      tags: (entry.tags || []).join(", "), "start-cmd": entry.start_cmd,
+      service: entry.service_ref, cwd: entry.cwd, url: entry.url,
+      "health-url": saved ? saved.health_url : dep?.health_url || dep?.url,
+      "match-cmd": saved ? saved.match_cmd : dep?.binary_name,
+      "match-cwd": saved ? saved.match_cwd : dep?.cwd,
+      interval: entry.health_interval_secs || 30, notes: entry.notes,
+    };
+    for (const [name, value] of Object.entries(values)) field(name).value = value ?? "";
+    field("autocheck").checked = saved ? saved.auto_check : true;
+    document.getElementById("btn-delete-reg").style.display = saved ? "inline-flex" : "none";
+    updateSourceFields();
+    modalOpener = opener;
+    document.querySelector(".app").inert = true;
     modal.classList.add("open");
-    document.getElementById("f-name").focus();
+    modal.querySelector(".modal-body").scrollTop = 0;
+    field("name").focus();
   }
 
   function closeRegistryModal() {
-    document.getElementById("reg-modal").classList.remove("open");
+    registryRequest++;
+    modal.classList.remove("open");
+    document.querySelector(".app").inert = false;
+    document.getElementById("reg-form").reset();
+    if (modalOpener?.isConnected && modalOpener !== document.body) modalOpener.focus({preventScroll:true});
+    else if (renderedRows?.tabStop) focusRow(renderedRows.tabStop);
+    else document.querySelector(".nav-item.active")?.focus();
+    modalOpener = null;
   }
 
   // Event bindings
@@ -3613,10 +3637,36 @@
     if (e.target.id === "reg-modal") closeRegistryModal();
   };
 
-  document.getElementById("btn-save-reg").onclick = async () => {
+  document.getElementById("reg-form").onsubmit = async e => {
+    e.preventDefault();
+    const button = document.getElementById("btn-save-reg");
+    const request = registryRequest;
+    if (button.disabled) return;
+    const local = field("source").value === "process";
+    for (const key of ["url", "health-url"]) {
+      const url = field(key).value.trim();
+      if (!url) continue;
+      try {
+        if (!["http:", "https:"].includes(new URL(url).protocol)) throw new Error();
+      } catch {
+        field(key).focus();
+        return showToast("Enter a valid HTTP or HTTPS URL", true);
+      }
+    }
     const name = document.getElementById("f-name").value.trim();
-    if (!name) return showToast("Name is required", true);
+    if (!name) {
+      field("name").focus();
+      return showToast("Name is required", true);
+    }
     const portVal = document.getElementById("f-port").value.trim();
+    if (local && !portVal && !field("match-cmd").value.trim()) {
+      field("port").focus();
+      return showToast("Enter a port or a command substring so DeployDeck can find this process.", true);
+    }
+    if (field("source").value === "launchd" && !/^\/.+\.plist$/.test(field("service").value.trim())) {
+      field("service").focus();
+      return showToast("Enter the full path to a LaunchAgent plist.", true);
+    }
     const tags = document.getElementById("f-tags").value.split(",").map((s) => s.trim()).filter(Boolean);
 
     const payload = {
@@ -3625,34 +3675,40 @@
       notes: document.getElementById("f-notes").value.trim(),
       tags,
       source: document.getElementById("f-source").value,
-      match_port: portVal ? parseInt(portVal, 10) : null,
-      match_cmd: document.getElementById("f-match-cmd").value.trim() || null,
-      match_cwd: document.getElementById("f-cwd").value.trim() || null,
-      service_ref: document.getElementById("reg-modal").dataset.serviceRef || null,
-      start_cmd: document.getElementById("f-start-cmd").value.trim() || null,
-      cwd: document.getElementById("f-cwd").value.trim() || null,
+      match_port: portVal ? Number(portVal) : null,
+      match_cmd: local ? field("match-cmd").value.trim() || null : null,
+      match_cwd: local ? field("match-cwd").value.trim() || null : null,
+      service_ref: local ? null : field("service").value.trim() || null,
+      start_cmd: local ? field("start-cmd").value.trim() || null : null,
+      cwd: local ? field("cwd").value.trim() || null : null,
       url: document.getElementById("f-url").value.trim() || null,
       health_url: document.getElementById("f-health-url").value.trim() || null,
-      health_interval_secs: parseInt(document.getElementById("f-interval").value, 10) || 30,
+      health_interval_secs: Number(field("interval").value),
       auto_check: document.getElementById("f-autocheck").checked,
       pinned: true,
     };
 
     try {
+      button.disabled = true;
       const saved = await rpc("upsert_registry", payload);
+      if (request !== registryRequest) return;
       closeRegistryModal();
-      state.selectedKey = `reg:${saved.id}`;
-      showToast(`Saved "${saved.name}"`);
+      window.__deploydeckSelect(`reg:${saved.id}`);
+      showToast(`Saved “${saved.name}”`);
     } catch (e) { showToast(e.message, true); }
+    finally { button.disabled = false; }
   };
 
   document.getElementById("btn-delete-reg").onclick = async () => {
     const id = document.getElementById("f-id").value.trim();
+    const request = registryRequest;
     if (!id) return;
     try {
+      if (!await confirmAction("Remove this deployment?", "This deletes your saved settings and leaves any running service alone.", "Remove")) return;
       await rpc("delete_registry", { id });
+      if (request !== registryRequest) return;
       closeRegistryModal();
-      state.selectedKey = null;
+      selectDeployment(null);
       showToast("Removed from registry");
     } catch (e) { showToast(e.message, true); }
   };
