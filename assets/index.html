@@ -205,7 +205,7 @@
 
   .app {
     display: grid;
-    grid-template-columns: 242px 1fr;
+    grid-template-columns: clamp(202px, 19vw, 244px) minmax(0, 1fr);
     height: 100%;
     width: 100%;
     overflow: hidden;
@@ -318,7 +318,14 @@
   }
 
   /* macOS 26 System Settings uses quiet vertical rhythm instead of divider rules */
-  .nav-gap { height: 12px; }
+  .nav-heading {
+    margin: 17px 10px 4px;
+    color: var(--label-secondary);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  button { appearance: none; font: inherit; color: inherit; border: 0; background: none; }
+  .nav-item { width: 100%; text-align: left; }
 
   .nav-item {
     display: flex;
@@ -428,7 +435,7 @@
     color: var(--label-tertiary);
     font-weight: 500;
   }
-  .nav-item.active .nav-count { color: rgba(255, 255, 255, 0.85); }
+  .nav-item.active .nav-count { color: var(--row-selected-sub); }
   .nav-count.alert {
     background: var(--sys-red);
     color: #ffffff;
@@ -463,7 +470,7 @@
   }
 
   .toolbar {
-    height: 54px;
+    height: 60px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -485,7 +492,7 @@
   }
   .toolbar-title {
     font-family: var(--font-display);
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 650;
     letter-spacing: -0.015em;
     color: var(--label-primary);
@@ -637,7 +644,7 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    padding: 6px 10px 10px 10px;
+    padding: 0 12px 12px 10px;
     gap: 10px;
   }
 
@@ -652,7 +659,7 @@
   .canvas-inner {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 17px;
   }
 
   /* Attention Banner (ONLY shown when attention_count > 0) */
@@ -698,28 +705,28 @@
   /* Column Header Bar inside Grouped Table Card */
   .tbl-head {
     display: grid;
-    grid-template-columns: minmax(180px, 1fr) 88px 112px;
+    grid-template-columns: minmax(0, 1fr) 86px 84px 110px;
     gap: 10px;
     align-items: center;
     height: 26px;
     padding: 0 14px;
     border-bottom: 1px solid var(--separator);
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--label-tertiary);
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--label-secondary);
     letter-spacing: 0.01em;
   }
   .tbl-head .r { text-align: right; }
 
-  /* Compact, Column-Aligned Row (42px, scales to 25+ services!) */
+  /* Keep the same grid for headers, groups and individual deployments. */
   .t-row {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(180px, 1fr) 88px 112px;
+    grid-template-columns: minmax(0, 1fr) 86px 84px 110px;
     gap: 10px;
     align-items: center;
-    min-height: 44px;
-    padding: 6px 14px;
+    min-height: 49px;
+    padding: 7px 14px;
     cursor: default;
     transition: background 0.08s ease;
   }
@@ -752,15 +759,11 @@
   .t-row.selected .src-glyph,
   .t-row.selected .pin-ic,
   .t-row.selected .grp-chev { color: var(--row-selected-sub); }
-  .t-row.selected .port-pill {
-    background: rgba(255, 255, 255, 0.22);
+  .t-row.selected :is(.port-pill, .pill) {
+    background: rgba(0, 0, 0, 0.15);
     color: #ffffff;
   }
-  .t-row.selected .pill {
-    background: rgba(255, 255, 255, 0.22);
-    color: #ffffff;
-  }
-  .t-row.selected .health-ms { color: rgba(255, 255, 255, 0.92) !important; }
+  .t-row.selected .health-ms { color: var(--row-selected-sub) !important; }
   .t-row.selected .status-dot {
     box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
   }
@@ -769,6 +772,7 @@
 
   .t-main {
     display: flex;
+    text-align: left;
     align-items: center;
     gap: 8px;
     min-width: 0;
@@ -830,9 +834,8 @@
   .pin-ic svg { width: 10.5px; height: 10.5px; }
 
   .t-sub {
-    font-size: 11px;
+    font-size: 11.5px;
     color: var(--label-secondary);
-    font-family: var(--font-mono);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -852,7 +855,41 @@
   .pill-lan { background: var(--sys-orange-soft); color: var(--sys-orange-text); font-weight: 680; font-size: 9.5px; }
   .pill-count { background: var(--sys-blue-soft); color: var(--sys-blue-text); }
 
-  /* Hide optional framework pill on narrow panes so service names NEVER truncate */
+  .t-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    text-transform: capitalize;
+    color: var(--label-secondary);
+  }
+  .t-row.selected .t-status { color: var(--row-selected-fg); }
+  .t-main > .status-dot, .compact-status { display: none; }
+  .t-status .status-dot { width: 7px; height: 7px; }
+  .t-sub:empty { display: none; }
+  .t-main > .src-glyph { color: var(--label-secondary); }
+  .t-main > .src-glyph svg { width: 15px; height: 15px; }
+  .t-main > .src-glyph { width: 16px; height: 16px; }
+  .t-line1 { overflow: hidden; }
+  .t-name { min-width: 40px; }
+  .t-row[data-group] .port-pill { padding-inline: 3px; font-size: 10px; }
+  .t-row[data-group] .port-pill, .t-row .pill { max-width: 100%; overflow: hidden; }
+  .t-row .pill { max-width: 45%; }
+  @container (max-width: 565px) {
+    .t-status, .tbl-status { display: none; }
+    .t-main > .status-dot { display: block; }
+    .t-main > .src-glyph { display: none; }
+    .t-row .compact-status { display: inline; color: inherit; font-size: 11px; flex-shrink: 0; }
+    .t-row:not(.selected) .compact-status { color: var(--label-secondary); }
+    .tbl-head, .t-row { grid-template-columns: minmax(0, 1fr) 84px 108px; gap: 6px; padding-inline: 10px; }
+  }
+  @container (max-width: 450px) {
+    .tbl-head, .t-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .tbl-res, .t-row .t-res-col, .t-line1 .health-ms, .t-row .pill-lan { display: none; }
+    .t-main { gap: 6px; }
+    .t-row.child-row { padding-left: 16px; }
+    .attention-banner { gap: 6px; padding: 9px 10px; }
+  }
   @container (max-width: 520px) {
     .pill-fw { display: none; }
   }
@@ -907,7 +944,7 @@
     gap: 2px;
   }
   .t-row:hover .row-actions { display: flex; }
-  .t-row:hover .t-res { display: none; }
+  .t-row:hover:has(.row-actions) .t-res { display: none; }
 
   .status-pill {
     display: inline-flex;
@@ -928,7 +965,7 @@
      FLOATING INSPECTOR CARD (Matches Tahoe Floating Sidebar Symmetry)
      ===================================================================== */
   .inspector {
-    width: 352px;
+    width: clamp(338px, 29vw, 386px);
     flex-shrink: 0;
     background: var(--bg-inspector-card);
     border: 1px solid var(--card-border);
@@ -954,7 +991,7 @@
   }
   .insp-title {
     font-family: var(--font-display);
-    font-size: 14.5px;
+    font-size: 16px;
     font-weight: 650;
     letter-spacing: -0.015em;
     word-break: break-word;
@@ -963,15 +1000,24 @@
     font-family: var(--font-mono);
     font-size: 11px;
     color: var(--label-secondary);
-    margin-top: 1px;
+    margin-top: 2px;
   }
   /* Calm Inspector Action Bar — Neutral buttons + overflow menu for destructive actions */
   .insp-controls {
     display: flex;
     align-items: center;
     gap: 5px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
+  .insp-controls .btn-sm { padding: 0 6px; gap: 4px; height: 26px; }
+  .insp-controls .btn-sm:last-child { margin-left: auto; }
+  @media (max-width: 1200px) {
+    .insp-controls .btn-sm[data-ia="reveal"] { font-size: 0; gap: 0; width: 26px; }
+  }
+  .insp-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .insp-identity .sq-icon { width: 32px; height: 32px; border-radius: 8px; }
+  .insp-identity .sq-icon svg { width: 20px; height: 20px; }
+  .insp-title { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   .insp-tabs-wrap {
     padding: 0 14px 10px;
     border-bottom: 1px solid var(--separator);
@@ -1087,7 +1133,7 @@
     position: relative;
     transition: background 0.18s ease;
     flex-shrink: 0;
-    cursor: pointer;
+    cursor: default;
   }
   .apple-switch::after {
     content: "";
@@ -1335,7 +1381,7 @@
   }
   .env-table tr { border-bottom: 1px solid var(--separator); }
   .env-table tr:last-child { border-bottom: none; }
-  .env-table td { padding: 6.5px 9px; vertical-align: top; }
+  .env-table :is(td, th) { padding: 6.5px 9px; vertical-align: top; text-align: left; }
   .env-key { color: var(--sys-blue-text); font-weight: 600; width: 38%; word-break: break-word; }
   .env-val { color: var(--label-secondary); word-break: break-all; }
 
@@ -1399,6 +1445,46 @@
     z-index: 100;
   }
   .modal-backdrop.open { display: grid; }
+  .modal-header, .modal-footer { flex-shrink: 0; }
+  .form-field, .form-input, select { min-width: 0; }
+  .form-field[hidden], .toolbar-right[hidden] { display: none; }
+  .modal .form-input { width: 100%; }
+  .modal-body > * { flex-shrink: 0; }
+  .form-hint { font-size: 11px; color: var(--label-secondary); }
+  .ctx-item { text-align: left; }
+  .event-row { overflow-wrap: anywhere; }
+  .env-table { table-layout: fixed; }
+  .log-console { overflow-wrap: anywhere; }
+  .toast { max-width: min(640px, 85%); overflow-wrap: anywhere; }
+  .empty-symbol { color: var(--label-tertiary); margin-bottom: 5px; }
+  .empty-symbol svg { width: 36px; height: 36px; }
+  .attention-banner { text-align: left; }
+  .attention-banner svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .canvas-inner.preferences { max-width: 720px; width: 100%; margin: 0 auto; }
+  #btn-refresh:disabled svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  button:disabled { opacity: 0.5; }
+  :focus-visible, select.mac-select:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+  .t-main:focus-visible { outline: none; }
+  .t-row:has(.t-main:focus-visible), .nav-item:focus-visible, #insp-body:focus-visible {
+    outline: 3px solid var(--accent-text);
+    outline-offset: -3px;
+  }
+  .t-row.selected:has(.t-main:focus-visible), .nav-item.active:focus-visible { outline-color: white; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media (prefers-contrast: more) {
+    :root[data-appearance] {
+      --label-secondary: var(--label-primary); --label-tertiary: var(--label-primary);
+      --separator: var(--label-secondary); --separator-strong: var(--label-primary);
+      --card-border: var(--label-secondary); --row-selected-sub: white;
+    }
+    .apple-switch { box-shadow: inset 0 0 0 1px var(--label-primary); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .sidebar, .ctx-menu, .toast { background: var(--bg-card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  }
   .modal {
     width: 512px;
     max-width: 92vw;
@@ -1487,9 +1573,9 @@
     color: var(--label-primary);
     cursor: default;
   }
-  .ctx-item:hover { background: var(--sys-blue); color: #ffffff; }
+  .ctx-item:is(:hover, :focus-visible) { background: var(--sys-blue); color: #ffffff; outline: none; }
   .ctx-item.danger { color: var(--sys-red); }
-  .ctx-item.danger:hover { background: var(--sys-red); color: #ffffff; }
+  .ctx-item.danger:is(:hover, :focus-visible) { background: #bd322b; color: #ffffff; }
   .ctx-sep { height: 1px; background: var(--separator); margin: 4px 6px; }
 
   .empty-card {
@@ -1526,39 +1612,36 @@
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .toast.err { color: var(--sys-red); }
 
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(142, 142, 147, 0.28);
-    border: 2px solid transparent;
-    background-clip: content-box;
-    border-radius: 99px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(142, 142, 147, 0.48);
-    border: 2px solid transparent;
-    background-clip: content-box;
-  }
+  dialog { margin: auto; color: var(--label-primary); border: 0; border-radius: 16px; padding: 22px;
+    box-shadow: var(--sheet-shadow); background: var(--bg-canvas); text-align: center; width: 330px; overflow-wrap: anywhere; }
+  dialog::backdrop { background: rgba(0,0,0,0.22); }
+  dialog strong { font-size: 15px; }
+  dialog p { font-size: 12px; margin: 8px 0 18px; }
+  dialog form > div { display: flex; gap: 10px; }
+  dialog .btn { flex: 1; }
+  .seg-btn { padding-inline: 5px; }
+  .form-input, .form-textarea, .code-box, .log-console, .env-table { -webkit-user-select: text; user-select: text; }
+  body { -webkit-user-select: none; }
 </style>
 </head>
 <body>
 <div class="app">
   <!-- Floating Liquid Glass Sidebar Card (macOS 26 Tahoe Style) -->
   <div class="sidebar-rail">
-    <aside class="sidebar">
+    <nav class="sidebar" aria-label="Deployments">
       <div class="sidebar-top" data-drag="1">
         <div class="search-wrap" id="search-wrap">
           <span class="search-icon">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
           </span>
-          <input id="search-input" class="search-input" type="text" placeholder="Search" />
-          <span class="search-kbd">⌘K</span>
-          <button class="search-clear" id="search-clear" title="Clear">×</button>
+          <input id="search-input" class="search-input" type="text" placeholder="Search" aria-label="Search deployments" />
+          <span class="search-kbd" aria-hidden="true">⌘F</span>
+          <button class="search-clear" id="search-clear" aria-label="Clear search"><svg viewBox="0 0 16 16" width="13" height="13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m5 5 6 6m0-6-6 6"/></svg></button>
         </div>
       </div>
 
       <div class="sidebar-scroll">
-        <div class="nav-item active" data-view="active">
+        <button class="nav-item active" data-view="active" aria-current="page">
           <span class="nav-left">
             <span class="sq-icon sq-green">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="5.2"/><circle cx="8" cy="8" r="1.9" fill="currentColor" stroke="none"/></svg>
@@ -1566,8 +1649,8 @@
             Active
           </span>
           <span class="nav-count" id="cnt-active">0</span>
-        </div>
-        <div class="nav-item" data-view="pinned">
+        </button>
+        <button class="nav-item" data-view="pinned">
           <span class="nav-left">
             <span class="sq-icon sq-orange">
               <svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.4 2.4h5.2l-.75 3.9 2.15 1.9v1.3H8.7V13.8H7.3V9.5H4V8.2l2.15-1.9-.75-3.9Z"/></svg>
@@ -1575,8 +1658,8 @@
             Pinned
           </span>
           <span class="nav-count" id="cnt-pinned">0</span>
-        </div>
-        <div class="nav-item" data-view="attention">
+        </button>
+        <button class="nav-item" data-view="attention">
           <span class="nav-left">
             <span class="sq-icon sq-red">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.4 13.8 12.8H2.2L8 2.4Z"/><path d="M8 6.2v3"/><circle cx="8" cy="11.1" r="0.65" fill="currentColor" stroke="none"/></svg>
@@ -1584,11 +1667,11 @@
             Attention
           </span>
           <span class="nav-count" id="cnt-attention">0</span>
-        </div>
+        </button>
 
-        <div class="nav-gap"></div>
+        <div class="nav-heading">Sources</div>
 
-        <div class="nav-item" data-view="process">
+        <button class="nav-item" data-view="process">
           <span class="nav-left">
             <span class="sq-icon sq-blue">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.5 2 1.6-2 1.6M8.5 10h2.5"/></svg>
@@ -1596,8 +1679,8 @@
             Processes
           </span>
           <span class="nav-count" id="cnt-process">0</span>
-        </div>
-        <div class="nav-item" data-view="docker">
+        </button>
+        <button class="nav-item" data-view="docker">
           <span class="nav-left">
             <span class="sq-icon sq-cyan">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 13.3 5v6L8 13.8 2.7 11V5L8 2.2Z"/><path d="M2.7 5 8 7.8 13.3 5M8 7.8v6"/></svg>
@@ -1605,8 +1688,8 @@
             Containers
           </span>
           <span class="nav-count" id="cnt-docker">0</span>
-        </div>
-        <div class="nav-item" data-view="brew">
+        </button>
+        <button class="nav-item" data-view="brew">
           <span class="nav-left">
             <span class="sq-icon sq-orange">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.6h7v5.8a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5.6Z"/><path d="M10.5 6.9h1.3a1.5 1.5 0 0 1 0 3h-1.3"/></svg>
@@ -1614,8 +1697,8 @@
             Homebrew
           </span>
           <span class="nav-count" id="cnt-brew">0</span>
-        </div>
-        <div class="nav-item" data-view="launchd">
+        </button>
+        <button class="nav-item" data-view="launchd">
           <span class="nav-left">
             <span class="sq-icon sq-purple">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.3v1.6M8 12.1v1.6M2.3 8h1.6M12.1 8h1.6M4 4l1.1 1.1M10.9 10.9 12 12M12 4l-1.1 1.1M5.1 10.9 4 12"/></svg>
@@ -1623,11 +1706,11 @@
             LaunchAgents
           </span>
           <span class="nav-count" id="cnt-launchd">0</span>
-        </div>
+        </button>
 
-        <div class="nav-gap"></div>
+        <div class="nav-heading">Monitoring</div>
 
-        <div class="nav-item" data-view="events">
+        <button class="nav-item" data-view="events">
           <span class="nav-left">
             <span class="sq-icon sq-pink">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.1 2.3 7.2 1.8-4.5 1.2 1.4h3"/></svg>
@@ -1635,8 +1718,8 @@
             Activity
           </span>
           <span class="nav-count" id="cnt-events">0</span>
-        </div>
-        <div class="nav-item" data-view="system">
+        </button>
+        <button class="nav-item" data-view="system">
           <span class="nav-left">
             <span class="sq-icon sq-gray">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M2.2 8s2.2-3.6 5.8-3.6S13.8 8 13.8 8s-2.2 3.6-5.8 3.6S2.2 8 2.2 8Z"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>
@@ -1644,20 +1727,20 @@
             System
           </span>
           <span class="nav-count" id="cnt-system">0</span>
-        </div>
+        </button>
       </div>
 
       <div class="sidebar-footer">
-        <div class="nav-item" data-view="settings" style="margin-bottom:0">
+        <button class="nav-item" data-view="settings" style="margin-bottom:0">
           <span class="nav-left">
             <span class="sq-icon sq-gray">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.3"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
             </span>
             Settings
           </span>
-        </div>
+        </button>
       </div>
-    </aside>
+    </nav>
   </div>
 
   <!-- Main Content -->
@@ -1665,14 +1748,14 @@
     <header class="toolbar" data-drag="1">
       <div class="toolbar-left">
         <div class="toolbar-title-line">
-          <span class="toolbar-status-dot" id="tb-status-dot"></span>
-          <div class="toolbar-title" id="view-title">Active</div>
+          <span class="toolbar-status-dot" id="tb-status-dot" aria-hidden="true"></span>
+          <h1 class="toolbar-title" id="view-title">Active</h1>
         </div>
         <div class="toolbar-subtitle" id="view-subtitle">Scanning Mac…</div>
       </div>
 
       <div class="toolbar-right">
-        <select id="sort-select" class="mac-select" title="Sort deployments">
+        <select id="sort-select" class="mac-select" title="Sort deployments" aria-label="Sort deployments">
           <option value="default">Status</option>
           <option value="name">Name</option>
           <option value="port">Port</option>
@@ -1681,15 +1764,15 @@
         </select>
 
         <div class="glass-capsule">
-          <button class="cap-btn" id="btn-health-all" title="Run HTTP health checks">
+          <button class="cap-btn" id="btn-health-all" aria-label="Run HTTP health checks" title="Run HTTP health checks">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8.5h2.5l1.6-4.2 2.4 7.4 1.8-4.7 1.2 1.5h2.9"/></svg>
           </button>
           <span class="cap-sep"></span>
-          <button class="cap-btn" id="btn-refresh" title="Refresh (⌘R)">
+          <button class="cap-btn" id="btn-refresh" aria-label="Refresh" aria-keyshortcuts="Meta+R" title="Refresh (⌘R)">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M13.3 8a5.3 5.3 0 1 1-1.3-3.5"/><path d="M13.3 2.7v2.4h-2.4"/></svg>
           </button>
           <span class="cap-sep" id="insp-sep"></span>
-          <button class="cap-btn" id="btn-toggle-insp" title="Toggle Inspector (⌘I)">
+          <button class="cap-btn" id="btn-toggle-insp" aria-label="Toggle Inspector" aria-controls="inspector" aria-keyshortcuts="Meta+I" title="Toggle Inspector (⌘I)">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M10.2 2.5v11"/></svg>
           </button>
         </div>
@@ -1703,18 +1786,18 @@
 
     <section class="workspace">
       <div class="canvas-pane" id="canvas-pane">
-        <div class="canvas-inner" id="canvas-inner"></div>
+        <div class="canvas-inner" id="canvas-inner"><div class="empty-card" role="status">Looking for local deployments…</div></div>
       </div>
 
       <!-- Floating Inspector Card -->
-      <aside class="inspector hidden" id="inspector">
+      <aside class="inspector hidden" id="inspector" aria-label="Deployment inspector">
         <div class="insp-header">
           <div class="insp-title-row">
-            <div style="min-width:0">
+            <div class="insp-identity"><span id="insp-icon" class="sq-icon" aria-hidden="true"></span><div style="min-width:0">
               <div class="insp-title" id="insp-title">Deployment</div>
-              <div class="insp-sub" id="insp-subtitle"></div>
+              <div class="insp-sub" id="insp-subtitle"></div></div>
             </div>
-            <button class="btn-ghost-icon" id="btn-close-insp" title="Close Inspector (Esc)">
+            <button class="btn-ghost-icon" id="btn-close-insp" aria-label="Close Inspector" title="Close Inspector (Esc)">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg>
             </button>
           </div>
@@ -1722,15 +1805,15 @@
         </div>
 
         <div class="insp-tabs-wrap">
-          <div class="segmented" id="insp-tabs">
-            <button class="seg-btn active" data-tab="overview">Overview</button>
-            <button class="seg-btn" data-tab="health">Health</button>
-            <button class="seg-btn" data-tab="logs">Logs</button>
-            <button class="seg-btn" data-tab="env">Env</button>
+          <div class="segmented" id="insp-tabs" role="tablist" aria-label="Inspector section">
+            <button class="seg-btn active" role="tab" id="tab-overview" aria-controls="insp-body" data-tab="overview">Overview</button>
+            <button class="seg-btn" role="tab" id="tab-health" aria-controls="insp-body" data-tab="health">Health</button>
+            <button class="seg-btn" role="tab" id="tab-logs" aria-controls="insp-body" data-tab="logs">Logs</button>
+            <button class="seg-btn" role="tab" id="tab-env" aria-controls="insp-body" data-tab="env">Environment</button>
           </div>
         </div>
 
-        <div class="insp-body" id="insp-body"></div>
+        <div class="insp-body" id="insp-body" role="tabpanel" tabindex="0"></div>
       </aside>
     </section>
   </main>
@@ -1821,8 +1904,16 @@
   </div>
 </div>
 
-<div class="ctx-menu" id="ctx-menu"></div>
-<div class="toast" id="toast"></div>
+<div class="ctx-menu" id="ctx-menu" role="menu"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+  <form method="dialog">
+    <strong id="confirm-title"></strong>
+    <p id="confirm-message"></p>
+    <div><button class="btn" value="cancel" autofocus>Cancel</button>
+      <button class="btn btn-danger" value="accept" id="confirm-accept"></button></div>
+  </form>
+</dialog>
 
 <script>
 (() => {
@@ -1859,6 +1950,18 @@
   // IPC Bridge
   let reqSeq = 1;
   const pending = new Map();
+
+  function confirmAction(title, message, action) {
+    const dialog = document.getElementById("confirmation");
+    document.getElementById("confirm-title").textContent = title;
+    document.getElementById("confirm-message").textContent = message;
+    document.getElementById("confirm-accept").textContent = action;
+    dialog.returnValue = "";
+    dialog.showModal();
+    return new Promise(resolve => {
+      dialog.onclose = () => resolve(dialog.returnValue === "accept");
+    });
+  }
 
   function rpc(cmd, payload = {}) {
     return new Promise((resolve, reject) => {
@@ -1944,11 +2047,16 @@
 
   window.__deploydeckSelect = (key) => {
     if (!state.snapshot) { window.__initialKey = key; return; }
-    if (state.view === "settings" || state.view === "events") setView("active");
-    state.selectedKey = key;
+    searchInput.value = state.search = "";
+    searchWrap.classList.remove("has-value");
+    const target = state.snapshot.deployments.find(d => d.key === key);
+    if (["settings", "events"].includes(state.view) || !filteredDeployments().some(d => d.key === key)) {
+      setView(target?.is_system_noise ? "system" : target?.status === "stopped" && !target.pinned ? target.source : "active");
+    }
     state.inspectorTab = "overview";
-    renderAll();
-    loadInspection(key);
+    if (target?.source === "process" && !target.pinned) state.expandedGroups.add("group:" + target.name);
+    selectDeployment(target ? key : null);
+    focusRow(renderedRows?.rows.find(row => row.key === key));
   };
 
   window.__deploydeckError = message => showToast(message, true);
@@ -2135,11 +2243,17 @@
     state.view = view;
     document.querySelectorAll(".nav-item").forEach((n) => {
       n.classList.toggle("active", n.dataset.view === view);
+      if (n.dataset.view === view) n.setAttribute("aria-current", "page");
+      else n.removeAttribute("aria-current");
     });
-    if (view === "settings" || view === "events") state.selectedKey = null;
     if (changed) {
+      state.selectedKey = null;
+      resetInspection();
+      closeContextMenu();
       const root = document.getElementById("canvas-inner");
-      if (root) root.dataset.lastHtml = "";
+      root.classList.toggle("preferences", view === "settings");
+      renderedRows = null;
+      lastCanvas = null;
       const pane = document.getElementById("canvas-pane");
       if (pane) pane.scrollTop = 0;
     }
@@ -2163,10 +2277,9 @@
     document.getElementById("cnt-events").textContent = events.length;
     document.getElementById("cnt-system").textContent = deployments.filter((d) => d.is_system_noise).length;
 
-    // Single authoritative toolbar summary (no duplicate ribbons or wasted hero card)
     document.getElementById("view-title").textContent = VIEW_TITLES[state.view] || "Deployments";
     const statusDot = document.getElementById("tb-status-dot");
-    statusDot.style.display = state.view === "settings" ? "none" : "";
+    statusDot.style.display = ["settings", "events"].includes(state.view) ? "none" : "";
     statusDot.classList.toggle("warn", summary.attention_count > 0);
 
     if (state.view === "settings") {
@@ -2185,7 +2298,8 @@
     }
 
     const isList = state.view !== "settings" && state.view !== "events";
-    document.getElementById("sort-select").style.display = isList ? "" : "none";
+    document.querySelector(".toolbar-right").hidden = !isList;
+    document.getElementById("btn-toggle-insp").setAttribute("aria-pressed", !!getSelectedDeployment());
     document.getElementById("btn-toggle-insp").style.display = isList ? "" : "none";
     document.getElementById("insp-sep").style.display = isList ? "" : "none";
     document.getElementById("btn-toggle-insp").classList.toggle("active", !!getSelectedDeployment());
@@ -2194,16 +2308,21 @@
     renderInspector();
   }
 
+  let lastCanvas = null;
+  let renderedRows = null;
   function renderCanvas() {
+    if (!state.snapshot) return;
     const pane = document.getElementById("canvas-pane");
     const root = document.getElementById("canvas-inner");
     const { summary, events } = state.snapshot;
 
     function commitCanvasHtml(nextHtml) {
-      if (root.dataset.lastHtml === nextHtml) return false;
+      if (lastCanvas === nextHtml) return false;
+      const focusId = root.contains(document.activeElement) ? document.activeElement.id : null;
       const prevScroll = pane ? pane.scrollTop : 0;
       root.innerHTML = nextHtml;
-      root.dataset.lastHtml = nextHtml;
+      lastCanvas = nextHtml;
+      if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
       if (pane) pane.scrollTop = prevScroll;
       return true;
     }
@@ -2212,7 +2331,7 @@
       const mcpConfig = JSON.stringify({
         mcpServers: {
           deploydeck: {
-            command: "/Users/you/Applications/DeployDeck.app/Contents/MacOS/deploydeck",
+            command: window.__executablePath || "/Applications/DeployDeck.app/Contents/MacOS/deploydeck",
             args: ["mcp"]
           }
         }
@@ -2329,15 +2448,15 @@
                 <div class="pref-title">Appearance</div>
               </div>
               <div class="thumb-group">
-                <button class="thumb-btn ${state.appearance === "system" ? "active" : ""}" data-app="system">
+                <button class="thumb-btn ${state.appearance === "system" ? "active" : ""}" id="pref-app-system" data-app="system">
                   <div class="thumb-frame">${thumbAutoSvg}</div>
                   <span>Auto</span>
                 </button>
-                <button class="thumb-btn ${state.appearance === "light" ? "active" : ""}" data-app="light">
+                <button class="thumb-btn ${state.appearance === "light" ? "active" : ""}" id="pref-app-light" data-app="light">
                   <div class="thumb-frame">${thumbLightSvg}</div>
                   <span>Light</span>
                 </button>
-                <button class="thumb-btn ${state.appearance === "dark" ? "active" : ""}" data-app="dark">
+                <button class="thumb-btn ${state.appearance === "dark" ? "active" : ""}" id="pref-app-dark" data-app="dark">
                   <div class="thumb-frame">${thumbDarkSvg}</div>
                   <span>Dark</span>
                 </button>
@@ -2349,11 +2468,11 @@
                 <div class="pref-desc">Choose your preferred look for Liquid Glass.</div>
               </div>
               <div class="thumb-group">
-                <button class="thumb-btn ${state.glass === "clear" ? "active" : ""}" data-glass-opt="clear">
+                <button class="thumb-btn ${state.glass === "clear" ? "active" : ""}" id="pref-glass-opt-clear" data-glass-opt="clear">
                   <div class="thumb-frame">${thumbClearSvg}</div>
                   <span>Clear</span>
                 </button>
-                <button class="thumb-btn ${state.glass === "tinted" ? "active" : ""}" data-glass-opt="tinted">
+                <button class="thumb-btn ${state.glass === "tinted" ? "active" : ""}" id="pref-glass-opt-tinted" data-glass-opt="tinted">
                   <div class="thumb-frame">${thumbTintedSvg}</div>
                   <span>Tinted</span>
                 </button>
@@ -2372,7 +2491,7 @@
               <div class="color-picker-wrap">
                 <div class="color-dots">
                   ${accentColors.map((c) => `
-                    <button class="color-dot-btn ${state.accent === c.id ? "active" : ""}" data-accent-opt="${c.id}" title="${c.label}">
+                    <button class="color-dot-btn ${state.accent === c.id ? "active" : ""}" id="pref-accent-${c.id}" data-accent-opt="${c.id}" aria-label="${c.label}" title="${c.label}">
                       <span class="color-dot" style="background:${c.swatch}"></span>
                     </button>
                   `).join("")}
@@ -2385,23 +2504,23 @@
                 <div class="pref-title">Sidebar icon style</div>
               </div>
               <div class="icon-style-group">
-                <button class="icon-style-btn ${state.iconStyle === "default" ? "active" : ""}" data-icon-opt="default">
+                <button class="icon-style-btn ${state.iconStyle === "default" ? "active" : ""}" id="pref-icon-opt-default" data-icon-opt="default">
                   <div class="icon-style-box"><div class="icon-style-tile ist-default">${iconStyleGlyph}</div></div>
                   <span>Default</span>
                 </button>
-                <button class="icon-style-btn ${state.iconStyle === "dark" ? "active" : ""}" data-icon-opt="dark">
+                <button class="icon-style-btn ${state.iconStyle === "dark" ? "active" : ""}" id="pref-icon-opt-dark" data-icon-opt="dark">
                   <div class="icon-style-box"><div class="icon-style-tile ist-dark">${iconStyleGlyph}</div></div>
                   <span>Dark</span>
                 </button>
-                <button class="icon-style-btn ${state.iconStyle === "clear" ? "active" : ""}" data-icon-opt="clear">
+                <button class="icon-style-btn ${state.iconStyle === "clear" ? "active" : ""}" id="pref-icon-opt-clear" data-icon-opt="clear">
                   <div class="icon-style-box"><div class="icon-style-tile ist-clear">${iconStyleGlyph}</div></div>
                   <span>Clear</span>
                 </button>
-                <button class="icon-style-btn ${state.iconStyle === "tinted" ? "active" : ""}" data-icon-opt="tinted">
+                <button class="icon-style-btn ${state.iconStyle === "tinted" ? "active" : ""}" id="pref-icon-opt-tinted" data-icon-opt="tinted">
                   <div class="icon-style-box"><div class="icon-style-tile ist-tinted">${iconStyleGlyph}</div></div>
                   <span>Tinted</span>
                 </button>
-                <button class="icon-style-btn ${state.iconStyle === "nofill" ? "active" : ""}" data-icon-opt="nofill">
+                <button class="icon-style-btn ${state.iconStyle === "nofill" ? "active" : ""}" id="pref-icon-opt-nofill" data-icon-opt="nofill">
                   <div class="icon-style-box"><div class="icon-style-tile ist-nofill">${iconStyleGlyph}</div></div>
                   <span>No Fill</span>
                 </button>
@@ -2418,21 +2537,21 @@
                 <div class="pref-title">Group similar workers</div>
                 <div class="pref-desc">Collapse 3 or more instances of the same binary into an expandable row.</div>
               </div>
-              <span class="apple-switch ${state.groupSimilar ? "on" : ""}" id="set-group"></span>
+              <button role="switch" class="apple-switch ${state.groupSimilar ? "on" : ""}" id="set-group"></button>
             </div>
             <div class="pref-item">
               <div class="pref-copy">
                 <div class="pref-title">Probe HTTP page titles</div>
                 <div class="pref-desc">Read lightweight &lt;title&gt; tags from local HTTP ports to label generic servers.</div>
               </div>
-              <span class="apple-switch ${summary.http_title_probe_enabled !== false ? "on" : ""}" id="set-title-probe"></span>
+              <button role="switch" class="apple-switch ${summary.http_title_probe_enabled !== false ? "on" : ""}" id="set-title-probe"></button>
             </div>
             <div class="pref-item">
               <div class="pref-copy">
                 <div class="pref-title">Launch at login</div>
                 <div class="pref-desc">Start DeployDeck quietly in the menu bar when you sign in to macOS.</div>
               </div>
-              <span class="apple-switch ${summary.launch_at_login ? "on" : ""}" id="set-login"></span>
+              <button role="switch" class="apple-switch ${summary.launch_at_login ? "on" : ""}" id="set-login"></button>
             </div>
           </div>
         </div>
@@ -2445,7 +2564,7 @@
                 <div class="pref-title">Desktop notifications</div>
                 <div class="pref-desc">Show macOS Notification Center alerts when pinned deployments crash or fail health checks.</div>
               </div>
-              <span class="apple-switch ${summary.notifications_enabled !== false ? "on" : ""}" id="set-notif"></span>
+              <button role="switch" class="apple-switch ${summary.notifications_enabled !== false ? "on" : ""}" id="set-notif"></button>
             </div>
           </div>
         </div>
@@ -2457,7 +2576,7 @@
           </div>
           <div class="card" style="padding:12px 14px">
             <div class="pref-desc" style="margin-bottom:8px">
-              Run <code style="font-family:var(--font-mono)">deploydeck mcp</code> over stdio (read-only by default; pass <code style="font-family:var(--font-mono)">--allow-control</code> to enable start/stop/restart).
+              Connect trusted clients to <code style="font-family:var(--font-mono)">deploydeck mcp</code> over stdio. They can read logs and run health checks. Add <code style="font-family:var(--font-mono)">--allow-control</code> to enable Start, Stop and Restart.
             </div>
             <pre class="code-box" style="margin:0;border:none;padding:10px;background:var(--bg-control)">${esc(mcpConfig)}</pre>
           </div>
@@ -2466,6 +2585,23 @@
 
       if (!commitCanvasHtml(settingsHtml)) return;
 
+      root.querySelectorAll(".thumb-group, .color-dots, .icon-style-group").forEach(group => {
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", group.closest(".pref-item").querySelector(".pref-title").textContent);
+      });
+      root.querySelectorAll(".apple-switch").forEach(b => {
+        b.setAttribute("aria-checked", b.classList.contains("on"));
+        const item = b.closest(".pref-item");
+        b.setAttribute("aria-label", item.querySelector(".pref-title").textContent);
+        const desc = item.querySelector(".pref-desc");
+        if (desc) {
+          desc.id = b.id + "-description";
+          b.setAttribute("aria-describedby", desc.id);
+        }
+      });
+      root.querySelectorAll("[data-app], [data-glass-opt], [data-accent-opt], [data-icon-opt]").forEach(b => {
+        b.setAttribute("aria-pressed", b.classList.contains("active"));
+      });
       root.querySelectorAll("[data-app]").forEach((b) => {
         b.onclick = () => applyAppearance(b.dataset.app, true);
       });
@@ -2537,173 +2673,192 @@
       if (!commitCanvasHtml(eventsHtml)) return;
       const clr = document.getElementById("btn-clear-events");
       if (clr) clr.onclick = async () => {
-        await rpc("clear_events");
-        showToast("Activity history cleared");
+        if (!await confirmAction("Clear activity history?", "This permanently removes all recorded events.", "Clear History")) return;
+        try { await rpc("clear_events"); showToast("Activity history cleared"); }
+        catch (err) { showToast(err.message, true); }
       };
       return;
     }
 
-    // Deployment Views — Compact Column-Aligned Grouped Tables
     const items = filteredDeployments();
+    const focused = document.activeElement.closest(".t-row");
+    const attention = state.view === "active" ? summary.attention_count : 0;
+    const banner = attention ? `
+      <button class="attention-banner" id="banner-attention">
+        <span>${attention} deployment${attention === 1 ? " needs" : "s need"} attention</span>
+        ${IC.chevRight}
+      </button>` : "";
+    if (!items.length) {
+      renderedRows = null;
+      const searching = !!state.search.trim();
+      const [title, hint] = searching
+        ? ["No Results", "Try a different name, port, or project folder."]
+        : state.view === "docker" && !summary.docker_available
+        ? ["Docker Is Offline", "Start Docker or Colima to see containers here."]
+        : state.view === "pinned"
+        ? ["No Pinned Deployments", "Pin a service or register a deployment to keep it here when it stops."]
+        : state.view === "attention"
+        ? ["All Clear", "No deployments need attention."]
+        : ["No Deployments", "Services appear here automatically when detected."];
+      if (commitCanvasHtml(banner + `<div class="empty-card">
+        <div class="empty-symbol">${searching ? document.querySelector(".search-icon").innerHTML : sourceIcon(state.view)}</div>
+        <strong>${title}</strong><span>${hint}</span>
+        ${searching ? '<button class="btn" id="empty-clear">Clear Search</button>' : ""}
+      </div>`)) {
+        document.getElementById("empty-clear")?.addEventListener("click", () => document.getElementById("search-clear").click());
+      }
+      if (focused) searchInput.focus();
+      return;
+    }
+
     const sections = [];
-
-    // Only show alert banner when something actually needs attention!
-    if (state.view === "active" && summary.attention_count > 0) {
-      sections.push(`
-        <div class="attention-banner" id="banner-attention">
-          <span>${summary.attention_count} deployment${summary.attention_count === 1 ? "" : "s"} crashed, degraded, or stopped</span>
-          <span style="font-size:11.5px;opacity:0.9">View Attention →</span>
-        </div>
-      `);
+    function section(title, entries) {
+      if (entries.length) sections.push({ title, rows: groupedRows(entries) });
     }
-
-    if (items.length === 0) {
-      let hint = "No matching deployments found.";
-      if (state.view === "docker" && !summary.docker_available) hint = "Docker or Colima daemon is not currently running.";
-      else if (state.view === "pinned") hint = "Pin any discovered service or click Register to track crashes, uptime, and restart commands.";
-      else if (state.view === "attention") hint = "Everything looks healthy right now.";
-      sections.push(`<div class="card"><div class="empty-card"><strong>Nothing Here</strong><span>${esc(hint)}</span></div></div>`);
-    } else if (state.view === "active") {
-      const pinnedItems = items.filter((d) => d.pinned);
-      const liveItems = items.filter((d) => !d.pinned);
-      if (pinnedItems.length > 0) sections.push(renderGroupedTable("Pinned", pinnedItems));
-      if (liveItems.length > 0) sections.push(renderGroupedTable(pinnedItems.length > 0 ? "Discovered Services" : "Running Services", liveItems));
+    if (state.view === "active") {
+      section("Pinned", items.filter(d => d.pinned));
+      section(sections.length ? "Discovered" : "Running Services", items.filter(d => !d.pinned));
     } else {
-      sections.push(renderGroupedTable(`${VIEW_TITLES[state.view] || "Services"} (${items.length})`, items));
+      section(VIEW_TITLES[state.view], items);
     }
 
-    if (!commitCanvasHtml(sections.join(""))) return;
-
-    const attBanner = document.getElementById("banner-attention");
-    if (attBanner) attBanner.onclick = () => setView("attention");
-
-    root.querySelectorAll("[data-group]").forEach((el) => {
-      el.onclick = () => {
-        const g = el.dataset.group;
-        if (state.expandedGroups.has(g)) state.expandedGroups.delete(g);
-        else state.expandedGroups.add(g);
-        renderCanvas();
-      };
-    });
-
-    root.querySelectorAll(".t-row[data-key]").forEach((el) => {
-      el.onclick = (e) => {
-        if (e.target.closest("[data-action]")) return;
-        const key = el.dataset.key;
-        state.selectedKey = key;
-        renderAll();
-        loadInspection(key);
-      };
-      el.oncontextmenu = (e) => {
-        e.preventDefault();
-        const key = el.dataset.key;
-        state.selectedKey = key;
-        renderAll();
-        loadInspection(key);
-        openContextMenu(e.clientX, e.clientY, key);
-      };
-    });
-
-    root.querySelectorAll("[data-action]").forEach((el) => {
-      el.onclick = async (e) => {
-        e.stopPropagation();
-        await runRowAction(el.dataset.action, el.dataset.key, el.dataset.url);
-      };
-    });
-  }
-
-  function renderGroupedTable(title, items) {
-    const rowsHtml = [];
-    if (state.groupSimilar) {
-      const buckets = new Map();
-      for (const d of items) {
-        const gKey = d.source === "process" && !d.pinned ? `grp:${d.name}` : `single:${d.key}`;
-        if (!buckets.has(gKey)) buckets.set(gKey, []);
-        buckets.get(gKey).push(d);
-      }
-
-      for (const [gKey, list] of buckets.entries()) {
-        if (list.length >= 3 && gKey.startsWith("grp:")) {
-          const expanded = state.expandedGroups.has(gKey);
-          const ports = list.map((x) => x.primary_port).filter(Boolean).sort((a, b) => a - b);
-          const portLabel = ports.length > 1 ? `:${ports[0]}–${ports[ports.length - 1]}` : (ports[0] ? `:${ports[0]}` : "—");
-          const totalMem = list.reduce((a, b) => a + (b.memory_mb || 0), 0);
-          const totalCpu = list.reduce((a, b) => a + (b.cpu_percent || 0), 0);
-          const first = list[0];
-          const grpStatus = list.some((x) => x.status === "crashed" || x.status === "error")
-            ? "crashed"
-            : list.some((x) => x.status === "degraded")
-            ? "degraded"
-            : "running";
-          const subBits = [
-            first.git ? `${first.git.branch}@${first.git.commit}` : null,
-            first.cwd || first.command || null,
-          ].filter(Boolean);
-
-          rowsHtml.push(`
-            <div class="t-row" data-group="${esc(gKey)}">
-              <div class="t-main">
-                <span class="gutter grp-chev">${expanded ? IC.chevDown : IC.chevRight}</span>
-                <span class="status-dot ${grpStatus}"></span>
-                <span class="src-glyph">${IC.process}</span>
-                <div class="t-meta">
-                  <div class="t-line1">
-                    <span class="t-name">${esc(first.name)}</span>
-                    <span class="pill pill-count">${list.length}×</span>
-                    ${first.framework ? `<span class="pill pill-fw">${esc(first.framework)}</span>` : ""}
-                  </div>
-                  <div class="t-sub">${esc(subBits.join(" · "))}</div>
-                </div>
-              </div>
-              <div class="t-port-col">
-                <span class="port-pill" style="cursor:default">${esc(portLabel)}</span>
-              </div>
-              <div class="t-res-col">
-                <div class="t-res">
-                  <span>${fmtMem(totalMem)}</span>
-                  <span>${totalCpu.toFixed(1)}% · ${fmtUptime(first.uptime_secs)}</span>
-                </div>
-              </div>
-            </div>
-          `);
-          if (expanded) {
-            for (const d of list) rowsHtml.push(renderDepRow(d, true));
-          }
-        } else {
-          for (const d of list) rowsHtml.push(renderDepRow(d, false));
+    // A metrics tick normally changes just a handful of text nodes. Preserve the
+    // actual controls, focus and scroll position unless the ordering changes.
+    const rows = sections.flatMap(section => section.rows);
+    const structure = [banner, ...sections.map(part => [part.title, part.rows.length])];
+    const signature = JSON.stringify(structure);
+    if (renderedRows && renderedRows.signature === signature &&
+        rows.every((r, i) => r.key === renderedRows.rows[i].key && r.child === renderedRows.rows[i].child)) {
+      rows.forEach((r, i) => {
+        const prev = renderedRows.rows[i];
+        const el = prev.el;
+        if (prev.label !== r.label) {
+          el.outerHTML = renderRow(r);
+          return;
         }
-      }
+        r.el = el;
+        if (r.memory !== prev.memory) el.querySelector(".t-res span").textContent = r.memory;
+        if (r.usage !== prev.usage) el.querySelector(".t-res span:last-child").textContent = r.usage;
+        if (r.selected !== prev.selected) markSelected(el, r.selected);
+      });
+      if (rows.some(r => !r.el)) bindRows(root, rows);
     } else {
-      for (const d of items) rowsHtml.push(renderDepRow(d, false));
-    }
-
-    return `
-      <div class="settings-section">
-        <div class="settings-section-head"><span>${esc(title)}</span></div>
-        <div class="card">
-          <div class="tbl-head">
-            <div>Deployment</div>
-            <div class="r">Port</div>
-            <div class="r">Resources</div>
+      lastCanvas = null;
+      root.innerHTML = banner + sections.map(({ title, rows }) => `
+        <section class="settings-section" aria-label="${esc(title)}">
+          <div class="settings-section-head"><span>${esc(title)}</span></div>
+          <div class="card">
+            <div class="tbl-head">
+              <div>Deployment</div><div class="tbl-status">Status</div>
+              <div class="r">Port</div><div class="r tbl-res">Resources</div>
+            </div>
+            ${rows.map(renderRow).join("")}
           </div>
-          ${rowsHtml.join("")}
-        </div>
-      </div>
-    `;
+        </section>`).join("");
+      bindRows(root, rows);
+    }
+    // Keep one Tab stop in the list. Stable deployment keys retain focus when
+    // health labels change, the list is re-sorted, or a group expands.
+    const old = renderedRows?.tabStop;
+    const focusedKey = focused?.dataset.key || focused?.dataset.group;
+    const tabStop = rows.find(r => r.key === focusedKey) || rows.find(r => r.selected) ||
+      rows.find(r => r.key === old?.key) || rows[0];
+    if (old?.el !== tabStop.el) {
+      if (old) old.el.firstElementChild.tabIndex = -1;
+      tabStop.el.firstElementChild.tabIndex = 0;
+    }
+    renderedRows = { signature, rows, tabStop };
+    if (focused && !focused.isConnected) focusRow(tabStop);
   }
 
-  function renderDepRow(d, isChild) {
-    const selected = d.key === state.selectedKey ? " selected" : "";
-    const childCls = isChild ? " child-row" : "";
+  function focusRow(row) {
+    if (!row) return;
+    if (row !== renderedRows.tabStop) {
+      renderedRows.tabStop.el.firstElementChild.tabIndex = -1;
+      row.el.firstElementChild.tabIndex = 0;
+      renderedRows.tabStop = row;
+    }
+    row.el.firstElementChild.focus({preventScroll:true});
+    row.el.scrollIntoView({block:"nearest"});
+  }
+
+  function markSelected(el, selected) {
+    el.classList.toggle("selected", selected);
+    el.firstElementChild.setAttribute("aria-pressed", selected);
+  }
+
+  function bindRows(root, rows) {
+    root.querySelectorAll(".t-row").forEach((el, i) => {
+      rows[i].el = el;
+    });
+  }
+
+  function groupedRows(items) {
+    const buckets = new Map();
+    for (const d of items) {
+      const g = state.groupSimilar && d.source === "process" && !d.pinned ? "group:" + d.name : "key:" + d.key;
+      if (!buckets.has(g)) buckets.set(g, []);
+      buckets.get(g).push(d);
+    }
+    const rows = [];
+    for (const [key, list] of buckets) {
+      const grouped = list.length >= 3 && key.startsWith("group:");
+      if (grouped) {
+        const expanded = state.expandedGroups.has(key);
+        const ports = list.map(d => d.primary_port).filter(Boolean).sort((a,b) => a - b);
+        const port = !ports.length ? "—" : ports.length === 1 ? `:${ports[0]}` : `${ports[0]}–${ports[ports.length-1]}`;
+        const first = list[0];
+        const status = list.find(d => ["crashed","error"].includes(d.status))?.status ||
+          (list.some(d => d.status === "degraded") ? "degraded" : "running");
+        const memory = fmtMem(list.reduce((n,d) => n + d.memory_mb, 0));
+        const usage = list.reduce((n,d) => n + d.cpu_percent, 0).toFixed(1) + "% CPU";
+        const secondary = first.cwd || first.command || "";
+        rows.push({key, group:true, expanded, count:list.length, name:first.name, secondary,
+          status, port, memory, usage, label:JSON.stringify([expanded, list.length, secondary, status, port])});
+        if (!expanded) continue;
+      }
+      for (const d of list) {
+        const up = d.status === "running" || d.status === "degraded";
+        const showUsage = up && (d.memory_mb > 0 || d.uptime_secs != null);
+        const memory = showUsage ? fmtMem(d.memory_mb) : "—";
+        const usage = showUsage ? `${d.cpu_percent.toFixed(1)}% · ${fmtUptime(d.uptime_secs)}` : "";
+        const secondary = [
+          d.http_title && d.http_title.toLowerCase() !== d.name.toLowerCase() ? d.http_title : null,
+          d.git ? `${d.git.branch}@${d.git.commit}${d.git.dirty ? "*" : ""}` : null,
+          d.notes || d.cwd || d.command,
+        ].filter(Boolean).join(" · ");
+        const lan = up && isLanExposed(d);
+        const label = JSON.stringify([d.name, d.status, d.pinned, d.source, d.primary_port, d.ports.length,
+          d.url, d.framework, lan, secondary, d.health?.last_ok, d.health?.last_latency_ms, !!d.health_url, !!d.start_cmd]);
+        rows.push({key:d.key, d, child:grouped, selected: d.key === state.selectedKey,
+          label, secondary, lan, memory, usage});
+      }
+    }
+    return rows;
+  }
+
+  function renderRow(row) {
+    if (!row.group) return renderDepRow(row);
+    const {key, expanded, name, count, status, secondary, port, memory, usage} = row;
+    return `
+      <div class="t-row" data-group="${esc(key)}">
+        <button class="t-main" tabindex="-1" aria-expanded="${expanded}" aria-label="${esc(name)}, ${count} workers, ${status}">
+          <span class="gutter grp-chev">${expanded ? IC.chevDown : IC.chevRight}</span>
+          <span class="status-dot ${status}"></span>
+          <span class="src-glyph">${IC.process}</span>
+          <span class="t-meta">
+            <span class="t-line1"><span class="t-name">${esc(name)}</span><span class="pill pill-count">${count}×</span></span>
+            <span class="t-sub">${esc(secondary)}</span>
+          </span>
+        </button>
+        <div class="t-status"><span class="status-dot ${status}"></span>${status}</div>
+        <div class="t-port-col"><span class="port-pill" style="cursor:default">${esc(port)}</span></div>
+        <div class="t-res-col"><div class="t-res"><span>${memory}</span><span>${usage}</span></div></div>
+      </div>`;
+  }
+
+  function renderDepRow({ d, child, selected, lan, secondary, memory, usage }) {
     const isUp = d.status === "running" || d.status === "degraded";
-    const lan = isUp && isLanExposed(d);
-
-    const subBits = [
-      d.http_title && d.http_title.toLowerCase() !== d.name.toLowerCase() ? d.http_title : null,
-      d.git ? `${d.git.branch}@${d.git.commit}${d.git.dirty ? "*" : ""}` : null,
-      d.notes || d.cwd || d.command || null,
-    ].filter(Boolean);
-
     // At most ONE calm inline pill (priority: LAN warning > framework; launcher stays in Inspector)
     let badgeHtml = "";
     if (lan) {
@@ -2712,79 +2867,153 @@
       badgeHtml = `<span class="pill pill-fw">${esc(d.framework)}</span>`;
     }
 
-    const healthHtml = d.health && d.health.last_ok === true
+    const healthHtml = d.health?.last_ok === true && d.health.last_latency_ms != null
       ? `<span class="health-ms" style="font-family:var(--font-mono);font-size:10px;color:var(--sys-green-text);flex-shrink:0">${d.health.last_latency_ms}ms</span>`
       : d.health && d.health.last_ok === false && (d.pinned || d.health_url)
       ? `<span class="health-ms" style="font-size:10px;font-weight:700;color:var(--sys-red);flex-shrink:0">!</span>`
       : "";
 
     const portHtml = d.primary_port
-      ? `<span class="port-pill" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url || `http://127.0.0.1:${d.primary_port}`)}" title="Open in browser">:${d.primary_port}${d.ports.length > 1 ? `+${d.ports.length - 1}` : ""}</span>`
+      ? `<button class="port-pill" tabindex="-1" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url || `http://127.0.0.1:${d.primary_port}`)}" title="Open in browser" aria-label="Open port ${d.primary_port} in browser">:${d.primary_port}${d.ports.length > 1 ? `+${d.ports.length - 1}` : ""}</button>`
       : `<span style="font-family:var(--font-mono);font-size:11px;color:var(--label-tertiary)">—</span>`;
 
-    const resHtml = isUp && (d.memory_mb > 0 || d.uptime_secs != null)
-      ? `<div class="t-res"><span>${fmtMem(d.memory_mb)}</span><span>${d.cpu_percent.toFixed(1)}% · ${fmtUptime(d.uptime_secs)}</span></div>`
-      : `<div class="t-res"><span style="text-transform:capitalize;color:var(--label-secondary)">${esc(d.status)}</span><span>—</span></div>`;
-
     return `
-      <div class="t-row${selected}${childCls}" data-key="${esc(d.key)}">
-        <div class="t-main">
+      <div class="t-row${selected ? " selected" : ""}${child ? " child-row" : ""}" data-key="${esc(d.key)}">
+        <button class="t-main" tabindex="-1" aria-pressed="${selected}" aria-controls="inspector" aria-keyshortcuts="Shift+F10"
+                aria-label="${esc(d.name)}, ${esc(d.status)}${d.primary_port ? ", port " + d.primary_port : ""}${d.pinned ? ", pinned" : ""}${lan ? ", exposed to local network" : ""}">
           <span class="gutter">${d.pinned ? `<span class="pin-ic" title="Pinned">${IC.pinFill}</span>` : ""}</span>
-          <span class="status-dot ${esc(d.status)}"></span>
+          <span class="status-dot ${esc(d.status)}" title="${esc(d.status)}"></span>
           <span class="src-glyph" title="${esc(d.source)}">${sourceIcon(d.source)}</span>
-          <div class="t-meta">
-            <div class="t-line1">
+          <span class="t-meta">
+            <span class="t-line1">
               <span class="t-name">${esc(d.name)}</span>
+              ${d.status !== "running" ? `<span class="compact-status" style="text-transform:capitalize">${esc(d.status)}</span>` : ""}
               ${badgeHtml}
               ${healthHtml}
-            </div>
-            <div class="t-sub">${esc(subBits.join(" · "))}</div>
-          </div>
-        </div>
+            </span>
+            <span class="t-sub">${esc(secondary)}</span>
+          </span>
+        </button>
+        <div class="t-status"><span class="status-dot ${esc(d.status)}"></span>${esc(d.status)}</div>
         <div class="t-port-col">${portHtml}</div>
         <div class="t-res-col">
-          ${resHtml}
+          <div class="t-res"><span>${memory}</span><span>${usage}</span></div>
           <div class="row-actions">
-            ${d.url ? `<button class="btn-ghost-icon" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url)}" title="Open URL">${IC.open}</button>` : ""}
+            ${d.url ? `<button class="btn-ghost-icon" tabindex="-1" data-action="open" data-key="${esc(d.key)}" data-url="${esc(d.url)}" title="Open URL">${IC.open}</button>` : ""}
             ${isUp
-              ? `<button class="btn-ghost-icon" data-action="restart" data-key="${esc(d.key)}" title="Restart">${IC.restart}</button>
-                 <button class="btn-ghost-icon danger" data-action="stop" data-key="${esc(d.key)}" title="Stop">${IC.stop}</button>`
-              : `<button class="btn-ghost-icon success" data-action="start" data-key="${esc(d.key)}" title="Start">${IC.start}</button>`}
-            <button class="btn-ghost-icon" data-action="pin" data-key="${esc(d.key)}" title="${d.pinned ? "Edit Pinned Entry" : "Pin"}">${d.pinned ? IC.pinFill : IC.pin}</button>
+              ? `<button class="btn-ghost-icon" tabindex="-1" data-action="restart" data-key="${esc(d.key)}" title="${needsCommand(d) ? "Set Start Command…" : "Restart"}">${IC.restart}</button>
+                 <button class="btn-ghost-icon danger" tabindex="-1" data-action="stop" data-key="${esc(d.key)}" title="Stop">${IC.stop}</button>`
+              : `<button class="btn-ghost-icon success" tabindex="-1" data-action="start" data-key="${esc(d.key)}" title="Start">${IC.start}</button>`}
+            <button class="btn-ghost-icon" tabindex="-1" data-action="pin" data-key="${esc(d.key)}" title="${d.pinned ? "Edit Pinned Entry" : "Pin"}">${d.pinned ? IC.pinFill : IC.pin}</button>
           </div>
         </div>
       </div>
     `;
   }
 
-  // Context & Overflow Menu
-  function closeContextMenu() {
-    document.getElementById("ctx-menu").classList.remove("open");
+  function needsCommand(d) {
+    return d?.source === "process" && !d.start_cmd?.trim();
   }
 
-  function openContextMenu(x, y, key) {
+  const canvas = document.getElementById("canvas-inner");
+  canvas.addEventListener("click", e => {
+    const action = e.target.closest("[data-action]");
+    if (action) return runRowAction(action.dataset.action, action.dataset.key, action.dataset.url);
+    if (e.target.closest("#banner-attention")) return setView("attention");
+    const row = e.target.closest(".t-row");
+    if (!row) return;
+    const g = row.dataset.group;
+    if (g) {
+      if (state.expandedGroups.has(g)) state.expandedGroups.delete(g);
+      else state.expandedGroups.add(g);
+      renderCanvas();
+      focusRow(renderedRows?.rows.find(r => r.key === g));
+    } else {
+      selectDeployment(row.dataset.key);
+      focusRow(renderedRows?.rows.find(r => r.key === row.dataset.key));
+    }
+  });
+  canvas.addEventListener("contextmenu", e => {
+    const row = e.target.closest(".t-row[data-key]");
+    if (!row) return;
+    e.preventDefault();
+    selectDeployment(row.dataset.key);
+    openContextMenu(e.clientX, e.clientY, row.dataset.key, row.firstElementChild);
+  });
+
+  function moveInList(e) {
+    const { rows } = renderedRows;
+    const focused = e.target.closest(".t-row");
+    const index = rows.findIndex(r => focused ? r.el === focused : r.key === state.selectedKey);
+    const current = rows[index];
+    let next;
+    if (e.target === searchInput) {
+      next = rows[0];
+    } else if (e.key === "Home") next = rows[0];
+    else if (e.key === "End") next = rows.at(-1);
+    else if (e.key === "ArrowDown") next = rows[index + 1];
+    else if (e.key === "ArrowUp") next = rows[index === -1 ? 0 : index - 1];
+    else if (focused && e.key === "ArrowRight") {
+      if (!current.group) {
+        selectDeployment(current.key);
+        document.querySelector("#insp-tabs .active").focus();
+      } else if (!current.expanded) focused.click();
+      else next = rows[index + 1];
+    } else if (focused && e.key === "ArrowLeft") {
+      if (current.group && current.expanded) focused.click();
+      if (current.child) next = rows.find(r => r.key === "group:" + current.d.name);
+    } else if (focused && !current.group && (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))) {
+      selectDeployment(current.key);
+      const rect = focused.getBoundingClientRect();
+      openContextMenu(rect.left + 12, rect.bottom, current.key, focused.firstElementChild);
+    } else return;
+    e.preventDefault();
+    if (!next) return;
+    if (!next.group) selectDeployment(next.key);
+    focusRow(renderedRows.rows.find(r => r.key === next.key));
+  }
+
+  // Context & Overflow Menu
+  const menu = document.getElementById("ctx-menu");
+  let menuOpener = null;
+
+  function closeContextMenu(restore = false) {
+    if (!menu.classList.contains("open")) return;
+    menu.classList.remove("open");
+    if (menuOpener?.hasAttribute("aria-haspopup")) menuOpener.setAttribute("aria-expanded", "false");
+    if (restore) {
+      if (menuOpener?.isConnected) menuOpener.focus({preventScroll:true});
+      else focusRow(renderedRows?.tabStop);
+    }
+    menuOpener = null;
+  }
+
+  function openContextMenu(x, y, key, opener) {
+    closeContextMenu();
     const dep = state.snapshot?.deployments.find((d) => d.key === key);
     if (!dep) return;
     const isUp = dep.status === "running" || dep.status === "degraded";
-    const menu = document.getElementById("ctx-menu");
+    menuOpener = opener;
+    if (opener.hasAttribute("aria-haspopup")) opener.setAttribute("aria-expanded", "true");
+    menu.setAttribute("aria-label", dep.name + " actions");
     const items = [];
 
     if (dep.url) {
-      items.push(`<div class="ctx-item" data-ctx="open">Open in Browser</div>`);
-      items.push(`<div class="ctx-item" data-ctx="copy_url">Copy URL</div>`);
+      items.push(`<button class="ctx-item" data-ctx="open">Open in Browser</button>`);
+      items.push(`<button class="ctx-item" data-ctx="copy_url">Copy URL</button>`);
     }
-    if (dep.primary_port) items.push(`<div class="ctx-item" data-ctx="copy_port">Copy Port (:${dep.primary_port})</div>`);
-    if (dep.cwd) items.push(`<div class="ctx-item" data-ctx="reveal">Reveal in Finder</div>`);
-    items.push(`<div class="ctx-sep"></div>`);
+    if (dep.primary_port) items.push(`<button class="ctx-item" data-ctx="copy_port">Copy Port (:${dep.primary_port})</button>`);
+    if (dep.cwd) items.push(`<button class="ctx-item" data-ctx="reveal">Reveal in Finder</button>`);
+    if (items.length) items.push(`<div class="ctx-sep" role="separator"></div>`);
     if (isUp) {
-      items.push(`<div class="ctx-item" data-ctx="restart">Restart</div>`);
-      items.push(`<div class="ctx-item danger" data-ctx="stop">Stop</div>`);
-      if (dep.source === "process") items.push(`<div class="ctx-item danger" data-ctx="kill">Force Kill (SIGKILL)…</div>`);
+      items.push(`<button class="ctx-item" data-ctx="restart">${needsCommand(dep) ? "Set Start Command…" : "Restart"}</button>`);
+      items.push(`<button class="ctx-item danger" data-ctx="stop">Stop</button>`);
+      if (dep.source === "process") items.push(`<button class="ctx-item danger" data-ctx="kill">Force Quit…</button>`);
     } else {
-      items.push(`<div class="ctx-item" data-ctx="start">Start</div>`);
+      items.push(`<button class="ctx-item" data-ctx="start">Start</button>`);
     }
-    items.push(`<div class="ctx-sep"></div>`);
-    items.push(`<div class="ctx-item" data-ctx="pin">${dep.pinned ? "Edit Pinned Entry…" : "Pin to Registry…"}</div>`);
+    if (items.length) items.push(`<div class="ctx-sep" role="separator"></div>`);
+    items.push(`<button class="ctx-item" data-ctx="pin">${dep.pinned ? "Edit Pinned Entry…" : "Pin to Registry…"}</button>`);
 
     menu.innerHTML = items.join("");
     menu.classList.add("open");
@@ -2795,21 +3024,24 @@
     menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - mh - 10))}px`;
 
     menu.querySelectorAll("[data-ctx]").forEach((el) => {
+      el.setAttribute("role", "menuitem");
+      el.tabIndex = -1;
       el.onclick = async () => {
-        closeContextMenu();
+        closeContextMenu(true);
         const act = el.dataset.ctx;
         if (act === "copy_port") copyText(String(dep.primary_port));
         else if (act === "reveal") {
           try { await rpc("reveal_path", { path: dep.cwd }); } catch (e) { showToast(e.message, true); }
         } else if (act === "kill") {
-          if (window.confirm(`Force kill "${dep.name}" (PID ${dep.pid}) with SIGKILL?`)) {
-            await runRowAction("kill", dep.key, dep.url);
+          if (await confirmAction(`Force quit “${dep.name}”?`, "The process will stop immediately. Unsaved changes may be lost.", "Force Quit")) {
+            await runRowAction("kill", dep.key, dep.url, dep);
           }
         } else {
-          await runRowAction(act, dep.key, dep.url);
+          await runRowAction(act, dep.key, dep.url, dep);
         }
       };
     });
+    menu.querySelector("button").focus({preventScroll:true});
   }
 
   document.addEventListener("click", (e) => {
@@ -2820,28 +3052,35 @@
     return { key: dep?.key, pid: dep?.pid ?? null, started_at: dep?.started_at ?? null };
   }
 
-  async function runRowAction(act, key, url) {
+  async function runRowAction(act, key, url, original) {
     const dep = state.snapshot?.deployments.find((d) => d.key === key);
     try {
+      if (original && (original.pid !== dep?.pid || original.started_at !== dep?.started_at)) throw new Error("The process changed. Select it again to continue.");
+      const target = processTarget(dep);
+      if (["start","restart"].includes(act) && needsCommand(dep)) {
+        await openRegistryModal(dep);
+        document.getElementById("f-start-cmd").focus();
+        return;
+      }
       if (act === "open") await rpc("open_url", { url: url || dep?.url });
       else if (act === "copy_url") copyText(url || dep?.url);
       else if (act === "start") {
         showToast(`Starting ${dep?.name || key}…`);
-        const res = await rpc("start", processTarget(dep));
+        const res = await rpc("start", target);
         showToast(res.message || "Started");
       } else if (act === "stop") {
         showToast(`Stopping ${dep?.name || key}…`);
-        const res = await rpc("stop", { ...processTarget(dep), force: false });
+        const res = await rpc("stop", { ...target, force: false });
         showToast(res.message || "Stopped");
       } else if (act === "kill") {
-        const res = await rpc("stop", { ...processTarget(dep), force: true });
+        const res = await rpc("stop", { ...target, force: true });
         showToast(res.message || "Force killed");
       } else if (act === "restart") {
         showToast(`Restarting ${dep?.name || key}…`);
-        const res = await rpc("restart", processTarget(dep));
+        const res = await rpc("restart", target);
         showToast(res.message || "Restarted");
       } else if (act === "pin" && dep) {
-        openRegistryModal(dep);
+        await openRegistryModal(dep);
       }
     } catch (err) {
       showToast(err.message, true);
@@ -2860,87 +3099,144 @@
     state.revealSecrets = false;
     state.envFilter = "";
     state.healthDraft = null;
+    lastInspector = null;
     document.getElementById("insp-body").replaceChildren();
   }
 
-  async function loadInspection(key) {
-    state.inspection = null;
-    state.logsData = null;
-    state.selectedLogSource = null;
-    renderInspector();
-    try {
-      const details = await rpc("inspect", processTarget(getSelectedDeployment()));
-      if (state.selectedKey !== key) return;
-      state.inspection = details;
-      if (details.log_sources && details.log_sources.length > 0) {
-        state.selectedLogSource = details.log_sources[0].id;
-        if (state.inspectorTab === "logs") await loadLogs();
-      }
-      renderInspector();
-    } catch {}
+  function selectDeployment(key) {
+    if (state.selectedKey !== key) {
+      resetInspection();
+      state.selectedKey = key;
+    }
+    renderAll();
   }
 
-  async function loadLogs() {
-    if (!state.selectedLogSource) return;
+  async function loadInspection() {
+    const key = state.selectedKey;
+    const request = ++state.inspectionRequest;
+    state.inspectionLoading = true;
     try {
-      state.logsData = await rpc("read_logs", { ...processTarget(getSelectedDeployment()), source_id: state.selectedLogSource, max_lines: 300 });
-      renderInspector();
-      const box = document.getElementById("log-console");
-      if (box) box.scrollTop = box.scrollHeight;
+      const details = await rpc("inspect", { ...processTarget(getSelectedDeployment()), logs_only: state.inspectorTab === "logs", reveal_secrets: state.inspectorTab === "env" && state.revealSecrets });
+      if (request !== state.inspectionRequest) return;
+      state.inspection = details;
+      state.selectedLogSource = details.log_sources?.[0]?.id || null;
+      if (state.inspectorTab === "logs") loadLogs();
     } catch (err) {
-      showToast(err.message, true);
+      if (request !== state.inspectionRequest) return;
+      state.inspectionError = err.message;
+    } finally {
+      if (request === state.inspectionRequest) {
+        state.inspectionLoading = false;
+        renderInspector();
+      }
     }
   }
 
+  async function loadLogs() {
+    const key = state.selectedKey;
+    const source_id = state.selectedLogSource;
+    if (!key || !source_id || state.logRequest || state.suspended || state.inspectorTab !== "logs") return;
+    const request = { ...processTarget(getSelectedDeployment()), source_id, max_lines: 300 };
+    state.logRequest = request;
+    try {
+      const logs = await rpc("read_logs", request);
+      if (state.logRequest !== request || state.inspectorTab !== "logs") return;
+      if (state.logsData?.content === logs.content) return;
+      state.logsData = logs;
+      const box = document.getElementById("log-console");
+      if (box) {
+        const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+        box.textContent = logs.content || "(Log file is empty)";
+        if (atEnd) box.scrollTop = box.scrollHeight;
+        document.getElementById("log-count").textContent = `${logs.line_count} lines`;
+      }
+    } catch (err) {
+      if (state.logRequest === request) {
+        state.logsData = null;
+        const box = document.getElementById("log-console");
+        if (box) box.textContent = err.message;
+        const count = document.getElementById("log-count");
+        if (count) count.textContent = "Unavailable";
+      }
+    } finally {
+      if (state.logRequest === request) state.logRequest = null;
+    }
+  }
+
+  let lastInspector = null;
+  let lastControls = null;
   function renderInspector() {
     const panel = document.getElementById("inspector");
     const dep = getSelectedDeployment();
-    if (!dep) {
+    if (!dep || state.suspended) {
+      if (!state.suspended && panel.contains(document.activeElement)) {
+        if (renderedRows) focusRow(renderedRows.tabStop);
+        else searchInput.focus();
+      }
       panel.classList.add("hidden");
       return;
     }
     panel.classList.remove("hidden");
 
+    const icon = document.getElementById("insp-icon");
+    if (icon.dataset.source !== dep.source) {
+      icon.dataset.source = dep.source;
+      icon.className = "sq-icon sq-" + ({process:"blue",docker:"cyan",brew:"orange",launchd:"purple"}[dep.source] || "gray");
+      icon.innerHTML = sourceIcon(dep.source);
+    }
     document.getElementById("insp-title").textContent = dep.name;
     document.getElementById("insp-subtitle").textContent = [
-      dep.source,
+      {process:"Process",docker:"Container",brew:"Homebrew",launchd:"LaunchAgent"}[dep.source],
       dep.pid ? `PID ${dep.pid}` : null,
       dep.primary_port ? `:${dep.primary_port}` : null,
-      dep.status,
     ].filter(Boolean).join(" · ");
 
     const isUp = dep.status === "running" || dep.status === "degraded";
     const ctrlEl = document.getElementById("insp-controls");
-    // Calm macOS Inspector buttons: Restart/Start, Open, Finder, Pin + overflow menu for Stop/Kill
-    ctrlEl.innerHTML = `
-      ${isUp
-        ? `<button class="btn btn-sm" data-ia="restart">${IC.restart} Restart</button>`
-        : `<button class="btn btn-sm btn-success" data-ia="start">${IC.start} Start</button>`}
-      ${dep.url ? `<button class="btn btn-sm" data-ia="open">${IC.open} Open</button>` : ""}
-      ${dep.cwd ? `<button class="btn btn-sm" data-ia="reveal">${IC.folder} Finder</button>` : ""}
-      <button class="btn btn-sm" data-ia="pin">${dep.pinned ? IC.pinFill : IC.pin} ${dep.pinned ? "Edit" : "Pin"}</button>
-      <button class="btn btn-sm" data-ia="more" title="More actions" style="padding:0 7px">${IC.more}</button>
-    `;
-    ctrlEl.querySelectorAll("[data-ia]").forEach((b) => {
-      b.onclick = async (e) => {
-        const a = b.dataset.ia;
-        if (a === "reveal") {
-          try { await rpc("reveal_path", { path: dep.cwd }); } catch (err) { showToast(err.message, true); }
-        } else if (a === "more") {
-          e.stopPropagation();
-          const rect = b.getBoundingClientRect();
-          openContextMenu(rect.right - 192, rect.bottom + 6, dep.key);
-        } else {
-          await runRowAction(a, dep.key, dep.url);
-        }
-      };
-    });
-
-    document.querySelectorAll("#insp-tabs .seg-btn").forEach((t) => {
-      t.classList.toggle("active", t.dataset.tab === state.inspectorTab);
-    });
-
+    const controlKey = JSON.stringify([dep.key, dep.pid, dep.started_at, dep.url, dep.cwd, isUp, dep.pinned, needsCommand(dep)]);
+    if (controlKey !== lastControls) {
+      lastControls = controlKey;
+      const focusedAction = ctrlEl.contains(document.activeElement) ? document.activeElement.dataset.ia : null;
+      ctrlEl.innerHTML = `
+        ${needsCommand(dep)
+          ? `<button class="btn btn-sm" data-ia="restart" title="Set Start Command…">${IC.start} Set Up…</button>`
+          : isUp
+          ? `<button class="btn btn-sm" data-ia="restart">${IC.restart} Restart</button>`
+          : `<button class="btn btn-sm btn-success" data-ia="start">${IC.start} Start</button>`}
+        ${dep.url ? `<button class="btn btn-sm" data-ia="open">${IC.open} Open</button>` : ""}
+        ${dep.cwd ? `<button class="btn btn-sm" data-ia="reveal" title="Reveal in Finder" aria-label="Reveal in Finder">${IC.folder} Finder</button>` : ""}
+        <button class="btn btn-sm" data-ia="pin">${dep.pinned ? IC.pinFill : IC.pin} ${dep.pinned ? "Edit" : "Pin"}</button>
+        <button class="btn btn-sm" data-ia="more" aria-label="More actions" aria-haspopup="menu" aria-controls="ctx-menu" aria-expanded="false" title="More actions" style="padding:0 7px">${IC.more}</button>
+      `;
+      ctrlEl.querySelectorAll("[data-ia]").forEach((b) => {
+        b.onclick = async (e) => {
+          const a = b.dataset.ia;
+          if (a === "reveal") {
+            try { await rpc("reveal_path", { path: dep.cwd }); } catch (err) { showToast(err.message, true); }
+          } else if (a === "more") {
+            e.stopPropagation();
+            const rect = b.getBoundingClientRect();
+            if (menuOpener === b) closeContextMenu(true);
+            else openContextMenu(rect.right - 192, rect.bottom + 6, dep.key, b);
+          } else {
+            await runRowAction(a, dep.key, dep.url, dep);
+          }
+        };
+      });
+      if (focusedAction) {
+        const next = ctrlEl.querySelector(`[data-ia="${focusedAction}"]`) || document.getElementById("btn-close-insp");
+        next.focus({preventScroll: true});
+      }
+    }
     const body = document.getElementById("insp-body");
+    document.querySelectorAll("#insp-tabs .seg-btn").forEach((t) => {
+      const active = t.dataset.tab === state.inspectorTab;
+      t.tabIndex = active ? 0 : -1;
+      t.setAttribute("aria-selected", active);
+      t.classList.toggle("active", active);
+      if (active) body.setAttribute("aria-labelledby", t.id);
+    });
+
     const inspCtx = `${dep.key}::${state.inspectorTab}`;
     const sameCtx = body.dataset.ctx === inspCtx;
     const prevBodyScroll = sameCtx ? body.scrollTop : 0;
@@ -2952,10 +3248,10 @@
     const focusSelEnd = focusId && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
 
     function commitInspBody(nextHtml) {
-      if (sameCtx && body.dataset.lastHtml === nextHtml) return false;
+      if (sameCtx && lastInspector === nextHtml) return false;
       body.innerHTML = nextHtml;
       body.dataset.ctx = inspCtx;
-      body.dataset.lastHtml = nextHtml;
+      lastInspector = nextHtml;
       body.scrollTop = prevBodyScroll;
       if (prevLogScroll !== null) {
         const logEl = document.getElementById("log-console");
@@ -2973,6 +3269,18 @@
       return true;
     }
 
+    // Inspect processes only when logs or environment details are requested.
+    if (["logs", "env"].includes(state.inspectorTab) && !state.inspection) {
+      if (state.inspectionError) {
+        commitInspBody(`<div class="empty-card"><span>${esc(state.inspectionError)}</span><button class="btn" id="retry-inspect">Try Again</button></div>`);
+        document.getElementById("retry-inspect").onclick = () => { resetInspection(); renderInspector(); };
+      } else {
+        commitInspBody('<div class="empty-card" role="status">Loading details…</div>');
+        if (!state.inspectionLoading) loadInspection();
+      }
+      return;
+    }
+
     if (state.inspectorTab === "overview") {
       const overviewHtml = `
         <div class="card">
@@ -2980,17 +3288,17 @@
           ${dep.framework ? `<div class="kv-row"><span class="kv-k">Framework</span><span class="kv-v">${esc(dep.framework)}</span></div>` : ""}
           ${dep.http_title ? `<div class="kv-row"><span class="kv-k">Page Title</span><span class="kv-v" title="${esc(dep.http_title)}">${esc(dep.http_title)}</span></div>` : ""}
           ${dep.launcher ? `<div class="kv-row"><span class="kv-k">Launcher</span><span class="kv-v">${esc(dep.launcher)}</span></div>` : ""}
-          <div class="kv-row"><span class="kv-k">Resources</span><span class="kv-v mono">${fmtMem(dep.memory_mb)} · ${dep.cpu_percent.toFixed(1)}% CPU</span></div>
-          <div class="kv-row"><span class="kv-k">Uptime</span><span class="kv-v mono">${fmtUptime(dep.uptime_secs)}${dep.pid ? ` · PID ${dep.pid}` : ""}</span></div>
+          <div class="kv-row"><span class="kv-k">Resources</span><span class="kv-v mono" id="overview-resources"></span></div>
+          <div class="kv-row"><span class="kv-k">Uptime</span><span class="kv-v mono" id="overview-uptime"></span></div>
           ${dep.git ? `<div class="kv-row"><span class="kv-k">Git</span><span class="kv-v mono">${esc(dep.git.branch)}@${esc(dep.git.commit)}${dep.git.dirty ? " *" : ""}</span></div>` : ""}
         </div>
 
         ${dep.ports && dep.ports.length > 0 ? `
           <div class="section-label">Listening Ports</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${dep.ports.map((p) => {
+            ${dep.ports.map((p, index) => {
               const exposed = p.bind_addr === "*" || p.bind_addr === "0.0.0.0" || p.bind_addr === "::";
-              return `<span class="port-pill" data-open-port="http://127.0.0.1:${p.port}">${esc(p.bind_addr)}:${p.port}${exposed ? " (LAN)" : ""}</span>`;
+              return `<button class="port-pill" id="open-port-${p.port}-${index}" data-open-port="http://127.0.0.1:${p.port}" title="Open in browser">${esc(p.bind_addr)}:${p.port}${exposed ? " (LAN)" : ""}</button>`;
             }).join("")}
           </div>
         ` : ""}
@@ -3003,12 +3311,12 @@
         ` : ""}
 
         ${dep.cwd ? `
-          <div class="section-label"><span>Working Directory</span><button class="btn btn-sm" id="btn-copy-cwd">Copy</button></div>
+          <div class="section-label"><span>Working Directory</span><button class="btn btn-sm" id="btn-copy-cwd" aria-label="Copy working directory">Copy</button></div>
           <div class="code-box">${esc(dep.cwd)}</div>
         ` : ""}
 
         ${dep.command ? `
-          <div class="section-label"><span>Command</span><button class="btn btn-sm" id="btn-copy-cmd">Copy</button></div>
+          <div class="section-label"><span>Command</span><button class="btn btn-sm" id="btn-copy-cmd" aria-label="Copy command">Copy</button></div>
           <div class="code-box">${esc(dep.command)}</div>
         ` : ""}
 
@@ -3018,10 +3326,17 @@
         ` : ""}
       `;
 
-      if (!commitInspBody(overviewHtml)) return;
+      const rebuilt = commitInspBody(overviewHtml);
+      const resources = document.getElementById("overview-resources");
+      const uptime = document.getElementById("overview-uptime");
+      const usage = `${fmtMem(dep.memory_mb)} · ${dep.cpu_percent.toFixed(1)}% CPU`;
+      const elapsed = `${fmtUptime(dep.uptime_secs)}${dep.pid ? ` · PID ${dep.pid}` : ""}`;
+      if (resources.textContent !== usage) resources.textContent = usage;
+      if (uptime.textContent !== elapsed) uptime.textContent = elapsed;
+      if (!rebuilt) return;
 
       body.querySelectorAll("[data-open-port]").forEach((el) => {
-        el.onclick = () => rpc("open_url", { url: el.dataset.openPort });
+        el.onclick = () => runRowAction("open", dep.key, el.dataset.openPort);
       });
       const copyCmd = document.getElementById("btn-copy-cmd");
       if (copyCmd) copyCmd.onclick = () => copyText(dep.command);
@@ -3030,7 +3345,7 @@
 
     } else if (state.inspectorTab === "health") {
       const h = dep.health;
-      const targetUrl = dep.health_url || dep.url || "";
+      const targetUrl = state.healthDraft ?? dep.health_url ?? dep.url ?? "";
       const recent = h?.recent || [];
       const maxLat = Math.max(20, ...recent.map((r) => r.latency_ms || 1));
       const depEvents = (state.snapshot.events || []).filter((e) => e.deployment_key === dep.key).slice(0, 15);
@@ -3038,7 +3353,7 @@
       const healthHtml = `
         <div class="section-label">HTTP Health Endpoint</div>
         <div style="display:flex;gap:6px;margin-bottom:10px">
-          <input id="health-url-input" class="form-input mono" style="flex:1" value="${esc(targetUrl)}" placeholder="http://127.0.0.1:8080/health" />
+          <input id="health-url-input" aria-label="Health check URL" class="form-input mono" style="flex:1" value="${esc(targetUrl)}" placeholder="http://127.0.0.1:8080/health" />
           <button class="btn btn-primary" id="btn-ping-now">Ping</button>
         </div>
 
@@ -3053,7 +3368,7 @@
             <span>${h?.last_checked_at ? fmtTime(h.last_checked_at) : "None yet"}</span>
           </div>
           ${recent.length > 0 ? `
-            <div class="spark-bars">
+            <div class="spark-bars" role="img" aria-label="${recent.filter(r => r.ok).length} of ${recent.length} recent checks passed">
               ${recent.map((r) => {
                 const pct = Math.max(14, Math.min(100, Math.round(((r.latency_ms || 5) / maxLat) * 100)));
                 const tip = `${fmtTime(r.checked_at)} — ${r.ok ? `HTTP ${r.status_code}` : (r.error || "Fail")} (${r.latency_ms}ms)`;
@@ -3077,11 +3392,12 @@
 
       if (!commitInspBody(healthHtml)) return;
 
+      document.getElementById("health-url-input").oninput = e => { state.healthDraft = e.target.value; };
       document.getElementById("btn-ping-now").onclick = async () => {
         const u = document.getElementById("health-url-input").value.trim();
         if (!u) return showToast("Enter an HTTP URL first", true);
         try {
-          showToast(`Checking ${u}…`);
+          showToast("Checking health endpoint…");
           const rec = await rpc("check_health_one", { key: dep.key, url: u });
           showToast(rec.ok ? `Healthy: HTTP ${rec.status_code} (${rec.latency_ms}ms)` : `Unhealthy: ${rec.error || "Failed"}`, !rec.ok);
         } catch (err) {
@@ -3096,9 +3412,10 @@
         return;
       }
 
+      if (sameCtx && document.getElementById("log-console")) return;
       const logsHtml = `
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:9px">
-          <select id="log-source-select" class="mac-select" style="flex:1;border-radius:8px;height:27px">
+          <select id="log-source-select" aria-label="Log source" class="mac-select" style="flex:1;border-radius:8px;height:27px">
             ${sources.map((s) => `<option value="${esc(s.id)}" ${s.id === state.selectedLogSource ? "selected" : ""}>${esc(s.label)}</option>`).join("")}
           </select>
           <button class="btn btn-sm" id="btn-reload-logs">Reload</button>
@@ -3107,15 +3424,19 @@
           <label style="display:flex;align-items:center;gap:6px;cursor:default">
             <input type="checkbox" id="chk-autotail" ${state.autoTail ? "checked" : ""} /> Auto-tail (3s)
           </label>
-          <span style="font-family:var(--font-mono);font-size:10.5px">${state.logsData ? `${state.logsData.line_count} lines` : "Loading…"}</span>
+          <span id="log-count" style="font-family:var(--font-mono);font-size:10.5px">Loading…</span>
         </div>
-        <div class="log-console" id="log-console">${esc(state.logsData ? state.logsData.content || "(Log file is empty)" : "Loading logs…")}</div>
+        <div class="log-console" id="log-console" role="region" aria-label="Log output" tabindex="0">Loading logs…</div>
       `;
 
       if (!commitInspBody(logsHtml)) return;
 
       document.getElementById("log-source-select").onchange = (e) => {
         state.selectedLogSource = e.target.value;
+        state.logsData = null;
+        state.logRequest = null;
+        document.getElementById("log-console").textContent = "Loading logs…";
+        document.getElementById("log-count").textContent = "Loading…";
         loadLogs();
       };
       document.getElementById("btn-reload-logs").onclick = () => loadLogs();
@@ -3131,16 +3452,16 @@
 
       const envHtml = `
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
-          <input id="env-filter" class="form-input" style="flex:1" placeholder="Filter environment…" value="${esc(state.envFilter)}" />
-          <button class="btn btn-sm" id="btn-reveal-secrets">${state.revealSecrets ? "Hide" : "Reveal"}</button>
+          <input id="env-filter" aria-label="Filter environment variables" class="form-input" style="flex:1" placeholder="Filter environment…" value="${esc(state.envFilter)}" />
+          <button class="btn btn-sm" id="btn-reveal-secrets" aria-label="${state.revealSecrets ? "Hide" : "Reveal"} sensitive values">${state.revealSecrets ? "Hide" : "Reveal"}</button>
         </div>
         ${vars.length > 0 ? `
           <div class="section-label">Environment (${filteredVars.length} / ${vars.length})</div>
-          <table class="env-table">
+          <table class="env-table" aria-label="Environment variables">
             ${filteredVars.map((v) => `
               <tr>
-                <td class="env-key">${esc(v.key)}</td>
-                <td class="env-val">${v.sensitive && !state.revealSecrets ? `<span style="color:var(--sys-orange-text)">••••••••</span>` : esc(v.value)}</td>
+                <th scope="row" class="env-key">${esc(v.key)}</th>
+                <td class="env-val">${v.sensitive && !state.revealSecrets ? `<span role="img" aria-label="Hidden" style="color:var(--sys-orange-text)">••••••••</span>` : esc(v.value)}</td>
               </tr>
             `).join("")}
           </table>
@@ -3148,7 +3469,7 @@
 
         ${files.length > 0 ? `
           <div class="section-label">Open Files (${files.length})</div>
-          <div class="code-box" style="max-height:180px;overflow-y:auto">${files.map(esc).join("\n")}</div>
+          <div class="code-box" id="open-files" role="region" aria-label="Open files" tabindex="0" style="max-height:180px;overflow-y:auto">${files.map(esc).join("\n")}</div>
         ` : ""}
       `;
 
@@ -3159,20 +3480,34 @@
         renderInspector();
       };
       document.getElementById("btn-reveal-secrets").onclick = () => {
-        state.revealSecrets = !state.revealSecrets;
+        const reveal = !state.revealSecrets;
+        const filter = state.envFilter;
+        resetInspection();
+        state.envFilter = filter;
+        state.revealSecrets = reveal;
         renderInspector();
       };
     }
   }
 
-  function copyText(text) {
+  async function copyText(text) {
     if (!text) return;
-    navigator.clipboard.writeText(text).then(
-      () => showToast("Copied to clipboard"),
-      () => showToast("Failed to copy", true)
-    );
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(text);
+      else {
+        const field = document.createElement("textarea");
+        field.value = text;
+        document.body.appendChild(field);
+        field.select();
+        const ok = document.execCommand("copy");
+        field.remove();
+        if (!ok) throw new Error();
+      }
+      showToast("Copied to clipboard");
+    } catch { showToast("Couldn’t copy to the clipboard", true); }
   }
 
+  const modal = document.getElementById("reg-modal");
   // Sheet Modal
   function openRegistryModal(dep = null) {
     const modal = document.getElementById("reg-modal");
@@ -3239,30 +3574,35 @@
     renderCanvas();
   };
 
-  document.getElementById("btn-refresh").onclick = async () => {
-    await rpc("refresh");
-    showToast("Refreshed");
+  document.getElementById("btn-refresh").onclick = async e => {
+    const button = e.currentTarget;
+    button.disabled = true;
+    try { await rpc("refresh"); showToast("Refreshed"); }
+    catch (err) { showToast(err.message, true); }
+    finally { button.disabled = false; }
   };
 
-  document.getElementById("btn-health-all").onclick = async () => {
+  document.getElementById("btn-health-all").onclick = async e => {
+    const button = e.currentTarget;
+    button.disabled = true;
     showToast("Checking health endpoints…");
     try {
       const res = await rpc("run_health_all");
       showToast(`Checked ${res.checked} endpoint${res.checked === 1 ? "" : "s"}`);
-    } catch (e) { showToast(e.message, true); }
+    } catch (err) { showToast(err.message, true); }
+    finally { button.disabled = false; }
   };
 
   document.getElementById("btn-toggle-insp").onclick = () => {
-    if (state.selectedKey) {
-      state.selectedKey = null;
-      renderAll();
-    } else {
-      const first = filteredDeployments()[0];
-      if (first) {
-        state.selectedKey = first.key;
-        renderAll();
-        loadInspection(first.key);
-      }
+    if (["settings","events"].includes(state.view)) return;
+    if (state.selectedKey) return closeInspector();
+    const first = renderedRows?.tabStop;
+    if (!first) return;
+    if (first.group && !first.expanded) first.el.click();
+    const row = first.group ? renderedRows.rows.find(r => r.child && r.d.name === first.name) : first;
+    if (row && !row.group) {
+      selectDeployment(row.key);
+      document.querySelector("#insp-tabs .active").focus();
     }
   };
 
@@ -3317,20 +3657,32 @@
     } catch (e) { showToast(e.message, true); }
   };
 
-  document.getElementById("btn-close-insp").onclick = () => {
-    state.selectedKey = null;
-    renderAll();
-  };
+  function closeInspector() {
+    const key = state.selectedKey;
+    selectDeployment(null);
+    const row = renderedRows?.rows.find(r => r.key === key) || renderedRows?.tabStop;
+    if (row) focusRow(row);
+    else searchInput.focus();
+  }
+  document.getElementById("btn-close-insp").onclick = closeInspector;
 
-  document.querySelectorAll("#insp-tabs .seg-btn").forEach((t) => {
+  document.querySelectorAll("#insp-tabs .seg-btn").forEach(t => {
     t.onclick = () => {
+      if (state.inspectorTab === t.dataset.tab) return;
+      resetInspection();
       state.inspectorTab = t.dataset.tab;
       renderInspector();
-      if (state.inspectorTab === "logs" && state.selectedLogSource) loadLogs();
     };
   });
 
-  const modal = document.getElementById("reg-modal");
+  function hideSecrets() {
+    if (!state.revealSecrets) return;
+    resetInspection();
+    renderInspector();
+  }
+  window.addEventListener("blur", () => { closeContextMenu(); hideSecrets(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) hideSecrets(); });
+
   window.__deploydeckMenu = command => {
     if (modal.classList.contains("open") || document.querySelector("dialog[open]")) return;
     closeContextMenu();
@@ -3344,52 +3696,61 @@
     }
   };
 
-  // Keyboard shortcuts
-  window.addEventListener("keydown", (e) => {
-    const inField = e.target.matches("input, textarea, select");
-    if (e.metaKey && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      searchInput.focus();
-      searchInput.select();
-    } else if (e.metaKey && e.key.toLowerCase() === "r") {
-      e.preventDefault();
-      rpc("refresh").then(() => showToast("Refreshed"));
-    } else if (e.metaKey && e.key.toLowerCase() === "n") {
-      e.preventDefault();
-      openRegistryModal(null);
-    } else if (e.metaKey && e.key.toLowerCase() === "i") {
-      e.preventDefault();
-      document.getElementById("btn-toggle-insp").click();
-    } else if (e.metaKey && e.key === ",") {
-      e.preventDefault();
-      setView("settings");
-    } else if (e.key === "Escape") {
-      closeContextMenu();
-      if (document.getElementById("reg-modal").classList.contains("open")) closeRegistryModal();
-      else if (state.selectedKey) {
-        state.selectedKey = null;
-        renderAll();
+  function navigateControls(e, controls, horizontal = false) {
+    const index = controls.indexOf(document.activeElement);
+    let next;
+    if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = controls.length - 1;
+    else if (e.key === (horizontal ? "ArrowRight" : "ArrowDown")) next = (index + 1) % controls.length;
+    else if (e.key === (horizontal ? "ArrowLeft" : "ArrowUp")) next = (index - 1 + controls.length) % controls.length;
+    else return;
+    e.preventDefault();
+    controls[next].focus();
+    return controls[next];
+  }
+
+  window.addEventListener("keydown", e => {
+    if (e.isComposing || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+    if (modal.classList.contains("open")) {
+      if (e.key === "Escape") { e.preventDefault(); closeRegistryModal(); }
+      if (e.key === "Tab") {
+        const fields = [...modal.querySelectorAll("input, select, textarea, button")].filter(el => !el.disabled && el.getClientRects().length);
+        const first = fields[0], last = fields.at(-1);
+        if (e.target === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
       }
-    } else if (!inField && (e.key === "ArrowDown" || e.key === "ArrowUp") && state.view !== "events" && state.view !== "settings") {
-      const rows = Array.from(document.querySelectorAll(".t-row[data-key]"));
-      if (rows.length === 0) return;
+      return;
+    }
+    if (menu.classList.contains("open")) {
+      if (e.key === "Escape" || e.key === "Tab") {
+        e.preventDefault();
+        closeContextMenu(true);
+      } else navigateControls(e, [...menu.querySelectorAll("button")]);
+      return;
+    }
+    const action = {k:"find", f:"find", r:"refresh", n:"register", i:"inspector", ",":"settings"}[e.key.toLowerCase()];
+    if (e.metaKey && action) {
       e.preventDefault();
-      const idx = rows.findIndex((r) => r.dataset.key === state.selectedKey);
-      const next = e.key === "ArrowDown"
-        ? Math.min(rows.length - 1, idx + 1)
-        : Math.max(0, idx <= 0 ? 0 : idx - 1);
-      const key = rows[next].dataset.key;
-      state.selectedKey = key;
-      renderAll();
-      loadInspection(key);
-      rows[next].scrollIntoView({ block: "nearest" });
+      window.__deploydeckMenu(action);
+    } else if (e.key === "Escape") {
+      if (e.target === searchInput && state.search) document.getElementById("search-clear").click();
+      else if (state.selectedKey) closeInspector();
+    } else if (!e.metaKey && !e.altKey && !e.ctrlKey) {
+      if (e.target.matches(".seg-btn[data-tab]")) {
+        navigateControls(e, [...document.querySelectorAll("#insp-tabs .seg-btn")], true)?.click();
+      } else if (e.target.matches(".nav-item")) {
+        navigateControls(e, [...document.querySelectorAll(".nav-item")])?.click();
+      } else if (renderedRows && (e.target === document.body || e.target.matches(".t-main") ||
+          (e.target === searchInput && ["Enter", "ArrowDown"].includes(e.key)))) {
+        moveInList(e);
+      }
     }
   });
 
   setInterval(() => {
-    if (state.selectedKey && state.inspectorTab === "logs" && state.autoTail && state.selectedLogSource) {
-      loadLogs();
-    }
+    if (!document.hidden && state.autoTail && !modal.classList.contains("open")) loadLogs();
   }, 3000);
 
   document.querySelectorAll("[data-drag='1']").forEach((el) => {
