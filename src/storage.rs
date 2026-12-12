@@ -219,7 +219,7 @@ impl Storage {
     }
 
     pub fn upsert_registry(&self, req: UpsertRegistryRequest) -> Result<RegistryEntry> {
-        let now = Utc::now().to_rfc3339();
+        let now = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
         let id = req
             .id
             .filter(|s| !s.trim().is_empty())
@@ -231,29 +231,16 @@ impl Storage {
             DeploymentSource::Launchd => "launchd",
         };
         let tags_json = serde_json::to_string(&req.tags)?;
-        let interval = req.health_interval_secs.unwrap_or(30).max(5) as i64;
+        let interval = req.health_interval_secs.unwrap_or(30).max(5);
         let auto_check = if req.auto_check.unwrap_or(true) { 1 } else { 0 };
         let pinned = if req.pinned.unwrap_or(true) { 1 } else { 0 };
 
         let conn = self.connection()?;
-        let existing_created: Option<String> = conn
-            .query_row(
-                "SELECT created_at FROM registry WHERE id = ?1",
-                params![&id],
-                |r| r.get(0),
-            )
-            .ok();
-        let created_at = existing_created.unwrap_or_else(|| now.clone());
-
-        conn.execute(
-            "INSERT INTO registry (
-                id, name, notes, tags_json, source, match_port, match_cmd, match_cwd,
-                service_ref, start_cmd, cwd, url, health_url, health_interval_secs,
-                auto_check, pinned, created_at, updated_at
-             ) VALUES (
+        let mut stmt = conn.prepare_cached(&format!(
+            "INSERT INTO registry ({REGISTRY_COLUMNS}) VALUES (
                 ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
                 ?9, ?10, ?11, ?12, ?13, ?14,
-                ?15, ?16, ?17, ?18
+                ?15, ?16, ?17, ?17
              )
              ON CONFLICT(id) DO UPDATE SET
                 name = excluded.name,
@@ -271,14 +258,17 @@ impl Storage {
                 health_interval_secs = excluded.health_interval_secs,
                 auto_check = excluded.auto_check,
                 pinned = excluded.pinned,
-                updated_at = excluded.updated_at",
+                updated_at = excluded.updated_at
+             RETURNING {REGISTRY_COLUMNS}"
+        ))?;
+        Ok(stmt.query_row(
             params![
                 &id,
                 &req.name,
                 &req.notes,
                 &tags_json,
                 source_str,
-                req.match_port.map(|p| p as i64),
+                req.match_port,
                 &req.match_cmd,
                 &req.match_cwd,
                 &req.service_ref,
@@ -289,14 +279,10 @@ impl Storage {
                 interval,
                 auto_check,
                 pinned,
-                &created_at,
                 &now,
             ],
-        )?;
-        drop(conn);
-
-        self.get_registry(&id)?
-            .context("failed to read back upserted registry entry")
+            Self::registry_entry,
+        )?)
     }
 
     pub fn delete_registry(&self, id: &str) -> Result<()> {

@@ -1,8 +1,11 @@
+pub mod managed;
 use crate::discovery::{
-    augmented_path, login_plist_path, run_cmd, DiscoveryEngine, LOGIN_PLIST_LABEL,
+    augmented_path, login_plist_path, process_started_at, run_cmd, DiscoveryEngine,
+    LOGIN_PLIST_LABEL,
 };
 use crate::models::{
-    Deployment, DeploymentSource, EnvVarItem, InspectionDetails, LogSource, LogsResponse,
+    Deployment, DeploymentSource, DeploymentStatus, EnvVarItem, InspectionDetails, LogSource,
+    LogsResponse,
 };
 use crate::storage::Storage;
 use anyhow::{anyhow, bail, Context, Result};
@@ -14,7 +17,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub fn set_launch_at_login(enabled: bool) -> Result<bool> {
@@ -135,6 +138,226 @@ pub fn reveal_path(path: &str) -> Result<()> {
     }
 }
 
+fn service_name(dep: &Deployment) -> Result<&str> {
+    let name = dep.service_ref.as_deref().unwrap_or(&dep.name).trim();
+    if name.is_empty() || name.starts_with('-') || name.contains(char::is_whitespace) {
+        bail!("Invalid service name");
+    }
+    Ok(name)
+}
+
+fn launch_agent_path(dep: &Deployment) -> Result<&str> {
+    let plist = dep
+        .service_ref
+        .as_deref()
+        .context("Missing plist path for LaunchAgent")?;
+    let path = Path::new(plist);
+    if !path.is_absolute() || path.extension().is_none_or(|ext| ext != "plist") {
+        bail!("Invalid LaunchAgent path");
+    }
+    Ok(plist)
+}
+
+fn current_pid(dep: &Deployment) -> Option<u32> {
+    let pid = dep.pid?;
+    let expected = dep.started_at.as_deref()?;
+    (process_started_at(pid)?.to_rfc3339() == expected).then_some(pid)
+}
+
+// A service can take a few seconds to open its first socket. Protect that
+// window against duplicate Start clicks without blocking a deliberate Restart
+// or depending on the lifetime of a shell wrapper.
+const STARTUP_WINDOW: Duration = Duration::from_secs(5);
+static STARTING: Mutex<Vec<(String, Instant)>> = Mutex::new(Vec::new());
+
+struct Startup(String, Instant);
+
+impl Startup {
+    fn reserve(key: &str, restart: bool) -> Result<Self> {
+        let mut starts = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+        starts.retain(|(_, at)| at.elapsed() < STARTUP_WINDOW);
+        if !restart && starts.iter().any(|(k, _)| k == key) {
+            bail!("A start command is already in progress for this deployment.");
+        }
+        let now = Instant::now();
+        starts.push((key.into(), now));
+        Ok(Self(key.into(), now))
+    }
+
+    fn release(&self) -> bool {
+        let mut starts = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+        let old_len = starts.len();
+        starts.retain(|(key, at)| *key != self.0 || *at != self.1);
+        starts.len() < old_len
+    }
+}
+
+impl Drop for Startup {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
+fn signal_process(dep: &Deployment, force: bool) -> Result<i32> {
+    let pid = dep
+        .pid
+        .and_then(|n| i32::try_from(n).ok())
+        .filter(|&n| n > 1 && n as u32 != std::process::id())
+        .context("No valid running process selected")?;
+    // Selection can outlive a process. Check its identity again before signaling.
+    let current = run_cmd(
+        "/bin/ps",
+        &["-ww", "-p", &pid.to_string(), "-o", "command="],
+    )
+    .context("Process exited. Refresh the deployment list.")?;
+    let mut starts = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    if current.trim().is_empty()
+        || Some(current.trim()) != dep.command.as_deref().map(str::trim)
+        || current_pid(dep).is_none()
+    {
+        bail!("Process changed. Refresh the deployment list.");
+    }
+    let sig = if force { libc::SIGKILL } else { libc::SIGTERM };
+    // SAFETY: Only positive, single-process IDs validated above are sent to kill.
+    if unsafe { libc::kill(pid, sig) } == -1 {
+        return Err(io::Error::last_os_error()).context("Failed to stop process");
+    }
+    starts.retain(|(key, _)| *key != dep.key);
+    Ok(pid)
+}
+
+fn wait_for_exit(pid: i32) -> Result<()> {
+    let start = Instant::now();
+    loop {
+        // SAFETY: Signal zero only tests existence of the validated process.
+        if unsafe { libc::kill(pid, 0) } == -1 {
+            let error = io::Error::last_os_error();
+            if error.raw_os_error() == Some(libc::ESRCH) {
+                return Ok(());
+            }
+            return Err(error).context("Could not check process status");
+        }
+        if start.elapsed() >= Duration::from_millis(3500) {
+            bail!("PID {} is still running. No replacement was started.", pid);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+fn start_process(
+    dep: &Deployment,
+    storage: &Arc<Storage>,
+    discovery: &DiscoveryEngine,
+    restart: bool,
+) -> Result<String> {
+    if !restart && dep.pid.is_some() {
+        bail!("{} is already running", dep.name);
+    }
+    if dep.pid.is_none() && dep.status == DeploymentStatus::Error {
+        bail!("Process state is unknown. Refresh before starting another instance.");
+    }
+    // A snapshot may predate a concurrent edit or deletion. Never stop an
+    // existing service for a command that is no longer saved.
+    let log_id = dep
+        .registry_id
+        .as_deref()
+        .context("Save a start command before starting or restarting this process.")?;
+    let saved = storage
+        .get_registry(log_id)?
+        .filter(|entry| {
+            entry.source == DeploymentSource::Process
+                && entry.start_cmd == dep.start_cmd
+                && entry
+                    .cwd
+                    .as_ref()
+                    .is_none_or(|cwd| Some(cwd) == dep.cwd.as_ref())
+        })
+        .context("Registration changed. Refresh the deployment list.")?;
+    // ps joins argv with spaces. Its output is neither a command line nor trusted shell input.
+    let start_cmd = saved
+        .start_cmd
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.contains('\0'))
+        .context("Save a start command before starting or restarting this process.")?;
+    let cwd = saved
+        .cwd
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .map(PathBuf::from)
+        .or_else(dirs::home_dir)
+        .context("Missing working directory")?;
+    if !cwd.is_absolute() || !cwd.is_dir() {
+        bail!("Working directory is unavailable: {}", cwd.display());
+    }
+
+    let runtime =
+        tokio::runtime::Handle::try_current().context("Deployment runtime unavailable")?;
+    let mut startup = if restart && dep.pid.is_some() {
+        None
+    } else {
+        Some(Startup::reserve(&dep.key, restart)?)
+    };
+    let mut log_file = managed::open(storage, log_id)?;
+    let mut cmd = Command::new("/bin/zsh");
+    cmd.args(["-lc", start_cmd])
+        .current_dir(&cwd)
+        .env("PATH", augmented_path())
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(log_file.try_clone()?))
+        .stderr(Stdio::from(log_file.try_clone()?))
+        .process_group(0);
+
+    // Validate the entire launch configuration before stopping a working service.
+    if restart && dep.pid.is_some() {
+        let pid = signal_process(dep, false)?;
+        discovery.mark_intentional_stop(&dep.key);
+        wait_for_exit(pid)?;
+        startup = Some(Startup::reserve(&dep.key, true)?);
+    }
+    // Do not copy shell commands (which can contain credentials) into logs or errors.
+    let _ = writeln!(
+        log_file,
+        "\n=== [DeployDeck] Starting '{}' at {} ===",
+        dep.name,
+        Utc::now().to_rfc3339()
+    );
+    // Reap children on the shared Tokio runtime. Dropping the runtime should
+    // leave the service running, so retain the default kill_on_drop(false).
+    let mut child = tokio::process::Command::from(cmd)
+        .spawn()
+        .context("Failed to spawn start command")?;
+    let pid = child.id().context("Missing deployment PID")?;
+    let (verb, kind) = if restart {
+        ("Restarted", "restarted")
+    } else {
+        ("Started", "started")
+    };
+    let msg = format!("{} {} (PID {})", verb, dep.name, pid);
+    let _ = storage.record_event(&dep.key, &dep.name, kind, &msg);
+    let st = Arc::clone(storage);
+    let name = dep.name.clone();
+    runtime.spawn(async move {
+        let status = child.wait().await;
+        let Some(startup) = startup else { return };
+        if let Some(code) = status
+            .ok()
+            .and_then(|status| status.code())
+            .filter(|&code| code != 0)
+        {
+            if startup.1.elapsed() < STARTUP_WINDOW && startup.release() {
+                tokio::task::spawn_blocking(move || {
+                    let message = format!(
+                        "Start command exited with status {code}. Check the deployment logs."
+                    );
+                    let _ = st.record_event(&startup.0, &name, "start_failed", &message);
+                });
+            }
+        }
+    });
+    Ok(msg)
+}
+
 pub fn start_deployment(
     dep: &Deployment,
     storage: &Arc<Storage>,
@@ -142,7 +365,7 @@ pub fn start_deployment(
 ) -> Result<String> {
     match dep.source {
         DeploymentSource::Docker => {
-            let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
+            let name = service_name(dep)?;
             run_checked("docker", &["start", name])?;
             discovery.invalidate_slow_caches();
             let _ =
@@ -150,7 +373,7 @@ pub fn start_deployment(
             Ok(format!("Started container {}", name))
         }
         DeploymentSource::Brew => {
-            let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
+            let name = service_name(dep)?;
             run_checked("brew", &["services", "start", name])?;
             discovery.invalidate_slow_caches();
             let _ =
@@ -158,74 +381,13 @@ pub fn start_deployment(
             Ok(format!("Started brew service {}", name))
         }
         DeploymentSource::Launchd => {
-            let plist = dep
-                .service_ref
-                .as_deref()
-                .ok_or_else(|| anyhow!("Missing plist path for LaunchAgent"))?;
+            let plist = launch_agent_path(dep)?;
             run_checked("/bin/launchctl", &["load", "-w", plist])?;
             discovery.invalidate_slow_caches();
             let _ = storage.record_event(&dep.key, &dep.name, "started", "Loaded LaunchAgent");
             Ok(format!("Loaded LaunchAgent {}", dep.name))
         }
-        DeploymentSource::Process => {
-            let start_cmd = dep
-                .start_cmd
-                .as_deref()
-                .or(dep.command.as_deref())
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| anyhow!("No start command configured for {}", dep.name))?;
-
-            let cwd = dep
-                .cwd
-                .as_deref()
-                .filter(|c| !c.is_empty() && Path::new(c).is_dir())
-                .map(PathBuf::from)
-                .or_else(dirs::home_dir)
-                .unwrap_or_else(|| PathBuf::from("/"));
-
-            let log_id = dep.registry_id.as_deref().unwrap_or(&dep.key);
-            let log_path = storage.managed_log_path(log_id);
-            let mut log_file = OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(&log_path)
-                .with_context(|| format!("failed to open log file {:?}", log_path))?;
-
-            let _ = writeln!(
-                log_file,
-                "\n=== [DeployDeck] Starting '{}' at {} ===\n$ (cd {:?} && {})\n",
-                dep.name,
-                Utc::now().to_rfc3339(),
-                cwd,
-                start_cmd
-            );
-
-            let stdout_file = log_file.try_clone()?;
-            let stderr_file = log_file;
-
-            let mut cmd = Command::new("/bin/zsh");
-            cmd.args(["-lc", start_cmd])
-                .current_dir(&cwd)
-                .env("PATH", augmented_path())
-                .stdin(Stdio::null())
-                .stdout(Stdio::from(stdout_file))
-                .stderr(Stdio::from(stderr_file))
-                .process_group(0);
-
-            let child = cmd
-                .spawn()
-                .with_context(|| format!("failed to spawn start command: {}", start_cmd))?;
-            let child_pid = child.id();
-
-            let _ = storage.record_event(
-                &dep.key,
-                &dep.name,
-                "started",
-                &format!("Started process (PID {})", child_pid),
-            );
-            Ok(format!("Started {} (PID {})", dep.name, child_pid))
-        }
+        DeploymentSource::Process => start_process(dep, storage, discovery, false),
     }
 }
 
@@ -235,42 +397,37 @@ pub fn stop_deployment(
     storage: &Arc<Storage>,
     discovery: &Arc<DiscoveryEngine>,
 ) -> Result<String> {
-    discovery.mark_intentional_stop(&dep.key);
-
     match dep.source {
         DeploymentSource::Docker => {
-            let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
+            let name = service_name(dep)?;
             let sub = if force { "kill" } else { "stop" };
             run_checked("docker", &[sub, name])?;
+            discovery.mark_intentional_stop(&dep.key);
             discovery.invalidate_slow_caches();
             let _ =
                 storage.record_event(&dep.key, &dep.name, "stopped", "Stopped Docker container");
             Ok(format!("Stopped container {}", name))
         }
         DeploymentSource::Brew => {
-            let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
+            let name = service_name(dep)?;
             run_checked("brew", &["services", "stop", name])?;
+            discovery.mark_intentional_stop(&dep.key);
             discovery.invalidate_slow_caches();
             let _ =
                 storage.record_event(&dep.key, &dep.name, "stopped", "Stopped Homebrew service");
             Ok(format!("Stopped brew service {}", name))
         }
         DeploymentSource::Launchd => {
-            let plist = dep
-                .service_ref
-                .as_deref()
-                .ok_or_else(|| anyhow!("Missing plist path for LaunchAgent"))?;
+            let plist = launch_agent_path(dep)?;
             run_checked("/bin/launchctl", &["unload", plist])?;
+            discovery.mark_intentional_stop(&dep.key);
             discovery.invalidate_slow_caches();
             let _ = storage.record_event(&dep.key, &dep.name, "stopped", "Unloaded LaunchAgent");
             Ok(format!("Unloaded LaunchAgent {}", dep.name))
         }
         DeploymentSource::Process => {
-            let pid = dep
-                .pid
-                .ok_or_else(|| anyhow!("Process '{}' is not currently running", dep.name))?;
-            let sig = if force { "-KILL" } else { "-TERM" };
-            run_checked("/bin/kill", &[sig, &pid.to_string()])?;
+            let pid = signal_process(dep, force)?;
+            discovery.mark_intentional_stop(&dep.key);
             let msg = if force {
                 format!("Force killed PID {}", pid)
             } else {
@@ -287,12 +444,11 @@ pub fn restart_deployment(
     storage: &Arc<Storage>,
     discovery: &Arc<DiscoveryEngine>,
 ) -> Result<String> {
-    discovery.mark_intentional_stop(&dep.key);
-
     match dep.source {
         DeploymentSource::Docker => {
-            let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
+            let name = service_name(dep)?;
             run_checked("docker", &["restart", name])?;
+            discovery.mark_intentional_stop(&dep.key);
             discovery.invalidate_slow_caches();
             let _ = storage.record_event(
                 &dep.key,
@@ -303,8 +459,9 @@ pub fn restart_deployment(
             Ok(format!("Restarted container {}", name))
         }
         DeploymentSource::Brew => {
-            let name = dep.service_ref.as_deref().unwrap_or(&dep.name);
+            let name = service_name(dep)?;
             run_checked("brew", &["services", "restart", name])?;
+            discovery.mark_intentional_stop(&dep.key);
             discovery.invalidate_slow_caches();
             let _ = storage.record_event(
                 &dep.key,
@@ -315,43 +472,17 @@ pub fn restart_deployment(
             Ok(format!("Restarted brew service {}", name))
         }
         DeploymentSource::Launchd => {
-            let plist = dep
-                .service_ref
-                .as_deref()
-                .ok_or_else(|| anyhow!("Missing plist path for LaunchAgent"))?;
-            let _ = Command::new("/bin/launchctl")
-                .args(["unload", plist])
-                .output();
-            std::thread::sleep(Duration::from_millis(300));
+            let plist = launch_agent_path(dep)?;
+            if dep.pid.is_some() {
+                run_checked("/bin/launchctl", &["unload", plist])?;
+                discovery.mark_intentional_stop(&dep.key);
+            }
             run_checked("/bin/launchctl", &["load", "-w", plist])?;
             discovery.invalidate_slow_caches();
             let _ = storage.record_event(&dep.key, &dep.name, "restarted", "Restarted LaunchAgent");
             Ok(format!("Restarted LaunchAgent {}", dep.name))
         }
-        DeploymentSource::Process => {
-            if let Some(pid) = dep.pid {
-                let _ = Command::new("/bin/kill")
-                    .args(["-TERM", &pid.to_string()])
-                    .output();
-
-                // Wait up to 3.5s for clean shutdown
-                let start = Instant::now();
-                while start.elapsed() < Duration::from_millis(3500) {
-                    let alive = Command::new("/bin/kill")
-                        .args(["-0", &pid.to_string()])
-                        .status()
-                        .map(|s| s.success())
-                        .unwrap_or(false);
-                    if !alive {
-                        break;
-                    }
-                    std::thread::sleep(Duration::from_millis(120));
-                }
-            }
-            let res = start_deployment(dep, storage, discovery)?;
-            let _ = storage.record_event(&dep.key, &dep.name, "restarted", &res);
-            Ok(format!("Restarted {}", dep.name))
-        }
+        DeploymentSource::Process => start_process(dep, storage, discovery, true),
     }
 }
 
