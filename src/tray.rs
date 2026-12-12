@@ -67,7 +67,7 @@ impl TrayController {
     pub fn set_update(&mut self, snapshot: &DashboardSnapshot, status: &Status) {
         self.updates = UpdateMenu {
             version: status.available_version.clone(),
-            busy: status.phase == Phase::Checking,
+            busy: matches!(status.phase, Phase::Checking | Phase::Installing),
         };
         self.update(snapshot);
     }

@@ -43,6 +43,7 @@ enum UserEvent {
         menu: Option<String>,
     },
     UpdateChanged,
+    Relaunched,
     DragWindow,
     ToggleMaximize,
     SetAppearance(String),
@@ -109,7 +110,7 @@ fn main() -> anyhow::Result<()> {
     // First paint must not wait for lsof, Homebrew, or Docker.
     let initial_snapshot = Arc::new(DashboardSnapshot::default());
     let ctx = Arc::new(AppContext {
-        updates: Default::default(),
+        updates: updates::Updater::new(tray_only),
         storage,
         discovery,
         health,
@@ -313,6 +314,7 @@ fn main() -> anyhow::Result<()> {
                 }
                 activate_macos_app();
             }
+            Event::UserEvent(UserEvent::Relaunched) => *control_flow = ControlFlow::Exit,
             Event::UserEvent(UserEvent::UpdateChanged) => {
                 let status = ctx.updates.status();
                 tray_ctrl.set_update(&ctx.snapshot(), &status);
@@ -706,6 +708,18 @@ async fn dispatch_ipc_request(
     match req.cmd.as_str() {
         "get_update_status" => Ok(serde_json::to_value(ctx.updates.status())?),
         "check_for_updates" => Ok(serde_json::to_value(check_updates(&ctx, proxy).await)?),
+        "install_update" => {
+            let version = req.payload["version"]
+                .as_str()
+                .ok_or_else(|| anyhow::anyhow!("Select an update first."))?;
+            ctx.updates
+                .install(version, || {
+                    let _ = proxy.send_event(UserEvent::UpdateChanged);
+                })
+                .await?;
+            let _ = proxy.send_event(UserEvent::Relaunched);
+            Ok(serde_json::to_value(ctx.updates.status())?)
+        }
         "get_snapshot" => {
             let snap = ctx.snapshot();
             // A direct push avoids materializing a second dashboard as a

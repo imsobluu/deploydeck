@@ -1995,7 +1995,7 @@
       const timeout = setTimeout(() => {
         pending.delete(id);
         reject(new Error("DeployDeck did not respond in time. Check the current status before trying again."));
-      }, 90000);
+      }, cmd === "install_update" ? 180000 : 90000);
       pending.set(id, { resolve, reject, timeout });
       try { window.ipc.postMessage(JSON.stringify({ id, cmd, payload })); }
       catch (err) { clearTimeout(timeout); pending.delete(id); reject(err); }
@@ -2195,9 +2195,11 @@
     if (!check) return;
     const { current_version, available_version, checked_at, method, phase, error, release_url } = state.update || {};
     const checking = phase === "checking";
+    const installing = phase === "installing";
     const checked = checked_at ? new Date(checked_at).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}) : "";
     let message = "DeployDeck checks GitHub Releases once a day.";
     if (checking) message = "Checking for updates…";
+    else if (installing) message = "Downloading and verifying the update. DeployDeck will relaunch automatically.";
     else if (phase === "error") message = error || "Couldn’t check for updates. Try again.";
     else if (phase === "checked") {
       message = available_version ? "An update is available." : "DeployDeck is up to date.";
@@ -2205,7 +2207,7 @@
     }
     document.getElementById("update-current").textContent = current_version ? `DeployDeck ${current_version}` : "DeployDeck";
     document.getElementById("update-status").textContent = message;
-    check.disabled = checking;
+    check.disabled = checking || installing;
     check.textContent = checking ? "Checking…" : "Check for Updates…";
     document.getElementById("update-offer").hidden = !available_version;
     if (!available_version) return;
@@ -2213,17 +2215,31 @@
     const notes = document.getElementById("update-notes");
     notes.hidden = !release_url;
     notes.textContent = method === "manual" ? "Release Notes and Downloads" : "Release Notes";
+    const install = document.getElementById("update-install");
+    install.hidden = method !== "standalone";
+    install.disabled = checking || installing;
+    install.textContent = installing ? "Installing…" : "Install and Relaunch…";
     document.getElementById("update-command").hidden = method !== "homebrew";
     document.getElementById("update-copy").hidden = method !== "homebrew";
   }
 
-  async function requestUpdate() {
+  async function requestUpdate(install) {
     const status = state.update;
-    const phase = "checking";
-    if (status?.phase === phase) return;
+    if (status?.phase === "checking" || status?.phase === "installing") return;
+    if (install) {
+      if (!status?.available_version || status.method !== "standalone") return;
+      const accepted = await confirmAction(`Install DeployDeck ${status.available_version}?`,
+        "DeployDeck will download and verify the update, replace the app, and reopen. Your saved deployments and history will be preserved.",
+        "Install and Relaunch", false);
+      if (!accepted) return;
+      if (status !== state.update) return showToast("Update information changed. Review the release and try again.");
+    }
+    const phase = install ? "installing" : "checking";
     window.__deploydeckUpdate({ ...status, phase });
     try {
-      const result = await rpc("check_for_updates");
+      const result = install
+        ? await rpc("install_update", { version: status.available_version })
+        : await rpc("check_for_updates");
       if (state.update.phase === phase && result) window.__deploydeckUpdate(result);
     } catch (err) {
       // A native failure push may already have supplied a more specific error.
@@ -2550,6 +2566,7 @@
                 <code id="update-command" hidden>brew upgrade --cask deploydeck</code>
                 <button id="update-notes">Release Notes</button>
               </div>
+              <button class="btn btn-sm btn-primary" id="update-install">Install and Relaunch…</button>
               <button class="btn btn-sm" id="update-copy">Copy Command</button>
             </div>
           </div>
@@ -2708,7 +2725,8 @@
       if (!commitCanvasHtml(settingsHtml)) return;
 
       renderUpdate();
-      document.getElementById("update-check").onclick = requestUpdate;
+      document.getElementById("update-check").onclick = () => requestUpdate(false);
+      document.getElementById("update-install").onclick = () => requestUpdate(true);
       document.getElementById("update-copy").onclick = () => copyText(document.getElementById("update-command").textContent);
       document.getElementById("update-notes").onclick = async () => {
         try { await rpc("open_url", { url: state.update.release_url }); }

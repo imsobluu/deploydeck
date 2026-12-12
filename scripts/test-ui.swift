@@ -7,7 +7,7 @@ let fixture = #"""
 const mock = {
   calls: [], logs: [], errors: [],
   update: {current_version:"1.0.0", available_version:null, release_url:null, checked_at:null,
-           phase:"idle", method:"manual", error:null},
+           phase:"idle", method:"standalone", error:null},
   snapshot: {
     summary: {revision:1, active_deployments:2, total_pinned:2, pinned_running:2, attention_count:0,
               total_memory_mb:24, total_cpu_percent:1, docker_available:false},
@@ -33,6 +33,9 @@ window.ipc = {postMessage(raw) {
     case "set_appearance": return reply({});
     case "get_update_status": return reply(mock.update);
     case "check_for_updates": mock.finishCheck = reply; return;
+    case "install_update":
+      mock.failInstall = error => window.__deploydeckResolve({id, ok:false, error});
+      return;
     case "open_url": return reply({});
     case "set_settings":
       Object.assign(mock.snapshot.summary, payload);
@@ -223,13 +226,13 @@ window.__deploydeckUpdate({...available, method:"homebrew"});
 check(currentSettings === document.activeElement && $("#update-notice").textContent.includes("v1.2.3"),
       "Background update changed focus or missed the notice");
 check($("#update-notice").offsetHeight <= 16, "Update notice wrapped a short release number");
-check(!$("#update-offer").hidden && !$("#update-copy").hidden,
+check(!$("#update-offer").hidden && $("#update-install").hidden && !$("#update-copy").hidden,
       "Homebrew build offered a direct replacement");
 $("#update-copy").click();
 await settle();
 check(mock.copied === "brew upgrade --cask deploydeck", "Incorrect Homebrew command");
 window.__deploydeckUpdate({...available, method:"manual"});
-check($("#update-copy").hidden && !$("#update-notes").hidden,
+check($("#update-copy").hidden && $("#update-install").hidden && !$("#update-notes").hidden,
       "Unsupported location offered an automatic update");
 $("#update-notes").click();
 check(calls("open_url").at(-1).payload.url === available.release_url, "Incorrect release notes URL");
@@ -237,6 +240,27 @@ window.__deploydeckUpdate(available);
 for (const q of ["#software-update", "#update-offer", '[data-view="settings"]']) {
   check($(q).scrollWidth <= $(q).clientWidth+1, "Update layout overflow in "+q);
 }
+$("#update-install").click();
+check($("#confirmation").open && $("#confirm-title").textContent.includes("1.2.3"), "Install skipped version confirmation");
+$('#confirmation [value="cancel"]').click();
+await settle();
+check(!calls("install_update").length, "Cancel still sent an update");
+$("#update-install").click();
+window.__deploydeckUpdate({...available, available_version:"1.2.4"});
+$("#confirm-accept").click();
+await settle();
+check(!calls("install_update").length, "Confirmation installed a different release");
+window.__deploydeckUpdate(available);
+$("#update-install").click();
+$("#confirm-accept").click();
+await settle();
+check(calls("install_update").length === 1 && calls("install_update")[0].payload.version === "1.2.3" &&
+      $("#update-check").disabled && $("#update-install").disabled, "Installation did not lock the confirmed release");
+window.__deploydeckUpdate({...available, phase:"error", error:"Checksum mismatch <fixture>"});
+mock.failInstall("Could not install the update.");
+await settle();
+check($("#update-status").textContent.includes("<fixture>") && !$("#update-status").children.length &&
+      !$("#update-check").disabled, "Update error was hidden or rendered as HTML");
 window.__deploydeckUpdate(checked);
 check($("#update-offer").hidden && !$("#update-notice").textContent, "Stale offer remained on screen");
 window.__deploydeckSelect("reg:1");

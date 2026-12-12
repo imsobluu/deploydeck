@@ -1,6 +1,8 @@
 //! App-only updates. The CLI and MCP modes never start a release check.
+mod install;
 mod release;
 
+use anyhow::{ensure, Context, Result};
 use chrono::Utc;
 use release::Release;
 use serde::Serialize;
@@ -14,6 +16,7 @@ pub enum Phase {
     Idle,
     Checking,
     Checked,
+    Installing,
     Error,
 }
 
@@ -93,6 +96,7 @@ impl State {
             release_url: release.map(Release::notes),
             method: match self.location {
                 Location::Homebrew => "homebrew",
+                Location::Standalone(_) if release.is_none_or(Release::installable) => "standalone",
                 _ => "manual",
             },
             phase: self.phase,
@@ -102,12 +106,30 @@ impl State {
     }
 
     fn begin_check(&mut self) -> bool {
-        if self.phase == Phase::Checking {
+        if matches!(self.phase, Phase::Checking | Phase::Installing) {
             return false;
         }
         self.phase = Phase::Checking;
         self.error = None;
         true
+    }
+
+    fn begin_install(&mut self, version: &str) -> Result<(PathBuf, Release)> {
+        ensure!(
+            !matches!(self.phase, Phase::Checking | Phase::Installing),
+            "An update is already in progress."
+        );
+        let Location::Standalone(path) = &self.location else {
+            anyhow::bail!("This copy of DeployDeck must be updated separately.");
+        };
+        let release = self
+            .release
+            .as_ref()
+            .filter(|r| r.version == version && r.installable())
+            .context("The selected release changed. Check for updates again.")?;
+        self.phase = Phase::Installing;
+        self.error = None;
+        Ok((path.clone(), release.clone()))
     }
 
     fn fail(&mut self, error: &anyhow::Error) {
@@ -119,9 +141,17 @@ impl State {
 #[derive(Default)]
 pub struct Updater {
     state: Mutex<State>,
+    tray_only: bool,
 }
 
 impl Updater {
+    pub fn new(tray_only: bool) -> Self {
+        Self {
+            tray_only,
+            ..Self::default()
+        }
+    }
+
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -156,6 +186,32 @@ impl Updater {
         changed();
         status
     }
+
+    pub async fn install(&self, version: &str, changed: impl Fn()) -> Result<()> {
+        // The webview supplies only the version it displayed for confirmation.
+        // The package, checksum and destination always come from Rust.
+        let (path, release) = self.state().begin_install(version)?;
+        changed();
+        let tray_only = self.tray_only;
+        let result = async {
+            let archive = release.verified_archive().await?;
+            tokio::task::spawn_blocking(move || {
+                ensure!(
+                    location() == Location::Standalone(path.clone()),
+                    "Installation location changed. Check for updates again."
+                );
+                install::install(&path, &release.version, &archive, tray_only)
+            })
+            .await?
+        }
+        .await;
+        if let Err(error) = result {
+            self.state().fail(&error);
+            changed();
+            return Err(error);
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -186,13 +242,17 @@ mod tests {
     }
 
     #[test]
-    fn simultaneous_checks_coalesce_and_errors_allow_retry() {
+    fn simultaneous_checks_and_unconfirmed_installs_cannot_race() {
         let mut s = State::default();
+        assert!(s.begin_install("1.2.3").is_err());
         assert!(s.begin_check());
         assert!(!s.begin_check());
+        assert!(s.begin_install("1.2.3").is_err());
         s.fail(&anyhow::anyhow!("offline"));
         assert_eq!(s.status().phase, Phase::Error);
         assert!(s.begin_check());
         assert!(s.status().error.is_none());
+        s.phase = Phase::Installing;
+        assert!(!s.begin_check());
     }
 }
