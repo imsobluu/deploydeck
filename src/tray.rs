@@ -1,9 +1,11 @@
 use crate::models::{DashboardSnapshot, Deployment, DeploymentSource, DeploymentStatus};
+use crate::updates::{Phase, Status};
 use muda::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
+pub const MENU_CHECK_UPDATES: &str = "ui:check-updates";
 pub const MENU_OPEN_WINDOW: &str = "app:open";
 pub const MENU_REFRESH_NOW: &str = "app:refresh";
 pub const MENU_RUN_HEALTH: &str = "app:health";
@@ -24,7 +26,14 @@ pub enum TrayAction {
     Restart(String, Option<u32>, Option<String>),
 }
 
+#[derive(Default, Hash)]
+struct UpdateMenu {
+    version: Option<String>,
+    busy: bool,
+}
+
 pub struct TrayController {
+    updates: UpdateMenu,
     tray: TrayIcon,
     last_signature: u64,
     action_map: HashMap<String, TrayAction>,
@@ -34,8 +43,9 @@ impl TrayController {
     pub fn new(initial: &DashboardSnapshot) -> anyhow::Result<Self> {
         let icon = build_template_icon()?;
         let items = select_tray_deployments(initial);
-        let sig = compute_menu_signature(initial, &items);
-        let (menu, action_map) = build_menu(initial, &items);
+        let updates = UpdateMenu::default();
+        let sig = compute_menu_signature(initial, &items, &updates);
+        let (menu, action_map) = build_menu(initial, &items, &updates);
         let title = format_tray_title(initial);
 
         let tray = TrayIconBuilder::new()
@@ -48,17 +58,26 @@ impl TrayController {
 
         Ok(Self {
             tray,
+            updates,
             last_signature: sig,
             action_map,
         })
     }
 
+    pub fn set_update(&mut self, snapshot: &DashboardSnapshot, status: &Status) {
+        self.updates = UpdateMenu {
+            version: status.available_version.clone(),
+            busy: status.phase == Phase::Checking,
+        };
+        self.update(snapshot);
+    }
+
     pub fn update(&mut self, snapshot: &DashboardSnapshot) {
         let items = select_tray_deployments(snapshot);
-        let sig = compute_menu_signature(snapshot, &items);
+        let sig = compute_menu_signature(snapshot, &items, &self.updates);
         if sig != self.last_signature {
             self.tray.set_title(Some(&format_tray_title(snapshot)));
-            let (menu, action_map) = build_menu(snapshot, &items);
+            let (menu, action_map) = build_menu(snapshot, &items, &self.updates);
             self.tray.set_menu(Some(Box::new(menu)));
             self.action_map = action_map;
             self.last_signature = sig;
@@ -96,8 +115,13 @@ fn can_start(d: &Deployment) -> bool {
     }
 }
 
-fn compute_menu_signature(snapshot: &DashboardSnapshot, items: &[&Deployment]) -> u64 {
+fn compute_menu_signature(
+    snapshot: &DashboardSnapshot,
+    items: &[&Deployment],
+    updates: &UpdateMenu,
+) -> u64 {
     let mut hash = DefaultHasher::new();
+    updates.hash(&mut hash);
     let s = &snapshot.summary;
     (
         s.active_deployments,
@@ -158,6 +182,7 @@ fn select_tray_deployments(snapshot: &DashboardSnapshot) -> Vec<&Deployment> {
 fn build_menu(
     snapshot: &DashboardSnapshot,
     items: &[&Deployment],
+    updates: &UpdateMenu,
 ) -> (Menu, HashMap<String, TrayAction>) {
     let menu = Menu::new();
     let mut actions = HashMap::new();
@@ -181,6 +206,14 @@ fn build_menu(
         )
     };
     let _ = menu.append(&MenuItem::new(header_text, false, None));
+    if let Some(version) = &updates.version {
+        let _ = menu.append(&MenuItem::with_id(
+            "ui:updates",
+            format!("Update Available (v{version})…"),
+            true,
+            None,
+        ));
+    }
     let _ = menu.append(&PredefinedMenuItem::separator());
 
     if items.is_empty() {
@@ -276,6 +309,12 @@ fn build_menu(
         MENU_RUN_HEALTH,
         "Run Health Checks",
         true,
+        None,
+    ));
+    let _ = menu.append(&MenuItem::with_id(
+        MENU_CHECK_UPDATES,
+        "Check for Updates…",
+        !updates.busy,
         None,
     ));
     let _ = menu.append(&CheckMenuItem::with_id(

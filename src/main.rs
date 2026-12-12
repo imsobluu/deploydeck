@@ -7,6 +7,7 @@ mod models;
 mod notify;
 mod storage;
 mod tray;
+mod updates;
 
 use crate::discovery::DiscoveryEngine;
 use crate::health::HealthEngine;
@@ -37,7 +38,11 @@ enum UserEvent {
     EvalJs(String),
     IpcMessage(String),
     MenuActivated(String),
-    ShowAndInspect(Option<String>),
+    ShowWindow {
+        key: Option<String>,
+        menu: Option<String>,
+    },
+    UpdateChanged,
     DragWindow,
     ToggleMaximize,
     SetAppearance(String),
@@ -62,6 +67,7 @@ struct IpcResponse {
 }
 
 struct AppContext {
+    updates: updates::Updater,
     storage: Arc<Storage>,
     discovery: Arc<DiscoveryEngine>,
     health: Arc<HealthEngine>,
@@ -103,6 +109,7 @@ fn main() -> anyhow::Result<()> {
     // First paint must not wait for lsof, Homebrew, or Docker.
     let initial_snapshot = Arc::new(DashboardSnapshot::default());
     let ctx = Arc::new(AppContext {
+        updates: Default::default(),
         storage,
         discovery,
         health,
@@ -148,7 +155,7 @@ fn main() -> anyhow::Result<()> {
     let mut dashboard = if tray_only {
         None
     } else {
-        Some(build_dashboard(&event_loop, proxy.clone(), None)?)
+        Some(build_dashboard(&event_loop, proxy.clone(), None, None)?)
     };
     // A slow health endpoint must never block discovery. Notify coalesces ticks
     // while checks are running, so at most one automatic batch is in flight.
@@ -210,6 +217,17 @@ fn main() -> anyhow::Result<()> {
         }
     });
 
+    // Only desktop sessions contact GitHub. A slow check cannot hold up scans,
+    // health checks, the first paint or a manual refresh.
+    let update_ctx = Arc::clone(&ctx);
+    let update_proxy = proxy.clone();
+    rt.spawn(async move {
+        loop {
+            check_updates(&update_ctx, &update_proxy).await;
+            tokio::time::sleep(Duration::from_secs(24 * 60 * 60)).await;
+        }
+    });
+
     event_loop.run(move |event, target, control_flow| {
         *control_flow = ControlFlow::Wait;
 
@@ -248,9 +266,12 @@ fn main() -> anyhow::Result<()> {
             }
             #[cfg(target_os = "macos")]
             Event::Reopen { .. } => {
-                let _ = proxy.send_event(UserEvent::ShowAndInspect(None));
+                let _ = proxy.send_event(UserEvent::ShowWindow {
+                    key: None,
+                    menu: None,
+                });
             }
-            Event::UserEvent(UserEvent::ShowAndInspect(opt_key)) => {
+            Event::UserEvent(UserEvent::ShowWindow { key: opt_key, menu }) => {
                 let reopening = !ctx.visible.load(Ordering::Relaxed);
                 if let Some(ui) = &dashboard {
                     if let Ok(key) = serde_json::to_string(&opt_key) {
@@ -258,8 +279,19 @@ fn main() -> anyhow::Result<()> {
                             .view
                             .evaluate_script(&format!("window.__deploydeckResume?.({key})"));
                     }
+                    if let Some(command) = menu.as_ref() {
+                        let _ = ui.view.evaluate_script(&format!(
+                            "window.__deploydeckMenu?.({})",
+                            json!(command)
+                        ));
+                    }
                 } else {
-                    match build_dashboard(target, proxy.clone(), opt_key.as_deref()) {
+                    match build_dashboard(
+                        target,
+                        proxy.clone(),
+                        opt_key.as_deref(),
+                        menu.as_deref(),
+                    ) {
                         Ok(ui) => dashboard = Some(ui),
                         Err(err) => {
                             eprintln!("Could not open DeployDeck: {err}");
@@ -280,6 +312,16 @@ fn main() -> anyhow::Result<()> {
                     ui.window.set_focus();
                 }
                 activate_macos_app();
+            }
+            Event::UserEvent(UserEvent::UpdateChanged) => {
+                let status = ctx.updates.status();
+                tray_ctrl.set_update(&ctx.snapshot(), &status);
+                if let Some(ui) = &dashboard {
+                    let _ = ui.view.evaluate_script(&format!(
+                        "window.__deploydeckUpdate?.({})",
+                        json!(status)
+                    ));
+                }
             }
             Event::UserEvent(UserEvent::SnapshotUpdated(snap, script)) => {
                 tray_ctrl.update(&snap);
@@ -318,19 +360,35 @@ fn main() -> anyhow::Result<()> {
             }
             Event::UserEvent(UserEvent::MenuActivated(menu_id)) => {
                 if let Some(command) = menu_id.strip_prefix("ui:") {
-                    let _ = proxy.send_event(UserEvent::ShowAndInspect(None));
-                    if let Ok(command) = serde_json::to_string(command) {
-                        let _ = proxy.send_event(UserEvent::EvalJs(format!(
-                            "window.__deploydeckMenu?.({command})"
-                        )));
+                    if command == "check-updates" {
+                        let c = Arc::clone(&ctx);
+                        let p = proxy.clone();
+                        rt.spawn(async move {
+                            check_updates(&c, &p).await;
+                        });
                     }
+                    let menu = if command == "check-updates" {
+                        "updates"
+                    } else {
+                        command
+                    };
+                    let _ = proxy.send_event(UserEvent::ShowWindow {
+                        key: None,
+                        menu: Some(menu.to_owned()),
+                    });
                 } else if let Some(action) = tray_ctrl.resolve_action(&menu_id) {
                     match action {
                         TrayAction::OpenWindow => {
-                            let _ = proxy.send_event(UserEvent::ShowAndInspect(None));
+                            let _ = proxy.send_event(UserEvent::ShowWindow {
+                                key: None,
+                                menu: None,
+                            });
                         }
                         TrayAction::Inspect(key) => {
-                            let _ = proxy.send_event(UserEvent::ShowAndInspect(Some(key)));
+                            let _ = proxy.send_event(UserEvent::ShowWindow {
+                                key: Some(key),
+                                menu: None,
+                            });
                         }
                         TrayAction::Quit => *control_flow = ControlFlow::Exit,
                         _ => {
@@ -405,6 +463,7 @@ fn build_dashboard(
     target: &EventLoopWindowTarget<UserEvent>,
     proxy: EventLoopProxy<UserEvent>,
     selected_key: Option<&str>,
+    menu: Option<&str>,
 ) -> anyhow::Result<DashboardWindow> {
     let window = WindowBuilder::new()
         .with_title("DeployDeck")
@@ -445,9 +504,10 @@ fn build_dashboard(
         .with_navigation_handler(|url| url == APP_URL)
         .with_new_window_req_handler(|_| false)
         .with_initialization_script(format!(
-            "window.__initialKey = {}; window.__executablePath = {};",
+            "window.__initialKey = {}; window.__executablePath = {}; window.__initialMenu = {};",
             serde_json::to_string(&selected_key)?,
-            serde_json::to_string(&executable.as_ref().and_then(|p| p.to_str()))?
+            serde_json::to_string(&executable.as_ref().and_then(|p| p.to_str()))?,
+            serde_json::to_string(&menu)?
         ))
         .with_url(APP_URL)
         .with_ipc_handler(move |msg| {
@@ -630,12 +690,22 @@ fn validate_registry(req: &UpsertRegistryRequest) -> anyhow::Result<()> {
     Ok(())
 }
 
+async fn check_updates(ctx: &AppContext, proxy: &EventLoopProxy<UserEvent>) -> updates::Status {
+    ctx.updates
+        .check(|| {
+            let _ = proxy.send_event(UserEvent::UpdateChanged);
+        })
+        .await
+}
+
 async fn dispatch_ipc_request(
     req: IpcRequest,
     ctx: Arc<AppContext>,
     proxy: &EventLoopProxy<UserEvent>,
 ) -> anyhow::Result<Value> {
     match req.cmd.as_str() {
+        "get_update_status" => Ok(serde_json::to_value(ctx.updates.status())?),
+        "check_for_updates" => Ok(serde_json::to_value(check_updates(&ctx, proxy).await)?),
         "get_snapshot" => {
             let snap = ctx.snapshot();
             // A direct push avoids materializing a second dashboard as a
@@ -807,6 +877,12 @@ fn init_macos_app_menu() -> muda::Menu {
     let app_menu = Menu::new();
     let app_sub = Submenu::new("DeployDeck", true);
     let _ = app_sub.append(&PredefinedMenuItem::about(None, None));
+    let _ = app_sub.append(&MenuItem::with_id(
+        tray::MENU_CHECK_UPDATES,
+        "Check for Updates…",
+        true,
+        None,
+    ));
     let _ = app_sub.append(&PredefinedMenuItem::separator());
     let _ = app_sub.append(&command("ui:settings", "Settings…", Code::Comma));
     let _ = app_sub.append(&PredefinedMenuItem::separator());
@@ -1126,6 +1202,7 @@ mod tests {
             .unwrap(),
         );
         let ctx = AppContext {
+            updates: Default::default(),
             discovery: Arc::new(DiscoveryEngine::new(Arc::clone(&storage))),
             health: Arc::new(HealthEngine::new(Arc::clone(&storage)).unwrap()),
             storage,

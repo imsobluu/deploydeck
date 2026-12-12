@@ -6,6 +6,8 @@ import WebKit
 let fixture = #"""
 const mock = {
   calls: [], logs: [], errors: [],
+  update: {current_version:"1.0.0", available_version:null, release_url:null, checked_at:null,
+           phase:"idle", method:"manual", error:null},
   snapshot: {
     summary: {revision:1, active_deployments:2, total_pinned:2, pinned_running:2, attention_count:0,
               total_memory_mb:24, total_cpu_percent:1, docker_available:false},
@@ -20,6 +22,7 @@ const mock = {
   }
 };
 window.mock = mock;
+Object.defineProperty(navigator, "clipboard", {value:{writeText:async text => { mock.copied = text; }}});
 window.addEventListener("error", e => mock.errors.push(e.message));
 window.addEventListener("unhandledrejection", e => mock.errors.push(String(e.reason)));
 window.ipc = {postMessage(raw) {
@@ -28,6 +31,9 @@ window.ipc = {postMessage(raw) {
   const reply = data => window.__deploydeckResolve({id, ok:true, data});
   switch (cmd) {
     case "set_appearance": return reply({});
+    case "get_update_status": return reply(mock.update);
+    case "check_for_updates": mock.finishCheck = reply; return;
+    case "open_url": return reply({});
     case "set_settings":
       Object.assign(mock.snapshot.summary, payload);
       window.__deploydeckSnapshot(mock.snapshot);
@@ -63,6 +69,12 @@ const onlyTabStop = () => {
 };
 
 check(innerWidth === width, "Unexpected viewport "+innerWidth);
+check(calls("get_update_status").length === 1 && !calls("check_for_updates").length,
+      "Opening the window repeated the native update check");
+if (width === 920) {
+  check(focused("#software-update") && !window.__initialMenu, "Cold menu action lost the update section");
+  $('[data-view="active"]').click();
+}
 check(row(0) && row(1), "Initial list did not render");
 onlyTabStop().focus();
 press("ArrowDown");
@@ -193,6 +205,40 @@ for (const mode of ["dark", "light", "system"]) {
         calls("set_appearance").at(-1).payload.mode === mode &&
         focused('[data-app="'+mode+'"][aria-pressed="true"]'), "Appearance state or focus mismatch: "+mode);
 }
+window.__deploydeckMenu("updates");
+check(focused("#software-update") && !$("#canvas-pane").scrollTop, "Update command failed to reveal Software Update");
+check($("#update-current").textContent.includes("1.0.0") && $("#update-offer").hidden, "Missing current version");
+$("#update-check").click();
+$("#update-check").click();
+check($("#update-check").disabled && calls("check_for_updates").length === 1, "Update checks overlapped");
+const checked = {...mock.update, phase:"checked", checked_at:"2026-02-05T13:10:00Z"};
+mock.finishCheck(checked);
+await settle();
+check(!$("#update-check").disabled && $("#update-status").textContent.includes("up to date"),
+      "Manual check failed to report the current release");
+const available = {...checked, available_version:"1.2.3", release_url:"https://example.invalid/releases/tag/v1.2.3"};
+const currentSettings = $("#set-group");
+currentSettings.focus();
+window.__deploydeckUpdate({...available, method:"homebrew"});
+check(currentSettings === document.activeElement && $("#update-notice").textContent.includes("v1.2.3"),
+      "Background update changed focus or missed the notice");
+check($("#update-notice").offsetHeight <= 16, "Update notice wrapped a short release number");
+check(!$("#update-offer").hidden && !$("#update-copy").hidden,
+      "Homebrew build offered a direct replacement");
+$("#update-copy").click();
+await settle();
+check(mock.copied === "brew upgrade --cask deploydeck", "Incorrect Homebrew command");
+window.__deploydeckUpdate({...available, method:"manual"});
+check($("#update-copy").hidden && !$("#update-notes").hidden,
+      "Unsupported location offered an automatic update");
+$("#update-notes").click();
+check(calls("open_url").at(-1).payload.url === available.release_url, "Incorrect release notes URL");
+window.__deploydeckUpdate(available);
+for (const q of ["#software-update", "#update-offer", '[data-view="settings"]']) {
+  check($(q).scrollWidth <= $(q).clientWidth+1, "Update layout overflow in "+q);
+}
+window.__deploydeckUpdate(checked);
+check($("#update-offer").hidden && !$("#update-notice").textContent, "Stale offer remained on screen");
 window.__deploydeckSelect("reg:1");
 check($(".nav-item.active").dataset.view === "active" && row(1).classList.contains("selected"),
       "Tray inspection left the app on Settings");
@@ -239,8 +285,9 @@ final class Runner: NSObject, WKNavigationDelegate {
     func run(width: Int, height: Int) {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
+        let menu = width == 920 ? "window.__initialMenu = 'updates';\n" : ""
         config.userContentController.addUserScript(WKUserScript(
-            source: fixture, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            source: menu + fixture, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let view = WKWebView(frame: NSRect(x: 0, y: 0, width: width, height: height), configuration: config)
         views.append(view)
         view.navigationDelegate = self

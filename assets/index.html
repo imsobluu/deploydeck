@@ -455,6 +455,16 @@
     padding: 6px 8px 8px;
     border-top: 1px solid var(--separator);
   }
+  .sidebar-footer .nav-item { height: auto; min-height: 31px; padding: 5px 5px 5px 9px; }
+  #update-notice {
+    display: block;
+    color: var(--accent-text);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .nav-item.active #update-notice { color: var(--row-selected-sub); }
 
   /* =====================================================================
      MAIN AREA — Tahoe Canvas + Liquid Glass Floating Toolbar Pills
@@ -1124,6 +1134,11 @@
   .pref-copy { display: flex; flex-direction: column; gap: 1.5px; min-width: 0; }
   .pref-title { font-size: 13px; font-weight: 500; color: var(--label-primary); }
   .pref-desc { font-size: 11.5px; color: var(--label-secondary); }
+  #software-update [hidden] { display: none; }
+  #software-update .pref-copy { overflow-wrap: anywhere; }
+  #update-notes { font-size: 11.5px; color: var(--accent-text); align-self: flex-start; }
+  #update-notes:hover { text-decoration: underline; }
+  #update-command { font: 11.5px var(--font-mono); -webkit-user-select: text; user-select: text; }
 
   .apple-switch {
     width: 34px;
@@ -1736,7 +1751,7 @@
             <span class="sq-icon sq-gray">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><circle cx="8" cy="8" r="2.3"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
             </span>
-            Settings
+            <span>Settings<span id="update-notice" role="status"></span></span>
           </span>
         </button>
       </div>
@@ -1960,11 +1975,13 @@
   let reqSeq = 1;
   const pending = new Map();
 
-  function confirmAction(title, message, action) {
+  function confirmAction(title, message, action, destructive = true) {
     const dialog = document.getElementById("confirmation");
     document.getElementById("confirm-title").textContent = title;
     document.getElementById("confirm-message").textContent = message;
-    document.getElementById("confirm-accept").textContent = action;
+    const accept = document.getElementById("confirm-accept");
+    accept.textContent = action;
+    accept.className = destructive ? "btn btn-danger" : "btn btn-primary";
     dialog.returnValue = "";
     dialog.showModal();
     return new Promise(resolve => {
@@ -2011,6 +2028,11 @@
     } else {
       renderAll();
     }
+    if (window.__initialMenu) {
+      const command = window.__initialMenu;
+      window.__initialMenu = null;
+      window.__deploydeckMenu(command);
+    }
   };
 
   window.__deploydeckPatch = patch => {
@@ -2045,7 +2067,10 @@
   window.__deploydeckResume = async key => {
     const hidden = state.suspended;
     state.suspended = false;
-    if (hidden) await fetchSnapshot();
+    if (hidden) {
+      fetchUpdateStatus();
+      await fetchSnapshot();
+    }
     if (key) window.__deploydeckSelect(key);
   };
 
@@ -2072,6 +2097,7 @@
 
   const state = {
     snapshot: null,
+    update: null,
     suspended: false,
     inspectionRequest: 0,
     inspectionLoading: false,
@@ -2143,6 +2169,66 @@
     el.className = "toast show" + (isErr ? " err" : "");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  // Update checks run independently of discovery, even with the window closed.
+  window.__deploydeckUpdate = status => {
+    state.update = status;
+    document.getElementById("update-notice").textContent = status.available_version
+      ? `Update available (v${status.available_version})` : "";
+    if (state.view === "settings") renderUpdate();
+  };
+
+  async function fetchUpdateStatus() {
+    const previous = state.update;
+    try {
+      const status = await rpc("get_update_status");
+      // A background push can arrive before this reply.
+      if (previous === state.update) window.__deploydeckUpdate(status);
+    } catch (err) {
+      if (previous === state.update) window.__deploydeckUpdate({ ...previous, phase: "error", error: err.message });
+    }
+  }
+
+  function renderUpdate() {
+    const check = document.getElementById("update-check");
+    if (!check) return;
+    const { current_version, available_version, checked_at, method, phase, error, release_url } = state.update || {};
+    const checking = phase === "checking";
+    const checked = checked_at ? new Date(checked_at).toLocaleString([], {dateStyle:"medium", timeStyle:"short"}) : "";
+    let message = "DeployDeck checks GitHub Releases once a day.";
+    if (checking) message = "Checking for updates…";
+    else if (phase === "error") message = error || "Couldn’t check for updates. Try again.";
+    else if (phase === "checked") {
+      message = available_version ? "An update is available." : "DeployDeck is up to date.";
+      if (checked) message += ` Last checked ${checked}.`;
+    }
+    document.getElementById("update-current").textContent = current_version ? `DeployDeck ${current_version}` : "DeployDeck";
+    document.getElementById("update-status").textContent = message;
+    check.disabled = checking;
+    check.textContent = checking ? "Checking…" : "Check for Updates…";
+    document.getElementById("update-offer").hidden = !available_version;
+    if (!available_version) return;
+    document.getElementById("update-version").textContent = `DeployDeck ${available_version}`;
+    const notes = document.getElementById("update-notes");
+    notes.hidden = !release_url;
+    notes.textContent = method === "manual" ? "Release Notes and Downloads" : "Release Notes";
+    document.getElementById("update-command").hidden = method !== "homebrew";
+    document.getElementById("update-copy").hidden = method !== "homebrew";
+  }
+
+  async function requestUpdate() {
+    const status = state.update;
+    const phase = "checking";
+    if (status?.phase === phase) return;
+    window.__deploydeckUpdate({ ...status, phase });
+    try {
+      const result = await rpc("check_for_updates");
+      if (state.update.phase === phase && result) window.__deploydeckUpdate(result);
+    } catch (err) {
+      // A native failure push may already have supplied a more specific error.
+      if (state.update.phase === phase) window.__deploydeckUpdate({ ...state.update, phase: "error", error: err.message });
+    }
   }
 
   function esc(s) {
@@ -2263,9 +2349,8 @@
       root.classList.toggle("preferences", view === "settings");
       renderedRows = null;
       lastCanvas = null;
-      const pane = document.getElementById("canvas-pane");
-      if (pane) pane.scrollTop = 0;
     }
+    if (changed || view === "settings") document.getElementById("canvas-pane").scrollTop = 0;
     renderAll();
   }
 
@@ -2292,7 +2377,7 @@
     statusDot.classList.toggle("warn", summary.attention_count > 0);
 
     if (state.view === "settings") {
-      document.getElementById("view-subtitle").textContent = "Appearance, discovery, notifications, and MCP";
+      document.getElementById("view-subtitle").textContent = "Updates, appearance, discovery, notifications, and MCP";
     } else if (state.view === "events") {
       document.getElementById("view-subtitle").textContent = `${events.length} recorded event${events.length === 1 ? "" : "s"}`;
     } else {
@@ -2449,6 +2534,27 @@
       const iconStyleGlyph = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>`;
 
       const settingsHtml = `
+        <section class="settings-section" id="software-update" tabindex="-1" aria-labelledby="update-heading">
+          <div class="settings-section-head" id="update-heading">Software Update</div>
+          <div class="card">
+            <div class="pref-item">
+              <div class="pref-copy">
+                <div class="pref-title" id="update-current">DeployDeck</div>
+                <div class="pref-desc" id="update-status" role="status"></div>
+              </div>
+              <button class="btn btn-sm" id="update-check">Check for Updates…</button>
+            </div>
+            <div class="pref-item" id="update-offer" hidden>
+              <div class="pref-copy">
+                <div class="pref-title" id="update-version"></div>
+                <code id="update-command" hidden>brew upgrade --cask deploydeck</code>
+                <button id="update-notes">Release Notes</button>
+              </div>
+              <button class="btn btn-sm" id="update-copy">Copy Command</button>
+            </div>
+          </div>
+        </section>
+
         <div class="settings-section">
           <div class="settings-section-head"><span>Appearance</span></div>
           <div class="card">
@@ -2600,6 +2706,14 @@
       `;
 
       if (!commitCanvasHtml(settingsHtml)) return;
+
+      renderUpdate();
+      document.getElementById("update-check").onclick = requestUpdate;
+      document.getElementById("update-copy").onclick = () => copyText(document.getElementById("update-command").textContent);
+      document.getElementById("update-notes").onclick = async () => {
+        try { await rpc("open_url", { url: state.update.release_url }); }
+        catch (err) { showToast(err.message, true); }
+      };
 
       root.querySelectorAll(".thumb-group, .color-dots, .icon-style-group").forEach(group => {
         group.setAttribute("role", "group");
@@ -3759,7 +3873,11 @@
     if (command === "register") openRegistryModal();
     if (command === "inspector") document.getElementById("btn-toggle-insp").click();
     if (command === "refresh") document.getElementById("btn-refresh").click();
-    if (command === "settings") {
+    if (command === "updates") {
+      if (!state.snapshot) { window.__initialMenu = command; return; }
+      setView("settings");
+      document.getElementById("software-update").focus({ preventScroll: true });
+    } else if (command === "settings") {
       setView("settings");
       document.querySelector(".nav-item.active")?.focus();
     }
@@ -3831,6 +3949,7 @@
     });
   });
 
+  fetchUpdateStatus();
   fetchSnapshot();
 })();
 </script>

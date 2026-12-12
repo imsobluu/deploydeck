@@ -369,6 +369,7 @@ dependencies = [
  "objc2-foundation",
  "reqwest",
  "rusqlite",
+ "semver",
  "serde",
  "serde_json",
  "tao",
