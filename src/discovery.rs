@@ -315,6 +315,18 @@ impl DiscoveryEngine {
             );
             self.discover_listening_processes(deadline)
         });
+        self.finish_scan(&registry, listeners, docker, brew, launchd, deadline)
+    }
+
+    fn finish_scan(
+        &self,
+        registry: &[RegistryEntry],
+        listeners: Option<Vec<Deployment>>,
+        docker: Option<Vec<Deployment>>,
+        brew: Option<Vec<Deployment>>,
+        launchd: Option<LaunchAgents>,
+        deadline: Instant,
+    ) -> DashboardSnapshot {
         let docker_available = docker.is_some();
         let listeners_unavailable = listeners.is_none();
         let unavailable = [
@@ -329,7 +341,7 @@ impl DiscoveryEngine {
         let agents = launchd.unwrap_or_default();
         live_items.extend(agents.items);
 
-        let mut deployments = self.reconcile_with_registry(live_items, &registry, deadline);
+        let mut deployments = self.reconcile_with_registry(live_items, registry, deadline);
         for dep in &mut deployments {
             if unavailable
                 .iter()
@@ -813,6 +825,10 @@ impl DiscoveryEngine {
             }
         }
 
+        // Match both original sources first. A saved listener still needs its
+        // process constraints, and a saved LaunchAgent needs its plist path.
+        merge_launch_agents(&mut live);
+
         // Keep saved entries visible even when a matching process is absent.
         for (reg, status) in unmatched_registry {
             let key = format!("reg:{}", reg.id);
@@ -976,6 +992,128 @@ impl DiscoveryEngine {
         }
 
         *prev_running = now_running;
+    }
+}
+
+fn merge_launch_agents(live: &mut Vec<Deployment>) {
+    // launchctl list already supplies the live PID. ProgramArguments may only
+    // name a wrapper, so neither the command nor the binary name is a join key.
+    let mut agents = HashMap::new();
+    let mut listeners = HashMap::new();
+    let mut children = HashMap::new();
+    for (idx, d) in live.iter().enumerate() {
+        let Some(pid) = d.pid.filter(|&pid| pid > 1) else {
+            continue;
+        };
+        if d.status != DeploymentStatus::Running {
+            continue;
+        }
+        match d.source {
+            DeploymentSource::Launchd => {
+                // Multiple plists claiming one PID cannot safely identify the
+                // service that would receive a stop or restart.
+                agents
+                    .entry(pid)
+                    .and_modify(|v| *v = None)
+                    .or_insert(Some(idx));
+            }
+            DeploymentSource::Process => {
+                listeners.insert(pid, idx);
+                if let Some(parent) = d.ppid.filter(|&pid| pid > 1) {
+                    children
+                        .entry(parent)
+                        .and_modify(|v| *v = None)
+                        .or_insert(Some(idx));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let mut merged = Vec::new();
+    for (&pid, &job) in &agents {
+        let Some(job) = job else { continue };
+        let Some(started) = live[job].started_at.as_deref() else {
+            continue;
+        };
+        // Agent observations are cached between scans. Never attach a new
+        // process to an old agent just because macOS reused the PID.
+        let idx = if let Some(&idx) = listeners.get(&pid) {
+            if live[idx].started_at.as_deref() != Some(started) {
+                continue;
+            }
+            idx
+        } else {
+            // A shell that didn't exec must still be alive, with one direct
+            // listening child that isn't itself another launchd job.
+            let Some(&Some(idx)) = children.get(&pid) else {
+                continue;
+            };
+            if live[idx].pid.is_some_and(|p| agents.contains_key(&p))
+                || live[idx].started_at.is_none()
+                || process_started_at(pid).map(|t| t.to_rfc3339()).as_deref() != Some(started)
+            {
+                continue;
+            }
+            idx
+        };
+        let Ok([agent, listener]) = live.get_disjoint_mut([job, idx]) else {
+            continue;
+        };
+        // Two explicitly saved configurations can have separate health URLs
+        // and histories. Neither registration should disappear from the editor.
+        if agent.registry_id.is_some() && listener.registry_id.is_some() {
+            continue;
+        }
+        attach_launch_agent(listener, agent);
+        merged.push(job);
+    }
+    merged.sort_unstable();
+    for idx in merged.into_iter().rev() {
+        live.swap_remove(idx);
+    }
+}
+
+fn attach_launch_agent(listener: &mut Deployment, agent: &mut Deployment) {
+    // Keep the listener's actual PID and creation time together for inspection.
+    // The LaunchAgent's plist, not that PID, owns the lifecycle controls.
+    listener.source = DeploymentSource::Launchd;
+    listener.service_ref = agent.service_ref.take();
+    listener.start_cmd = agent.start_cmd.take();
+    listener.launcher = agent
+        .binary_name
+        .take()
+        .map(|label| format!("launchd ({label})"));
+    if listener.cwd.is_none() {
+        listener.cwd = agent.cwd.take();
+    }
+    if listener.framework.is_none() {
+        listener.framework = agent.framework.take();
+    }
+    if listener.registry_id.is_none() {
+        listener.group_name = std::mem::take(&mut agent.group_name);
+        listener.notes = std::mem::take(&mut agent.notes);
+        listener.tags = std::mem::take(&mut agent.tags);
+        listener.is_system_noise = agent.is_system_noise;
+    }
+    // Keep the process key for unregistered listeners. It owns prior manual
+    // health checks and allows missing scans to preserve the last known state.
+    if agent.registry_id.is_some() {
+        listener.key = std::mem::take(&mut agent.key);
+        listener.registry_id = agent.registry_id.take();
+        listener.pinned = agent.pinned;
+        listener.name = std::mem::take(&mut agent.name);
+        if agent.url.is_some() {
+            listener.url = agent.url.take();
+        }
+        listener.health_url = agent.health_url.take();
+        listener.health_interval_secs = agent.health_interval_secs;
+        listener.auto_check = agent.auto_check;
+    }
+    for path in agent.log_paths.drain(..) {
+        if !listener.log_paths.contains(&path) {
+            listener.log_paths.push(path);
+        }
     }
 }
 
@@ -2174,6 +2312,212 @@ mod tests {
         assert_eq!(Path::new(&cwd), std::env::current_dir().unwrap());
         assert_eq!(process_cwd(0), None);
         assert_eq!(process_cwd(u32::MAX), None);
+    }
+
+    fn wrapper_fixture() -> (DiscoveryEngine, RegistryEntry, Deployment, Deployment) {
+        let (engine, reg, mut listener) = fixture();
+        listener.key = "proc:node:8000".into();
+        listener.registry_id = None;
+        listener.pinned = false;
+        listener.health_url = None;
+        listener.auto_check = false;
+        listener.started_at = Some("listener-start".into());
+        listener.binary_name = Some("node".into());
+        listener.cpu_percent = 3.5;
+        listener.memory_mb = 47.0;
+        listener.uptime_secs = Some(12);
+        listener.log_paths = vec!["/tmp/worker.log".into()];
+        let mut agent = listener.clone();
+        agent.source = DeploymentSource::Launchd;
+        agent.key = "launchd:org.example.worker".into();
+        agent.name = "worker".into();
+        agent.notes = "org.example.worker".into();
+        agent.binary_name = Some(agent.notes.clone());
+        agent.service_ref = Some("/tmp/worker.plist".into());
+        agent.command = Some("/tmp/wrapper.sh".into());
+        agent.ports.clear();
+        agent.primary_port = None;
+        agent.url = None;
+        agent.cpu_percent = 0.0;
+        agent.memory_mb = 0.0;
+        agent.uptime_secs = None;
+        agent.log_paths.push("/tmp/stderr.log".into());
+        (engine, reg, listener, agent)
+    }
+
+    #[test]
+    fn exec_wrapper_keeps_agent_controls_and_listener_metrics_once() {
+        let (engine, _, listener, agent) = wrapper_fixture();
+        let live = engine.reconcile_with_registry(
+            vec![listener.clone(), agent.clone()],
+            &[],
+            Instant::now() + PROBE_BUDGET,
+        );
+        let snapshot = engine.build_snapshot(live, false);
+        assert_eq!(snapshot.deployments.len(), 1);
+        let merged = &snapshot.deployments[0];
+        assert_eq!(merged.source, DeploymentSource::Launchd);
+        assert_eq!(merged.key, listener.key);
+        assert_eq!(merged.name, listener.name);
+        assert_eq!(merged.notes, agent.notes);
+        assert_eq!(merged.service_ref, agent.service_ref);
+        assert_eq!(merged.command, listener.command);
+        assert_eq!(merged.binary_name, listener.binary_name);
+        assert_eq!(merged.ports, listener.ports);
+        assert_eq!(merged.primary_port, Some(8000));
+        assert_eq!(merged.url, listener.url);
+        assert_eq!(merged.uptime_secs, listener.uptime_secs);
+        assert_eq!(merged.log_paths, agent.log_paths);
+        assert_eq!(snapshot.summary.active_deployments, 1);
+        assert_eq!(snapshot.summary.total_memory_mb, 47.0);
+        assert_eq!(snapshot.summary.total_cpu_percent, 3.5);
+    }
+
+    #[test]
+    fn listener_outage_preserves_wrapper_health_and_emits_no_lifecycle_events() {
+        for source in [
+            None,
+            Some(DeploymentSource::Process),
+            Some(DeploymentSource::Launchd),
+        ] {
+            let (engine, mut reg, listener, agent) = wrapper_fixture();
+            engine
+                .storage
+                .set_bool_setting(notify::SETTING_NOTIFICATIONS_ENABLED, false)
+                .unwrap();
+            let key = if source.is_some() {
+                format!("reg:{}", reg.id)
+            } else {
+                listener.key.clone()
+            };
+            let registry = source.map(|source| {
+                if source == DeploymentSource::Launchd {
+                    reg.service_ref = agent.service_ref.clone();
+                }
+                reg.source = source;
+                reg
+            });
+            let scan = |available: bool| {
+                engine.finish_scan(
+                    registry.as_slice(),
+                    available.then(|| vec![listener.clone()]),
+                    Some(vec![]),
+                    Some(vec![]),
+                    Some(LaunchAgents {
+                        items: vec![agent.clone()],
+                        ..Default::default()
+                    }),
+                    Instant::now() + PROBE_BUDGET,
+                )
+            };
+            engine
+                .storage
+                .record_health_check(&key, Some(200), 7, true, None)
+                .unwrap();
+            let first = scan(true);
+            let missed = scan(false);
+            let recovered = scan(true);
+            assert!(missed.events.is_empty());
+            assert!(recovered.events.is_empty());
+            for snapshot in [first, recovered] {
+                assert_eq!(snapshot.deployments.len(), 1);
+                let row = &snapshot.deployments[0];
+                assert_eq!(row.key, key);
+                assert_eq!(row.health.as_ref().unwrap().last_latency_ms, Some(7));
+            }
+        }
+    }
+
+    #[test]
+    fn wrapper_child_keeps_its_own_identity_and_requires_a_unique_listener() {
+        let (_, _, mut listener, mut agent) = wrapper_fixture();
+        let wrapper_pid = std::process::id();
+        agent.pid = Some(wrapper_pid);
+        agent.started_at = Some(process_started_at(wrapper_pid).unwrap().to_rfc3339());
+        listener.ppid = agent.pid;
+        listener.pid = Some(wrapper_pid + 1);
+        let mut live = vec![agent.clone(), listener.clone()];
+        merge_launch_agents(&mut live);
+        assert_eq!(live.len(), 1);
+        assert_eq!(live[0].pid, listener.pid);
+        assert_eq!(live[0].ppid, agent.pid);
+        assert_eq!(live[0].started_at, listener.started_at);
+        assert_eq!(live[0].service_ref, agent.service_ref);
+
+        let mut sibling = listener.clone();
+        sibling.pid = Some(wrapper_pid + 2);
+        let mut ambiguous = vec![listener.clone(), agent.clone(), sibling];
+        merge_launch_agents(&mut ambiguous);
+        assert_eq!(ambiguous.len(), 3);
+
+        agent.started_at = Some("previous-wrapper".into());
+        let mut stale = vec![listener, agent];
+        merge_launch_agents(&mut stale);
+        assert_eq!(stale.len(), 2);
+    }
+
+    #[test]
+    fn pid_reuse_unrelated_listeners_and_conflicting_plists_do_not_merge() {
+        let (_, _, listener, agent) = wrapper_fixture();
+        let mut stale = agent.clone();
+        stale.started_at = Some("old-start".into());
+        let mut unrelated = agent.clone();
+        unrelated.pid = Some(41);
+        unrelated.command = listener.command.clone();
+        let mut stopped = agent.clone();
+        stopped.status = DeploymentStatus::Stopped;
+        for other in [stale, unrelated, stopped] {
+            let mut live = vec![listener.clone(), other];
+            merge_launch_agents(&mut live);
+            assert_eq!(live.len(), 2);
+        }
+        let mut conflict = vec![agent.clone(), listener, agent];
+        merge_launch_agents(&mut conflict);
+        assert_eq!(conflict.len(), 3);
+    }
+
+    #[test]
+    fn wrapper_preserves_registrations_and_health_for_either_source() {
+        let (engine, reg, listener, agent) = wrapper_fixture();
+        let mut job = reg.clone();
+        job.id = "job".into();
+        job.source = DeploymentSource::Launchd;
+        job.service_ref = agent.service_ref.clone();
+        job.start_cmd = None;
+        for saved in [&reg, &job] {
+            let key = format!("reg:{}", saved.id);
+            engine
+                .storage
+                .record_health_check(&key, Some(503), 4, false, None)
+                .unwrap();
+            let live = engine.reconcile_with_registry(
+                vec![agent.clone(), listener.clone()],
+                std::slice::from_ref(saved),
+                Instant::now() + PROBE_BUDGET,
+            );
+            let snapshot = engine.build_snapshot(live, false);
+            assert_eq!(snapshot.deployments.len(), 1);
+            let merged = &snapshot.deployments[0];
+            assert_eq!(merged.key, key);
+            assert_eq!(merged.registry_id.as_ref(), Some(&saved.id));
+            assert_eq!(merged.name, saved.name);
+            assert!(merged.pinned && merged.auto_check);
+            assert_eq!(merged.source, DeploymentSource::Launchd);
+            assert_eq!(merged.service_ref, agent.service_ref);
+            assert_eq!(merged.health_url, saved.health_url);
+            assert_eq!(merged.health_interval_secs, 75);
+            assert_eq!(merged.status, DeploymentStatus::Degraded);
+            assert_eq!(merged.health.as_ref().unwrap().last_status_code, Some(503));
+        }
+        let both = engine.reconcile_with_registry(
+            vec![agent, listener],
+            &[reg, job],
+            Instant::now() + PROBE_BUDGET,
+        );
+        assert_eq!(both.len(), 2);
+        assert!(both
+            .iter()
+            .all(|d| d.registry_id.is_some() && d.status == DeploymentStatus::Running));
     }
 
     #[test]

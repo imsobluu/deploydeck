@@ -42,7 +42,7 @@ Tracks listening TCP processes, Docker/Colima containers, Homebrew services, and
 ## Highlights
 
 - **Find local services.** See listening ports, network exposure, CPU, memory, working directories and Git state. The System view keeps macOS and IDE helpers separate.
-- **Trace a process.** Identify frameworks, local page titles and the app that launched a service. Expand worker groups to inspect individual processes.
+- **Trace a process.** Identify frameworks, local page titles and the app that launched a service. Expand worker groups to inspect individual processes. When a LaunchAgent owns a listener, one row shows its ports and resource use alongside LaunchAgent controls.
 - **Keep track of stopped projects.** Pin a deployment or register it with a start command, working directory, health endpoint, tags and notes.
 - **Inspect and control services.** Open a URL, reveal a folder, inspect masked environment variables, follow logs or restart a service.
 - **Monitor health.** Track latency, recent uptime and crashes. Get macOS notifications when a service fails or recovers.

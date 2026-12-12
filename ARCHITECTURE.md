@@ -41,8 +41,9 @@ The app starts the first [scan](src/discovery.rs) on Tokio's blocking pool. It p
 1. Collect TCP listeners with `lsof`. Batch process metrics with `ps` and read working directories and process creation times directly from the macOS kernel. Cache launcher information for 15 seconds, Git status for 20 seconds and framework detection for 60 seconds.
 2. In parallel, refresh expired results from `docker ps -a` (6 seconds), `brew services list` (15 seconds) and LaunchAgents (15 seconds). Match plist records to `launchctl list`. Manual refresh invalidates the runtime and launcher caches.
 3. Match each registration to at most one live service of the same kind. Processes require a port or command substring and must satisfy **every** configured condition, including the working directory. Other sources use the service reference, falling back to the name only when no reference is saved.
-4. Give [discovery commands](src/discovery/command.rs) a shared three-second deadline. A failed probe leaves the last confirmed lifecycle state intact and marks affected registrations as unavailable.
-5. Track transitions, distinguish intentional stops from unexpected exits and merge health history. System listeners remain accessible in the System view.
+4. Combine a LaunchAgent and a TCP listener when their live PID and kernel start time agree. A wrapper can also match a single direct listening child while its own identity remains valid. The row uses the listener for inspection, the plist for controls and the saved registration for health history. Ambiguous matches and two separately saved registrations remain distinct.
+5. Give [discovery commands](src/discovery/command.rs) a shared three-second deadline. A failed probe leaves the last confirmed lifecycle state intact and marks affected registrations as unavailable.
+6. Track transitions, distinguish intentional stops from unexpected exits and merge health history. System listeners remain accessible in the System view.
 
 ## Health and persistence
 
