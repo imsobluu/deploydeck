@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -62,7 +63,7 @@ pub struct HealthSummary {
     pub last_checked_at: Option<String>,
     pub last_error: Option<String>,
     pub uptime_pct: Option<f64>,
-    pub recent: Vec<HealthCheckRecord>,
+    pub recent: Arc<[HealthCheckRecord]>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -179,7 +180,7 @@ pub struct SystemSummary {
 pub struct DashboardSnapshot {
     pub summary: SystemSummary,
     pub deployments: Vec<Deployment>,
-    pub events: Vec<DeploymentEvent>,
+    pub events: Arc<[DeploymentEvent]>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

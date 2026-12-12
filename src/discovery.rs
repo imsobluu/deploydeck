@@ -170,7 +170,6 @@ impl DiscoveryEngine {
 
     pub fn scan(&self) -> DashboardSnapshot {
         let registry = self.storage.list_registry().unwrap_or_default();
-        let health_map = self.storage.recent_health_by_key(30).unwrap_or_default();
 
         let mut live_items = self.discover_listening_processes();
         let (docker_available, docker_items) = self.discover_docker_cached();
@@ -182,6 +181,10 @@ impl DiscoveryEngine {
         live_items.extend(launchd_items);
 
         let mut deployments = self.reconcile_with_registry(live_items, &registry);
+        let health_map = self
+            .storage
+            .recent_health_by_key(deployments.iter().map(|d| d.key.as_str()), 30)
+            .unwrap_or_default();
         self.apply_health_and_crash_tracking(&mut deployments, &health_map);
 
         // Sort: pinned first, then non-noise running, then crashed/stopped, then noise
@@ -668,7 +671,7 @@ impl DiscoveryEngine {
     fn apply_health_and_crash_tracking(
         &self,
         deployments: &mut [Deployment],
-        health_map: &HashMap<String, Vec<HealthCheckRecord>>,
+        health_map: &HashMap<String, Arc<[HealthCheckRecord]>>,
     ) {
         let mut prev_running = self.prev_running_keys.lock().unwrap();
         let mut intentional = self.intentional_stops.lock().unwrap();
@@ -728,7 +731,7 @@ impl DiscoveryEngine {
                     last_checked_at: None,
                     last_error: None,
                     uptime_pct: None,
-                    recent: Vec::new(),
+                    recent: Arc::default(),
                 });
             }
         }

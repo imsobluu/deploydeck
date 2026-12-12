@@ -412,11 +412,10 @@ async fn execute_tool(
                 .unwrap_or(40)
                 .clamp(1, 200) as usize;
             let key_filter = args.get("deployment_key").and_then(|v| v.as_str());
-            let mut events = storage.list_events(200)?;
-            if let Some(k) = key_filter {
-                events.retain(|e| e.deployment_key == k);
-            }
-            events.truncate(limit);
+            let events = match key_filter {
+                Some(key) => storage.list_events_for_key(key, limit)?,
+                None => storage.list_events(limit)?,
+            };
             Ok(json!({ "events": events }))
         }
         "check_health" => {

@@ -2,14 +2,31 @@ use crate::models::{
     DeploymentEvent, DeploymentSource, HealthCheckRecord, RegistryEntry, UpsertRegistryRequest,
 };
 use anyhow::{Context, Result};
-use chrono::Utc;
-use rusqlite::{params, Connection};
+use chrono::{SecondsFormat, Utc};
+use rusqlite::{params, Connection, OptionalExtension, Row};
 use std::collections::HashMap;
+use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, MutexGuard};
 use uuid::Uuid;
 
+const REGISTRY_COLUMNS: &str =
+    "id, name, notes, tags_json, source, match_port, match_cmd, match_cwd,
+     service_ref, start_cmd, cwd, url, health_url, health_interval_secs,
+     auto_check, pinned, created_at, updated_at";
+
+type Histories = HashMap<String, Arc<[HealthCheckRecord]>>;
+
+#[derive(Default)]
+struct HistoryCache {
+    version: i64,
+    limit: usize,
+    checks: Histories,
+    events: Option<(usize, Arc<[DeploymentEvent]>)>,
+}
+
 pub struct Storage {
+    history: Mutex<HistoryCache>,
     conn: Mutex<Connection>,
     pub logs_dir: PathBuf,
 }
@@ -17,10 +34,15 @@ pub struct Storage {
 impl Storage {
     pub fn open() -> Result<Self> {
         let base = dirs::data_dir()
-            .unwrap_or_else(|| PathBuf::from("."))
+            .context("Could not locate Application Support")?
             .join("DeployDeck");
         let logs_dir = base.join("logs");
-        std::fs::create_dir_all(&logs_dir)
+        // Commands and service logs may contain credentials. Keep newly
+        // created app state private even if the system umask is permissive.
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(&logs_dir)
             .with_context(|| format!("failed to create data directory {:?}", logs_dir))?;
 
         let db_path = base.join("deploydeck.db");
@@ -31,6 +53,7 @@ impl Storage {
 
         Ok(Self {
             conn: Mutex::new(conn),
+            history: Default::default(),
             logs_dir,
         })
     }
@@ -42,8 +65,30 @@ impl Storage {
         let logs_dir = std::env::temp_dir().join(format!("deploydeck-test-{}", Uuid::new_v4()));
         Ok(Self {
             conn: Mutex::new(conn),
+            history: Default::default(),
             logs_dir,
         })
+    }
+
+    fn connection(&self) -> Result<MutexGuard<'_, Connection>> {
+        self.conn
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Database lock poisoned"))
+    }
+
+    // Always lock the database first. Local commits invalidate only the
+    // affected entries. data_version also catches changes from the CLI or MCP.
+    fn history(&self, conn: &Connection) -> Result<MutexGuard<'_, HistoryCache>> {
+        let version = conn
+            .prepare_cached("PRAGMA data_version")?
+            .query_row([], |row| row.get::<_, i64>(0))?;
+        let mut cache = self.history.lock().unwrap_or_else(|e| e.into_inner());
+        if cache.version != version {
+            cache.checks.clear();
+            cache.events = None;
+            cache.version = version;
+        }
+        Ok(cache)
     }
 
     fn init_schema(conn: &Connection) -> Result<()> {
@@ -51,6 +96,11 @@ impl Storage {
             "
             PRAGMA journal_mode = WAL;
             PRAGMA synchronous = NORMAL;
+
+            -- Checkpoint the small, regularly updated dashboard database at
+            -- 64 pages (256 KiB for a 4 KiB page) instead of 1,000 pages.
+            PRAGMA wal_autocheckpoint = 64;
+            PRAGMA journal_size_limit = 262144;
 
             CREATE TABLE IF NOT EXISTS registry (
                 id TEXT PRIMARY KEY,
@@ -92,7 +142,8 @@ impl Storage {
                 message TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
-            CREATE INDEX IF NOT EXISTS idx_events_id ON events(id DESC);
+            -- The INTEGER PRIMARY KEY already supports reverse traversal.
+            DROP INDEX IF EXISTS idx_events_id;
 
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
@@ -117,58 +168,54 @@ impl Storage {
         self.logs_dir.join(format!("{}.log", sanitized))
     }
 
+    fn registry_entry(row: &Row<'_>) -> rusqlite::Result<RegistryEntry> {
+        let tags_json: String = row.get(3)?;
+        let tags: Vec<String> = serde_json::from_str(&tags_json).unwrap_or_default();
+        let source_str: String = row.get(4)?;
+        let source = match source_str.as_str() {
+            "docker" => DeploymentSource::Docker,
+            "brew" => DeploymentSource::Brew,
+            "launchd" => DeploymentSource::Launchd,
+            _ => DeploymentSource::Process,
+        };
+        Ok(RegistryEntry {
+            id: row.get(0)?,
+            name: row.get(1)?,
+            notes: row.get(2)?,
+            tags,
+            source,
+            match_port: row.get(5)?,
+            match_cmd: row.get(6)?,
+            match_cwd: row.get(7)?,
+            service_ref: row.get(8)?,
+            start_cmd: row.get(9)?,
+            cwd: row.get(10)?,
+            url: row.get(11)?,
+            health_url: row.get(12)?,
+            health_interval_secs: row.get::<_, i64>(13)?.max(5) as u64,
+            auto_check: row.get::<_, i64>(14)? != 0,
+            pinned: row.get::<_, i64>(15)? != 0,
+            created_at: row.get(16)?,
+            updated_at: row.get(17)?,
+        })
+    }
+
     pub fn list_registry(&self) -> Result<Vec<RegistryEntry>> {
-        let conn = self.conn.lock().unwrap();
-        let mut stmt = conn.prepare(
-            "SELECT id, name, notes, tags_json, source, match_port, match_cmd, match_cwd,
-                    service_ref, start_cmd, cwd, url, health_url, health_interval_secs,
-                    auto_check, pinned, created_at, updated_at
-             FROM registry
-             ORDER BY pinned DESC, name COLLATE NOCASE ASC",
-        )?;
-
-        let rows = stmt.query_map([], |row| {
-            let tags_json: String = row.get(3)?;
-            let tags: Vec<String> = serde_json::from_str(&tags_json).unwrap_or_default();
-            let source_str: String = row.get(4)?;
-            let source = match source_str.as_str() {
-                "docker" => DeploymentSource::Docker,
-                "brew" => DeploymentSource::Brew,
-                "launchd" => DeploymentSource::Launchd,
-                _ => DeploymentSource::Process,
-            };
-            Ok(RegistryEntry {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                notes: row.get(2)?,
-                tags,
-                source,
-                match_port: row.get::<_, Option<i64>>(5)?.map(|p| p as u16),
-                match_cmd: row.get(6)?,
-                match_cwd: row.get(7)?,
-                service_ref: row.get(8)?,
-                start_cmd: row.get(9)?,
-                cwd: row.get(10)?,
-                url: row.get(11)?,
-                health_url: row.get(12)?,
-                health_interval_secs: row.get::<_, i64>(13)?.max(5) as u64,
-                auto_check: row.get::<_, i64>(14)? != 0,
-                pinned: row.get::<_, i64>(15)? != 0,
-                created_at: row.get(16)?,
-                updated_at: row.get(17)?,
-            })
-        })?;
-
-        let mut out = Vec::new();
-        for r in rows {
-            out.push(r?);
-        }
-        Ok(out)
+        let conn = self.connection()?;
+        let mut stmt = conn.prepare_cached(&format!(
+            "SELECT {REGISTRY_COLUMNS} FROM registry
+             ORDER BY pinned DESC, name COLLATE NOCASE ASC"
+        ))?;
+        let rows = stmt.query_map([], Self::registry_entry)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn get_registry(&self, id: &str) -> Result<Option<RegistryEntry>> {
-        let entries = self.list_registry()?;
-        Ok(entries.into_iter().find(|e| e.id == id))
+        let conn = self.connection()?;
+        let mut stmt = conn.prepare_cached(&format!(
+            "SELECT {REGISTRY_COLUMNS} FROM registry WHERE id = ?1"
+        ))?;
+        Ok(stmt.query_row([id], Self::registry_entry).optional()?)
     }
 
     pub fn upsert_registry(&self, req: UpsertRegistryRequest) -> Result<RegistryEntry> {
@@ -188,7 +235,7 @@ impl Storage {
         let auto_check = if req.auto_check.unwrap_or(true) { 1 } else { 0 };
         let pinned = if req.pinned.unwrap_or(true) { 1 } else { 0 };
 
-        let conn = self.conn.lock().unwrap();
+        let conn = self.connection()?;
         let existing_created: Option<String> = conn
             .query_row(
                 "SELECT created_at FROM registry WHERE id = ?1",
@@ -253,7 +300,7 @@ impl Storage {
     }
 
     pub fn delete_registry(&self, id: &str) -> Result<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.connection()?;
         conn.execute("DELETE FROM registry WHERE id = ?1", params![id])?;
         Ok(())
     }
@@ -266,34 +313,32 @@ impl Storage {
         ok: bool,
         error: Option<&str>,
     ) -> Result<HealthCheckRecord> {
-        let now = Utc::now().to_rfc3339();
-        let conn = self.conn.lock().unwrap();
-        conn.execute(
+        let now = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
+        let mut conn = self.connection()?;
+        let tx = conn.transaction()?;
+        tx.prepare_cached(
             "INSERT INTO health_checks (deployment_key, checked_at, status_code, latency_ms, ok, error)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![
-                deployment_key,
-                &now,
-                status_code.map(|c| c as i64),
-                latency_ms as i64,
-                if ok { 1 } else { 0 },
-                error,
-            ],
-        )?;
-        let id = conn.last_insert_rowid();
+        )?
+        .execute(params![deployment_key, &now, status_code, latency_ms, ok, error])?;
+        let id = tx.last_insert_rowid();
 
-        // Keep at most 120 recent records per deployment_key
-        conn.execute(
+        // Seek the first excluded row in the (deployment_key, id) index.
+        // A NULL cutoff leaves short histories unchanged.
+        tx.prepare_cached(
             "DELETE FROM health_checks
-             WHERE deployment_key = ?1
-               AND id NOT IN (
-                 SELECT id FROM health_checks
-                 WHERE deployment_key = ?1
-                 ORDER BY id DESC
-                 LIMIT 120
-               )",
-            params![deployment_key],
-        )?;
+             WHERE deployment_key = ?1 AND id <= (
+                 SELECT id FROM health_checks WHERE deployment_key = ?1
+                 ORDER BY id DESC LIMIT 1 OFFSET 120
+             )",
+        )?
+        .execute([deployment_key])?;
+        tx.commit()?;
+        self.history
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .checks
+            .remove(deployment_key);
 
         Ok(HealthCheckRecord {
             id,
@@ -306,41 +351,53 @@ impl Storage {
         })
     }
 
-    pub fn recent_health_by_key(
+    pub fn recent_health_by_key<'a>(
         &self,
+        keys: impl IntoIterator<Item = &'a str>,
         per_key_limit: usize,
-    ) -> Result<HashMap<String, Vec<HealthCheckRecord>>> {
-        let conn = self.conn.lock().unwrap();
-        let mut stmt = conn.prepare(
-            "SELECT id, deployment_key, checked_at, status_code, latency_ms, ok, error
-             FROM health_checks
-             ORDER BY id DESC
-             LIMIT 2000",
-        )?;
-
-        let mut map: HashMap<String, Vec<HealthCheckRecord>> = HashMap::new();
-        let rows = stmt.query_map([], |row| {
-            Ok(HealthCheckRecord {
-                id: row.get(0)?,
-                deployment_key: row.get(1)?,
-                checked_at: row.get(2)?,
-                status_code: row.get::<_, Option<i64>>(3)?.map(|c| c as u16),
-                latency_ms: row.get::<_, i64>(4)?.max(0) as u64,
-                ok: row.get::<_, i64>(5)? != 0,
-                error: row.get(6)?,
-            })
-        })?;
-
-        for r in rows {
-            let rec = r?;
-            let entry = map.entry(rec.deployment_key.clone()).or_default();
-            if entry.len() < per_key_limit {
-                entry.push(rec);
-            }
+    ) -> Result<Histories> {
+        let conn = self.connection()?;
+        let mut cache = self.history(&conn)?;
+        let limit = per_key_limit.min(120);
+        let mut old = std::mem::take(&mut cache.checks);
+        if cache.limit != limit {
+            old.clear();
+            cache.limit = limit;
         }
-        // Reverse each vec to chronological order (oldest -> newest) for sparklines
-        for list in map.values_mut() {
-            list.reverse();
+        let mut stmt = conn.prepare_cached(
+            "SELECT id, checked_at, status_code, latency_ms, ok, error
+             FROM health_checks WHERE deployment_key = ?1
+             ORDER BY id DESC LIMIT ?2",
+        )?;
+        let mut map = HashMap::new();
+        // Retain only requested keys, including negative lookups. Each
+        // snapshot shares these immutable samples with its predecessor.
+        for key in keys {
+            if let Some((id, records)) = old.remove_entry(key) {
+                if !records.is_empty() {
+                    map.insert(key.to_string(), Arc::clone(&records));
+                }
+                cache.checks.insert(id, records);
+                continue;
+            }
+            let rows = stmt.query_map(params![key, limit], |row| {
+                Ok(HealthCheckRecord {
+                    id: row.get(0)?,
+                    deployment_key: key.to_owned(),
+                    checked_at: row.get(1)?,
+                    status_code: row.get(2)?,
+                    latency_ms: row.get(3)?,
+                    ok: row.get(4)?,
+                    error: row.get(5)?,
+                })
+            })?;
+            let mut records = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+            records.reverse(); // Sparklines show oldest to newest.
+            let records: Arc<[_]> = records.into();
+            if !records.is_empty() {
+                map.insert(key.to_owned(), Arc::clone(&records));
+            }
+            cache.checks.insert(key.to_owned(), records);
         }
         Ok(map)
     }
@@ -352,30 +409,61 @@ impl Storage {
         event_type: &str,
         message: &str,
     ) -> Result<()> {
-        let now = Utc::now().to_rfc3339();
-        let conn = self.conn.lock().unwrap();
-        conn.execute(
+        let now = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
+        let mut conn = self.connection()?;
+        let tx = conn.transaction()?;
+        tx.prepare_cached(
             "INSERT INTO events (deployment_key, deployment_name, event_type, message, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![deployment_key, deployment_name, event_type, message, &now],
-        )?;
-        // Prune old events beyond 400
-        conn.execute(
-            "DELETE FROM events WHERE id NOT IN (SELECT id FROM events ORDER BY id DESC LIMIT 400)",
-            [],
-        )?;
+        )?
+        .execute(params![
+            deployment_key,
+            deployment_name,
+            event_type,
+            message,
+            &now
+        ])?;
+        tx.prepare_cached(
+            "DELETE FROM events WHERE id <= (SELECT id FROM events ORDER BY id DESC LIMIT 1 OFFSET 400)",
+        )?
+        .execute([])?;
+        tx.commit()?;
+        self.history
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .events = None;
         Ok(())
     }
 
-    pub fn list_events(&self, limit: usize) -> Result<Vec<DeploymentEvent>> {
-        let conn = self.conn.lock().unwrap();
-        let mut stmt = conn.prepare(
+    pub fn list_events(&self, limit: usize) -> Result<Arc<[DeploymentEvent]>> {
+        let conn = self.connection()?;
+        let mut cache = self.history(&conn)?;
+        if let Some((count, events)) = &cache.events {
+            if *count == limit {
+                return Ok(Arc::clone(events));
+            }
+        }
+        let events = Self::query_events(&conn, None, limit)?;
+        cache.events = Some((limit, Arc::clone(&events)));
+        Ok(events)
+    }
+
+    pub fn list_events_for_key(&self, key: &str, limit: usize) -> Result<Arc<[DeploymentEvent]>> {
+        let conn = self.connection()?;
+        Self::query_events(&conn, Some(key), limit)
+    }
+
+    fn query_events(
+        conn: &Connection,
+        key: Option<&str>,
+        limit: usize,
+    ) -> Result<Arc<[DeploymentEvent]>> {
+        let mut stmt = conn.prepare_cached(
             "SELECT id, deployment_key, deployment_name, event_type, message, created_at
-             FROM events
-             ORDER BY id DESC
-             LIMIT ?1",
+             FROM events WHERE ?1 IS NULL OR deployment_key = ?1
+             ORDER BY id DESC LIMIT ?2",
         )?;
-        let rows = stmt.query_map(params![limit as i64], |row| {
+        let rows = stmt.query_map(params![key, limit.min(400)], |row| {
             Ok(DeploymentEvent {
                 id: row.get(0)?,
                 deployment_key: row.get(1)?,
@@ -385,34 +473,33 @@ impl Storage {
                 created_at: row.get(5)?,
             })
         })?;
-        let mut out = Vec::new();
-        for r in rows {
-            out.push(r?);
-        }
-        Ok(out)
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn clear_events(&self) -> Result<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.connection()?;
         conn.execute("DELETE FROM events", [])?;
+        self.history
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .events = None;
         Ok(())
     }
 
     pub fn get_setting(&self, key: &str) -> Option<String> {
-        let conn = self.conn.lock().unwrap();
-        conn.query_row(
-            "SELECT value FROM settings WHERE key = ?1",
-            params![key],
-            |r| r.get(0),
-        )
-        .ok()
+        let conn = self.connection().ok()?;
+        let mut stmt = conn
+            .prepare_cached("SELECT value FROM settings WHERE key = ?1")
+            .ok()?;
+        stmt.query_row([key], |r| r.get(0)).ok()
     }
 
     pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self.connection()?;
         conn.execute(
             "INSERT INTO settings (key, value) VALUES (?1, ?2)
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value
+             WHERE settings.value <> excluded.value",
             params![key, value],
         )?;
         Ok(())
@@ -494,12 +581,128 @@ mod tests {
                 .record_health_check("proc:8080", Some(200), i, true, None)
                 .unwrap();
         }
-        let by_key = storage.recent_health_by_key(200).unwrap();
+        let by_key = storage.recent_health_by_key(["proc:8080"], 200).unwrap();
         let records = by_key.get("proc:8080").unwrap();
         assert_eq!(records.len(), 120);
         // Chronological order: oldest retained (10) -> newest (129)
         assert_eq!(records.first().unwrap().latency_ms, 10);
         assert_eq!(records.last().unwrap().latency_ms, 129);
+    }
+
+    #[test]
+    fn history_limit_applies_to_each_requested_key_even_when_other_services_are_busy() {
+        let storage = Storage::open_in_memory().unwrap();
+        for i in 0..3 {
+            storage
+                .record_health_check("quiet", Some(200), i, true, None)
+                .unwrap();
+        }
+        for i in 0..2_040 {
+            storage
+                .record_health_check(&format!("busy-{}", i % 17), Some(200), i, true, None)
+                .unwrap();
+        }
+        let recent = storage
+            .recent_health_by_key(["quiet", "busy-0", "missing"], 2)
+            .unwrap();
+        assert_eq!(recent.len(), 2);
+        assert_eq!(recent["quiet"].len(), 2);
+        assert_eq!(recent["quiet"][0].latency_ms, 1);
+        assert_eq!(recent["quiet"][1].latency_ms, 2);
+        assert_eq!(recent["busy-0"].len(), 2);
+        assert!(storage
+            .recent_health_by_key(["quiet"], 0)
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn history_is_shared_until_a_local_or_external_commit() {
+        let storage = Storage::open_in_memory().unwrap();
+        let dir = storage.logs_dir.clone();
+        std::fs::create_dir(&dir).unwrap();
+        let db = dir.join("test.db");
+        let conn = Connection::open(&db).unwrap();
+        Storage::init_schema(&conn).unwrap();
+        *storage.connection().unwrap() = conn;
+
+        let read = || {
+            storage
+                .recent_health_by_key(["a", "b", "missing"], 30)
+                .unwrap()
+        };
+        for key in ["a", "b"] {
+            storage
+                .record_health_check(key, None, 4, true, None)
+                .unwrap();
+        }
+        let initial = read();
+        let again = read();
+        assert!(Arc::ptr_eq(&initial["a"], &again["a"]));
+        storage
+            .record_health_check("a", None, 5, true, None)
+            .unwrap();
+        let updated = read();
+        assert_eq!(updated["a"].len(), 2);
+        assert_eq!(initial["a"].len(), 1);
+        assert!(Arc::ptr_eq(&initial["b"], &updated["b"]));
+
+        storage.record_event("a", "A", "started", "OK").unwrap();
+        let events = storage.list_events(120).unwrap();
+        assert!(Arc::ptr_eq(&events, &storage.list_events(120).unwrap()));
+        let other = Connection::open(&db).unwrap();
+        other
+            .execute_batch("DELETE FROM events; DELETE FROM health_checks;")
+            .unwrap();
+        assert!(storage.list_events(120).unwrap().is_empty());
+        assert!(read().is_empty());
+        drop(other);
+        drop(storage);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn health_insert_rolls_back_if_retention_fails() {
+        let storage = Storage::open_in_memory().unwrap();
+        for i in 0..120 {
+            storage
+                .record_health_check("a", None, i, true, None)
+                .unwrap();
+        }
+        storage
+            .connection()
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER fail_prune BEFORE DELETE ON health_checks
+             BEGIN SELECT RAISE(ABORT, 'test retention failure'); END;",
+            )
+            .unwrap();
+        assert!(storage
+            .record_health_check("a", None, 120, true, None)
+            .is_err());
+        let history = storage.recent_health_by_key(["a"], 120).unwrap();
+        assert_eq!(history["a"][0].latency_ms, 0);
+        assert_eq!(history["a"][119].latency_ms, 119);
+    }
+
+    #[test]
+    fn events_are_pruned_globally_and_filtered_before_limiting() {
+        let storage = Storage::open_in_memory().unwrap();
+        storage
+            .record_event("old", "old", "started", "first")
+            .unwrap();
+        storage
+            .record_event("quiet", "quiet", "stopped", "second")
+            .unwrap();
+        for _ in 0..399 {
+            storage
+                .record_event("busy", "busy", "started", "recent")
+                .unwrap();
+        }
+        assert_eq!(storage.list_events(1_000).unwrap().len(), 400);
+        assert!(storage.list_events_for_key("old", 1).unwrap().is_empty());
+        let quiet = storage.list_events_for_key("quiet", 1).unwrap();
+        assert_eq!(quiet[0].message, "second");
     }
 
     #[test]
