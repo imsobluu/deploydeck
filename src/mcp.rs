@@ -20,7 +20,7 @@ struct JsonRpcRequest {
 pub fn run_mcp_stdio(allow_control: bool) -> anyhow::Result<()> {
     let storage = Arc::new(Storage::open()?);
     let discovery = Arc::new(DiscoveryEngine::new(Arc::clone(&storage)));
-    let health = Arc::new(HealthEngine::new(Arc::clone(&storage)));
+    let health = Arc::new(HealthEngine::new(Arc::clone(&storage))?);
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
@@ -563,7 +563,7 @@ mod tests {
     async fn execute_tool_blocks_control_actions_without_flag() {
         let storage = Arc::new(Storage::open_in_memory().unwrap());
         let discovery = Arc::new(DiscoveryEngine::new(Arc::clone(&storage)));
-        let health = Arc::new(HealthEngine::new(Arc::clone(&storage)));
+        let health = Arc::new(HealthEngine::new(Arc::clone(&storage)).unwrap());
 
         for tool in ["start_deployment", "stop_deployment", "restart_deployment"] {
             let err = execute_tool(

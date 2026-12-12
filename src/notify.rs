@@ -67,6 +67,9 @@ pub fn notify_transition(
         ) {
             return;
         }
+        if map.len() >= 128 {
+            map.retain(|_, sent| now.duration_since(*sent) < Duration::from_secs(60));
+        }
         map.insert(dedup_key, now);
     }
 

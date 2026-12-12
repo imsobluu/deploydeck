@@ -85,7 +85,7 @@ fn main() -> anyhow::Result<()> {
 
     let storage = Arc::new(Storage::open()?);
     let discovery = Arc::new(DiscoveryEngine::new(Arc::clone(&storage)));
-    let health = Arc::new(HealthEngine::new(Arc::clone(&storage)));
+    let health = Arc::new(HealthEngine::new(Arc::clone(&storage))?);
 
     let initial_snapshot = discovery.scan();
     let snapshot = Arc::new(RwLock::new(initial_snapshot.clone()));
@@ -175,10 +175,8 @@ fn main() -> anyhow::Result<()> {
         let bg_proxy = proxy.clone();
         rt.spawn(async move {
             let mut ticker = tokio::time::interval(Duration::from_millis(3500));
-            let mut tick_count: u64 = 0;
             loop {
                 ticker.tick().await;
-                tick_count += 1;
 
                 let d = Arc::clone(&bg_ctx.discovery);
                 let snap = tokio::task::spawn_blocking(move || d.scan())
@@ -190,11 +188,12 @@ fn main() -> anyhow::Result<()> {
                     .health
                     .probe_http_titles(&snap.deployments, &bg_ctx.discovery)
                     .await;
-                let ran_health = if tick_count % 2 == 1 {
-                    bg_ctx.health.run_due_checks(&snap.deployments, false).await
-                } else {
-                    0
-                };
+                let ran_health =
+                    if bg_ctx.health.next_check_delay(&snap.deployments) == Some(Duration::ZERO) {
+                        bg_ctx.health.run_due_checks(&snap.deployments, false).await
+                    } else {
+                        0
+                    };
 
                 if ran_health > 0 || probed_titles > 0 {
                     let d2 = Arc::clone(&bg_ctx.discovery);
