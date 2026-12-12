@@ -10,6 +10,7 @@ use chrono::Utc;
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -18,6 +19,10 @@ use std::time::{Duration, Instant};
 
 pub fn set_launch_at_login(enabled: bool) -> Result<bool> {
     let plist_path = login_plist_path().context("could not resolve home directory")?;
+    update_login_plist(&plist_path, enabled)
+}
+
+fn update_login_plist(plist_path: &Path, enabled: bool) -> Result<bool> {
     if enabled {
         let exe = resolve_persistent_executable()?;
         if let Some(parent) = plist_path.parent() {
@@ -45,16 +50,28 @@ pub fn set_launch_at_login(enabled: bool) -> Result<bool> {
             label = LOGIN_PLIST_LABEL,
             exe = xml_escape(&exe.to_string_lossy()),
         );
-        std::fs::write(&plist_path, plist)?;
+        let temporary = plist_path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
+        let mut file = OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .mode(0o600)
+            .open(&temporary)?;
+        if let Err(error) = file
+            .write_all(plist.as_bytes())
+            .and_then(|_| std::fs::rename(&temporary, plist_path))
+        {
+            let _ = std::fs::remove_file(&temporary);
+            return Err(error.into());
+        }
         Ok(true)
     } else {
-        if plist_path.exists() {
-            let _ = Command::new("/bin/launchctl")
-                .args(["unload", &plist_path.to_string_lossy()])
-                .output();
-            std::fs::remove_file(&plist_path)?;
+        // A RunAtLoad-only job has no further triggers this session. Unloading
+        // it here could terminate this app before the setting is saved.
+        match std::fs::remove_file(plist_path) {
+            Ok(()) => Ok(false),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(error.into()),
         }
-        Ok(false)
     }
 }
 
@@ -79,31 +96,43 @@ fn xml_escape(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
-pub fn open_url(url: &str) -> Result<()> {
-    let trimmed = url.trim();
-    if trimmed.is_empty() {
-        bail!("URL is empty");
+pub fn browser_url(url: &str) -> Result<reqwest::Url> {
+    let parsed = reqwest::Url::parse(url.trim()).context("Invalid URL")?;
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host().is_none() {
+        bail!("Enter an HTTP or HTTPS URL");
     }
-    Command::new("/usr/bin/open")
-        .arg(trimmed)
-        .spawn()
-        .context("failed to open URL")?;
-    Ok(())
+    Ok(parsed)
+}
+
+// URLs can also carry credentials in user info, query strings and fragments.
+pub fn public_url(raw: &str) -> Option<String> {
+    let mut url = browser_url(raw).ok()?;
+    url.set_username("").ok()?;
+    url.set_password(None).ok()?;
+    url.set_query(None);
+    url.set_fragment(None);
+    Some(url.into())
+}
+
+pub fn open_url(url: &str) -> Result<()> {
+    let url = browser_url(url)?;
+    run_checked("/usr/bin/open", &[url.as_str()])
 }
 
 pub fn reveal_path(path: &str) -> Result<()> {
     let p = Path::new(path);
-    if !p.exists() {
+    if !p.is_absolute() || !p.exists() {
         bail!("Path does not exist: {}", path);
     }
-    let mut cmd = Command::new("/usr/bin/open");
-    if p.is_file() {
-        cmd.arg("-R").arg(p);
+    // Reveal files and app bundles without launching them.
+    if p.is_file()
+        || p.extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("app"))
+    {
+        run_checked("/usr/bin/open", &["-R", path])
     } else {
-        cmd.arg(p);
+        run_checked("/usr/bin/open", &["-a", "Finder", path])
     }
-    cmd.spawn().context("failed to reveal path in Finder")?;
-    Ok(())
 }
 
 pub fn start_deployment(
@@ -645,6 +674,34 @@ fn run_output(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn login_preference_replaces_symlinks_and_can_be_disabled_twice() {
+        let folder = std::env::temp_dir().join(format!("deploydeck-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&folder).unwrap();
+        let target = folder.join("other");
+        let plist = folder.join("test.plist");
+        std::fs::write(&target, "untouched").unwrap();
+        std::os::unix::fs::symlink(&target, &plist).unwrap();
+        assert!(update_login_plist(&plist, true).unwrap());
+        assert_eq!(std::fs::read_to_string(target).unwrap(), "untouched");
+        assert!(std::fs::read_to_string(&plist)
+            .unwrap()
+            .contains("--tray-only"));
+        assert!(!update_login_plist(&plist, false).unwrap());
+        assert!(!plist.exists());
+        assert!(!update_login_plist(&plist, false).unwrap());
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn rejects_non_web_url_handlers() {
+        assert!(browser_url(" http://localhost:8080 ").is_ok());
+        assert!(browser_url("https://example.invalid").is_ok());
+        for rejected in ["file:///tmp", "custom://test", "-a", ""] {
+            assert!(browser_url(rejected).is_err());
+        }
+    }
 
     #[test]
     fn sensitive_env_keys_are_conservatively_masked() {

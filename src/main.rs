@@ -539,13 +539,13 @@ async fn dispatch_ipc_request(
             Ok(json!({ "message": msg }))
         }
         "open_url" => {
-            let url = req.payload["url"].as_str().unwrap_or_default();
-            control::open_url(url)?;
+            let url = req.payload["url"].as_str().unwrap_or_default().to_owned();
+            tokio::task::spawn_blocking(move || control::open_url(&url)).await??;
             Ok(json!({ "opened": true }))
         }
         "reveal_path" => {
-            let path = req.payload["path"].as_str().unwrap_or_default();
-            control::reveal_path(path)?;
+            let path = req.payload["path"].as_str().unwrap_or_default().to_owned();
+            tokio::task::spawn_blocking(move || control::reveal_path(&path)).await??;
             Ok(json!({ "revealed": true }))
         }
         "inspect" => {
@@ -843,8 +843,8 @@ fn run_cli_status() -> anyhow::Result<()> {
         if let Some(g) = &d.git {
             meta_parts.push(format!("{}@{}", g.branch, g.commit));
         }
-        if let Some(u) = &d.url {
-            meta_parts.push(u.clone());
+        if let Some(u) = d.url.as_deref().and_then(control::public_url) {
+            meta_parts.push(u);
         }
         let extra = meta_parts.join(" · ");
         let pin = if d.pinned { "*" } else { " " };
