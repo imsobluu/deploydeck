@@ -21,14 +21,14 @@ pub enum DeploymentStatus {
     Error,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PortBinding {
     pub port: u16,
     pub bind_addr: String,
     pub protocol: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct GitInfo {
     pub repo_name: String,
     pub root_path: String,
@@ -37,13 +37,13 @@ pub struct GitInfo {
     pub dirty: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct AncestorProcess {
     pub pid: u32,
     pub name: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct HealthCheckRecord {
     pub id: i64,
     pub deployment_key: String,
@@ -54,7 +54,7 @@ pub struct HealthCheckRecord {
     pub error: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct HealthSummary {
     pub url: String,
     pub last_ok: Option<bool>,
@@ -66,7 +66,7 @@ pub struct HealthSummary {
     pub recent: Arc<[HealthCheckRecord]>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DeploymentEvent {
     pub id: i64,
     pub deployment_key: String,
@@ -118,7 +118,7 @@ pub struct UpsertRegistryRequest {
     pub pinned: Option<bool>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Deployment {
     /// Stable key used for selection, health history, and event tracking.
     pub key: String,

@@ -567,7 +567,7 @@ async fn refresh(
     let previous = ctx.snapshot();
     snap.summary.revision = previous.summary.revision + 1;
     let script = if ctx.visible.load(Ordering::Relaxed) {
-        Some(dashboard::snapshot(&snap)?)
+        Some(dashboard::update(&previous, &mut snap)?)
     } else {
         None
     };

@@ -1901,6 +1901,23 @@
     }
   };
 
+  window.__deploydeckPatch = patch => {
+    if (state.suspended) return;
+    const current = state.snapshot;
+    if (patch.summary.revision <= current?.summary.revision) return;
+    if (!current || current.summary.revision !== patch.base) {
+      fetchSnapshot();
+      return;
+    }
+    // Copy only changed rows. Keep the previous selection alive for PID checks.
+    const deployments = current.deployments.slice();
+    for (const [i, cpu_percent, memory_mb, uptime_secs] of patch.metrics) {
+      deployments[i] = { ...deployments[i], cpu_percent, memory_mb, uptime_secs };
+    }
+    for (const [i, row] of patch.rows) deployments[i] = row;
+    window.__deploydeckSnapshot({ summary: patch.summary, deployments, events: patch.events ?? current.events });
+  };
+
   async function fetchSnapshot() {
     try {
       await rpc("get_snapshot");
