@@ -5,11 +5,12 @@ use crate::models::{Deployment, DeploymentSource, DeploymentStatus};
 use crate::storage::Storage;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead, Read, Write};
 use std::sync::Arc;
 
 #[derive(Debug, Deserialize)]
 struct JsonRpcRequest {
+    jsonrpc: String,
     #[serde(default)]
     id: Option<Value>,
     method: String,
@@ -21,43 +22,40 @@ pub fn run_mcp_stdio(allow_control: bool) -> anyhow::Result<()> {
     let storage = Arc::new(Storage::open()?);
     let discovery = Arc::new(DiscoveryEngine::new(Arc::clone(&storage)));
     let health = Arc::new(HealthEngine::new(Arc::clone(&storage))?);
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?;
+    // When lifecycle controls are enabled, reap exited deployments even while
+    // this thread is blocked waiting for another message on stdin.
+    let rt = if allow_control {
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()?
+    } else {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?
+    };
 
     let stdin = io::stdin();
     let stdout = io::stdout();
     let mut out = io::BufWriter::new(stdout.lock());
 
-    for line in stdin.lock().lines() {
-        let line = match line {
-            Ok(l) => l,
-            Err(_) => break,
-        };
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
+    let mut input = stdin.lock();
+    let mut line = Vec::new();
+    while read_message(&mut input, &mut line)? {
+        if line.len() <= MAX_REQUEST_BYTES && line.iter().all(u8::is_ascii_whitespace) {
             continue;
         }
-
-        let req: JsonRpcRequest = match serde_json::from_str(trimmed) {
-            Ok(r) => r,
-            Err(e) => {
-                let err = json!({
-                    "jsonrpc": "2.0",
-                    "id": Value::Null,
-                    "error": { "code": -32700, "message": format!("Parse error: {}", e) }
-                });
-                writeln!(out, "{}", err)?;
+        let req = match parse_request(&line) {
+            Ok(req) => req,
+            Err(error) => {
+                writeln!(out, "{}", error)?;
                 out.flush()?;
                 continue;
             }
         };
 
-        // Notifications have no id and expect no response
-        if req.id.is_none() || req.method.starts_with("notifications/") {
-            continue;
-        }
-        let id = req.id.unwrap();
+        // Notifications have no id and expect no response.
+        let Some(id) = req.id else { continue };
 
         let response = match req.method.as_str() {
             "initialize" => {
@@ -91,15 +89,11 @@ pub fn run_mcp_stdio(allow_control: bool) -> anyhow::Result<()> {
                     .get("name")
                     .and_then(|v| v.as_str())
                     .unwrap_or("");
-                let args = req
-                    .params
-                    .get("arguments")
-                    .cloned()
-                    .unwrap_or_else(|| json!({}));
+                let args = &req.params["arguments"];
 
                 let result = rt.block_on(execute_tool(
                     name,
-                    &args,
+                    args,
                     allow_control,
                     &storage,
                     &discovery,
@@ -113,7 +107,7 @@ pub fn run_mcp_stdio(allow_control: bool) -> anyhow::Result<()> {
                         "result": {
                             "content": [{
                                 "type": "text",
-                                "text": serde_json::to_string_pretty(&payload).unwrap_or_else(|_| payload.to_string())
+                                "text": payload.to_string()
                             }]
                         }
                     }),
@@ -142,6 +136,45 @@ pub fn run_mcp_stdio(allow_control: bool) -> anyhow::Result<()> {
     }
 
     Ok(())
+}
+
+const MAX_REQUEST_BYTES: usize = 1024 * 1024;
+
+fn read_message(input: &mut impl BufRead, line: &mut Vec<u8>) -> io::Result<bool> {
+    line.clear();
+    let n = input
+        .take((MAX_REQUEST_BYTES + 1) as u64)
+        .read_until(b'\n', line)?;
+    if n > MAX_REQUEST_BYTES && !line.ends_with(b"\n") {
+        input.skip_until(b'\n')?;
+    }
+    Ok(n > 0)
+}
+
+fn parse_request(line: &[u8]) -> Result<JsonRpcRequest, Value> {
+    let error = |code, message| {
+        json!({
+            "jsonrpc": "2.0",
+            "id": Value::Null,
+            "error": { "code": code, "message": message }
+        })
+    };
+    if line.len() > MAX_REQUEST_BYTES {
+        return Err(error(-32600, "Request too large"));
+    }
+    match serde_json::from_slice::<JsonRpcRequest>(line) {
+        Ok(req)
+            if req.jsonrpc == "2.0"
+                && req
+                    .id
+                    .as_ref()
+                    .is_none_or(|id| id.is_string() || id.is_number()) =>
+        {
+            Ok(req)
+        }
+        Err(e) if !e.is_data() => Err(error(-32700, "Parse error")),
+        _ => Err(error(-32600, "Invalid Request")),
+    }
 }
 
 fn tool_schemas(allow_control: bool) -> Vec<Value> {
@@ -187,7 +220,7 @@ fn tool_schemas(allow_control: bool) -> Vec<Value> {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "source_id": { "type": "string", "description": "Specific log source ID from inspect_deployment." },
+                    "source_id": { "type": "string", "description": "Log source ID from a recent inspection in this session. Include the deployment key to revalidate an expired ID." },
                     "key": { "type": "string", "description": "Deployment key (auto-selects first available log source)." },
                     "name": { "type": "string", "description": "Deployment name (if key and source_id are omitted)." },
                     "port": { "type": "integer", "description": "Listening TCP port (if key and source_id are omitted)." },
@@ -224,7 +257,7 @@ fn tool_schemas(allow_control: bool) -> Vec<Value> {
     if allow_control {
         tools.push(json!({
             "name": "start_deployment",
-            "description": "Start a stopped deployment (requires --allow-control).",
+            "description": "Start a stopped deployment by key, exact name, or unique port. Local processes require a saved command and all starts require --allow-control.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -236,7 +269,7 @@ fn tool_schemas(allow_control: bool) -> Vec<Value> {
         }));
         tools.push(json!({
             "name": "stop_deployment",
-            "description": "Stop a running deployment (requires --allow-control).",
+            "description": "Stop a running deployment by key, exact name, or unique port (requires --allow-control).",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -249,7 +282,7 @@ fn tool_schemas(allow_control: bool) -> Vec<Value> {
         }));
         tools.push(json!({
             "name": "restart_deployment",
-            "description": "Restart a deployment (requires --allow-control).",
+            "description": "Restart a deployment by key, exact name, or unique port. Local processes require a saved command and all restarts require --allow-control.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -264,37 +297,102 @@ fn tool_schemas(allow_control: bool) -> Vec<Value> {
     tools
 }
 
-fn find_deployment<'a>(deployments: &'a [Deployment], args: &Value) -> Option<&'a Deployment> {
-    if let Some(key) = args.get("key").and_then(|v| v.as_str()) {
-        if let Some(d) = deployments.iter().find(|d| d.key == key) {
-            return Some(d);
+fn has_selector(args: &Value) -> bool {
+    ["key", "port", "name"]
+        .iter()
+        .any(|field| args.get(field).is_some())
+}
+
+fn find_deployment<'a>(
+    deployments: &'a [Deployment],
+    args: &Value,
+) -> anyhow::Result<&'a Deployment> {
+    let key = args
+        .get("key")
+        .map(|v| {
+            v.as_str()
+                .filter(|s| !s.trim().is_empty())
+                .ok_or_else(|| anyhow::anyhow!("Invalid deployment key"))
+        })
+        .transpose()?;
+    let port = args
+        .get("port")
+        .map(|v| {
+            v.as_u64()
+                .and_then(|n| u16::try_from(n).ok())
+                .filter(|&n| n != 0)
+                .ok_or_else(|| anyhow::anyhow!("Invalid port"))
+        })
+        .transpose()?;
+    let name = args
+        .get("name")
+        .map(|v| {
+            v.as_str()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| anyhow::anyhow!("Invalid deployment name"))
+        })
+        .transpose()?;
+    if key.is_none() && port.is_none() && name.is_none() {
+        anyhow::bail!("Provide a deployment key, port, or name");
+    }
+
+    let matches = deployments.iter().filter(|d| {
+        key.is_none_or(|k| d.key == k)
+            && port.is_none_or(|p| d.primary_port == Some(p) || d.ports.iter().any(|b| b.port == p))
+    });
+    let mut exact = matches
+        .clone()
+        .filter(|d| name.is_none_or(|n| d.name.eq_ignore_ascii_case(n)));
+    if let Some(dep) = exact.next() {
+        if exact.next().is_some() {
+            anyhow::bail!("Multiple deployments match. Specify a unique deployment key.");
+        }
+        return Ok(dep);
+    }
+    if let Some(n) = name {
+        let lower = n.to_ascii_lowercase();
+        let mut partial = matches.filter(|d| d.name.to_ascii_lowercase().contains(&lower));
+        if let Some(dep) = partial.next() {
+            if partial.next().is_some() {
+                anyhow::bail!("Multiple deployments match. Specify a unique deployment key.");
+            }
+            return Ok(dep);
         }
     }
-    if let Some(port) = args.get("port").and_then(|v| v.as_u64()) {
-        let p = port as u16;
-        if let Some(d) = deployments
-            .iter()
-            .find(|d| d.primary_port == Some(p) || d.ports.iter().any(|b| b.port == p))
-        {
-            return Some(d);
+    anyhow::bail!("Deployment not found")
+}
+
+fn control_target<'a>(
+    deployments: &'a [Deployment],
+    args: &Value,
+) -> anyhow::Result<&'a Deployment> {
+    let dep = find_deployment(deployments, args)?;
+    if args
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|n| !dep.name.eq_ignore_ascii_case(n.trim()))
+    {
+        anyhow::bail!("Lifecycle actions require an exact name, key, or port");
+    }
+    Ok(dep)
+}
+
+// Command lines can include credentials even when the environment is masked.
+// Keep executable names and launcher metadata available for diagnostics.
+fn redact_deployments(deployments: &mut [Deployment]) {
+    for deployment in deployments {
+        deployment.command = None;
+        deployment.start_cmd = None;
+        deployment.url = deployment.url.as_deref().and_then(control::public_url);
+        deployment.health_url = deployment
+            .health_url
+            .as_deref()
+            .and_then(control::public_url);
+        if let Some(health) = &mut deployment.health {
+            health.url = control::public_url(&health.url).unwrap_or_default();
         }
     }
-    if let Some(name) = args.get("name").and_then(|v| v.as_str()) {
-        let lower = name.to_ascii_lowercase();
-        if let Some(d) = deployments
-            .iter()
-            .find(|d| d.name.to_ascii_lowercase() == lower)
-        {
-            return Some(d);
-        }
-        if let Some(d) = deployments
-            .iter()
-            .find(|d| d.name.to_ascii_lowercase().contains(&lower))
-        {
-            return Some(d);
-        }
-    }
-    None
 }
 
 async fn execute_tool(
@@ -367,6 +465,7 @@ async fn execute_tool(
                 true
             });
 
+            redact_deployments(&mut snap.deployments);
             Ok(json!({
                 "summary": snap.summary,
                 "count": snap.deployments.len(),
@@ -374,9 +473,9 @@ async fn execute_tool(
             }))
         }
         "inspect_deployment" => {
-            let snap = discovery.scan();
-            let dep = find_deployment(&snap.deployments, args)
-                .ok_or_else(|| anyhow::anyhow!("Deployment not found"))?;
+            let mut snap = discovery.scan();
+            redact_deployments(&mut snap.deployments);
+            let dep = find_deployment(&snap.deployments, args)?;
             let details = control::inspect_deployment(dep, storage, false);
             Ok(json!({
                 "deployment": dep,
@@ -388,14 +487,23 @@ async fn execute_tool(
                 .get("max_lines")
                 .and_then(|v| v.as_u64())
                 .unwrap_or(150)
-                .clamp(10, 1000) as usize;
-            let logs = if let Some(sid) = args.get("source_id").and_then(|v| v.as_str()) {
-                control::read_inspected_logs(sid, max_lines)?
-            } else {
+                .clamp(1, 1000) as usize;
+            let source_id = args
+                .get("source_id")
+                .map(|source| {
+                    source
+                        .as_str()
+                        .ok_or_else(|| anyhow::anyhow!("Invalid log source ID"))
+                })
+                .transpose()?;
+            let logs = if has_selector(args) {
                 let snap = discovery.scan();
-                let dep = find_deployment(&snap.deployments, args)
-                    .ok_or_else(|| anyhow::anyhow!("Deployment not found"))?;
-                control::read_deployment_logs(dep, storage, None, max_lines)?
+                let dep = find_deployment(&snap.deployments, args)?;
+                control::read_deployment_logs(dep, storage, source_id, max_lines)?
+            } else {
+                let id = source_id
+                    .ok_or_else(|| anyhow::anyhow!("Provide a deployment or log source ID"))?;
+                control::read_inspected_logs(id, max_lines)?
             };
             Ok(serde_json::to_value(logs)?)
         }
@@ -413,8 +521,11 @@ async fn execute_tool(
             Ok(json!({ "events": events }))
         }
         "check_health" => {
-            let snap = discovery.scan();
-            let dep = find_deployment(&snap.deployments, args);
+            let snap = has_selector(args).then(|| discovery.scan());
+            let dep = snap
+                .as_ref()
+                .map(|s| find_deployment(&s.deployments, args))
+                .transpose()?;
             let url = args
                 .get("url")
                 .and_then(|v| v.as_str())
@@ -423,8 +534,9 @@ async fn execute_tool(
                 .ok_or_else(|| {
                     anyhow::anyhow!("Provide a deployment with an HTTP URL or an explicit url")
                 })?;
+            control::browser_url(&url)?;
             let key = dep.map(|d| d.key.as_str()).unwrap_or("mcp:adhoc");
-            let label = dep.map(|d| d.name.as_str()).unwrap_or(&url);
+            let label = dep.map(|d| d.name.as_str()).unwrap_or("Ad hoc check");
             let rec = health.check_one(key, label, &url).await?;
             Ok(serde_json::to_value(rec)?)
         }
@@ -433,12 +545,16 @@ async fn execute_tool(
                 anyhow::bail!("Lifecycle control tools are disabled. Start the MCP server with `deploydeck mcp --allow-control` to enable them.");
             }
             let snap = discovery.scan();
-            let dep = find_deployment(&snap.deployments, args)
-                .ok_or_else(|| anyhow::anyhow!("Deployment not found"))?;
+            let dep = control_target(&snap.deployments, args)?;
             let msg = match name {
                 "start_deployment" => control::start_deployment(dep, storage, discovery)?,
                 "stop_deployment" => {
-                    let force = args.get("force").and_then(|v| v.as_bool()).unwrap_or(false);
+                    let force = match args.get("force") {
+                        None => false,
+                        Some(value) => value
+                            .as_bool()
+                            .ok_or_else(|| anyhow::anyhow!("Expected a boolean for force"))?,
+                    };
                     control::stop_deployment(dep, force, storage, discovery)?
                 }
                 "restart_deployment" => control::restart_deployment(dep, storage, discovery)?,
@@ -499,6 +615,22 @@ mod tests {
     }
 
     #[test]
+    fn mcp_keeps_process_metadata_without_command_arguments() {
+        let mut deps = vec![dummy_deployment("a", "Example", 3000)];
+        deps[0].start_cmd = Some("run example".into());
+        deps[0].url = Some("https://test@example.com/path?private=1#internal".into());
+        deps[0].health_url = Some("invalid".into());
+        redact_deployments(&mut deps);
+        assert_eq!(deps[0].url.as_deref(), Some("https://example.com/path"));
+        assert_eq!(deps[0].health_url, None);
+        let data = serde_json::to_value(&deps[0]).unwrap();
+        assert!(data["command"].is_null());
+        assert!(data["start_cmd"].is_null());
+        assert_eq!(data["binary_name"], "node");
+        assert_eq!(data["primary_port"], 3000);
+    }
+
+    #[test]
     fn tool_schemas_gate_lifecycle_control_tools() {
         let ro_names: Vec<String> = tool_schemas(false)
             .into_iter()
@@ -550,7 +682,7 @@ mod tests {
                 .key,
             "proc:3000"
         );
-        assert!(find_deployment(&deps, &json!({ "port": 9999 })).is_none());
+        assert!(find_deployment(&deps, &json!({ "port": 9999 })).is_err());
     }
 
     #[tokio::test]
@@ -577,6 +709,39 @@ mod tests {
                 err
             );
         }
+    }
+    #[test]
+    fn malformed_requests_do_not_desynchronize_input() {
+        let mut messages = vec![b'x'; MAX_REQUEST_BYTES * 2];
+        messages.extend_from_slice(b"\n{\"id\":1,\"method\":\"ping\",\"jsonrpc\":\"2.0\"}\n");
+        let mut input = messages.as_slice();
+        let mut line = Vec::new();
+        assert!(read_message(&mut input, &mut line).unwrap());
+        assert_eq!(line.len(), MAX_REQUEST_BYTES + 1);
+        assert!(parse_request(&line).is_err());
+        assert!(read_message(&mut input, &mut line).unwrap());
+        assert_eq!(parse_request(&line).unwrap().method, "ping");
+        assert!(parse_request(br#"{"method":"ping","jsonrpc":"1.0"}"#).is_err());
+        assert!(parse_request(br#"{"id":[],"method":"ping","jsonrpc":"2.0"}"#).is_err());
+    }
+
+    #[test]
+    fn lifecycle_rejects_ambiguous_or_inexact_targets() {
+        let deps = vec![
+            dummy_deployment("a", "Web service", 3000),
+            dummy_deployment("b", "Web app", 3000),
+        ];
+        for args in [
+            json!({"port": 3000}),
+            json!({"port": 65536 + 3000}),
+            json!({"name": " "}),
+            json!({"name": "service"}),
+            json!({"key": "a", "port": 8080}),
+            json!({"key": "missing", "name": "Web app"}),
+        ] {
+            assert!(control_target(&deps, &args).is_err());
+        }
+        assert_eq!(control_target(&deps, &json!({"key":"a"})).unwrap().key, "a");
     }
 
     #[test]
