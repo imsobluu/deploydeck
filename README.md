@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/imsobluu/deploydeck?label=release)](https://github.com/imsobluu/deploydeck/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue.svg)](LICENSE-MIT)
 
-A native macOS desktop app and menu bar utility written in Rust for discovering, inspecting, and controlling every local deployment running on your Mac.
+DeployDeck shows which services are running on your Mac, what started them and whether they are healthy. Control them from one window or the menu bar.
 
 Tracks listening TCP processes, Docker/Colima containers, Homebrew services, and user LaunchAgents alongside a persistent SQLite registry, HTTP health checks, crash history, and a quick CLI (`deploydeck status`).
 
@@ -41,14 +41,13 @@ Tracks listening TCP processes, Docker/Colima containers, Homebrew services, and
 
 ## Highlights
 
-- **Auto-discovery across runtimes**: Finds listening TCP processes (ports, bind address, `LAN` exposure warning, PID, CPU/RAM, uptime, CWD, Git repo/branch/commit/dirty state), Docker/Colima containers, Homebrew services, and `~/Library/LaunchAgents`. Separates Apple and IDE background listeners into a **System** view.
-- **Framework, HTTP `<title>`, and launcher detection**: Identifies common runtimes and frameworks (`Next.js`, `Vite`, `Nuxt`, `FastAPI`, `Axum`, `Actix`, `PostgreSQL`, `Redis`, etc.), probes local HTTP `<title>` tags, and walks the process tree (`PPID`) to show what launched each service (`Terminal`, `Ghostty`, `VS Code`, `Cursor`, `Claude Code`, `Codex`, `T3 Code`, `Docker`, `launchd`).
-- **Smart worker grouping**: Collapses multi-instance worker pools (e.g. multiple ports of the same binary) into an expandable row with aggregated RAM/CPU.
-- **Persistent pinned registry (SQLite)**: Pin any discovered service or register a new one with a start command, working directory, URL, health endpoint, tags, and notes so stopped or crashed deployments remain tracked.
-- **Lifecycle controls & inspector**: Start, stop, force-kill (`SIGKILL`), restart, open URL, copy URL/port, reveal folder in Finder, inspect process lineage, masked environment variables, and open files, and auto-tail managed stdout/stderr, open `.log` files, LaunchAgent logs, or Docker logs.
-- **HTTP health checks & native macOS notifications**: Periodic and on-demand HTTP pings with latency sparklines, uptime percentages, crash/recovery event history, and native macOS Notification Center alerts when pinned deployments crash or fail health checks.
-- **Built-in MCP server & CLI**: Expose local deployments, logs, events, and health checks directly to AI coding agents over stdio (`deploydeck mcp`), or print a live summary table with `deploydeck status`.
-- **Native macOS design & menu bar mode**: Built in Rust with `tao`, `wry`, `tray-icon`, and AppKit `NSVisualEffectView` vibrancy. Follows macOS Auto/Light/Dark appearance, closes cleanly into the menu bar with a live status badge, supports Launch at Login, and uses ~12 MB RAM at idle.
+- **Find local services.** See listening ports, network exposure, CPU, memory, working directories and Git state. The System view keeps macOS and IDE helpers separate.
+- **Trace a process.** Identify frameworks, local page titles and the app that launched a service. Expand worker groups to inspect individual processes.
+- **Keep track of stopped projects.** Pin a deployment or register it with a start command, working directory, health endpoint, tags and notes.
+- **Inspect and control services.** Open a URL, reveal a folder, inspect masked environment variables, follow logs or restart a service.
+- **Monitor health.** Track latency, recent uptime and crashes. Get macOS notifications when a service fails or recovers.
+- **Work from the terminal.** Run `deploydeck status` for a summary or connect an agent over stdio with `deploydeck mcp`.
+- **Stay in the menu bar.** Launch at login, follow the system appearance or choose Light or Dark. Menu-bar-only startup defers loading the dashboard until you open the window.
 
 ## Quickstart
 
@@ -62,18 +61,11 @@ This installs `DeployDeck.app` into `/Applications` and links the `deploydeck` C
 
 ### Or download a pre-built release
 
-Download the latest Universal macOS build (Apple Silicon & Intel) from [GitHub Releases](https://github.com/imsobluu/deploydeck/releases/latest):
-
-1. Open `DeployDeck-*-macos-universal.dmg` and drag `DeployDeck.app` into `Applications`.
-2. If macOS Gatekeeper warns on first launch (for ad-hoc signed builds), run:
-   ```sh
-   xattr -dr com.apple.quarantine /Applications/DeployDeck.app
-   ```
-   or right-click `DeployDeck.app` → **Open**.
+Download a Universal macOS build for Apple Silicon and Intel from [GitHub Releases](https://github.com/imsobluu/deploydeck/releases/latest). Open the disk image and drag `DeployDeck.app` into Applications. If macOS blocks an ad-hoc signed release, you can build locally from source.
 
 ### Build and install from source
 
-Requires macOS 13+ and a [Rust toolchain](https://rustup.rs/).
+Requires macOS 13 or later, Xcode Command Line Tools and a [Rust toolchain](https://rustup.rs/).
 
 ```sh
 git clone https://github.com/imsobluu/deploydeck.git
@@ -99,24 +91,34 @@ dist/DeployDeck.app/Contents/MacOS/deploydeck --tray-only
 dist/DeployDeck.app/Contents/MacOS/deploydeck status
 ```
 
+### Register a local process
+
+Press **⌘N** and enter a port or a distinctive part of the command. If you supply multiple match rules, including a working directory, all must match. Add a trusted start command to enable Start and Restart. DeployDeck runs the saved command in a login shell and never replays the command line it discovered.
+
 ### Keyboard shortcuts
 
 | Shortcut | Action |
 | :--- | :--- |
-| `⌘K` | Focus search |
+| `⌘F` / `⌘K` | Focus search |
+| `⌘,` | Open Settings |
 | `⌘R` | Refresh deployments |
 | `⌘N` | Register a new deployment |
 | `⌘I` | Toggle inspector pane |
-| `↑` / `↓` | Move selection |
+| `↑` / `↓` | Move selection in the list |
+| `→` | Open Inspector tabs or expand a worker group |
+| `←` | Return to the parent group or collapse it |
+| `Shift-F10` | Open actions for a focused deployment |
 | `Esc` | Close sheet, context menu, or inspector |
 
 ## Use it with your agent
 
 ### Connect via MCP (Model Context Protocol)
 
-DeployDeck ships a built-in stdio MCP server (`deploydeck mcp`). By default it is **read-only** (`list_deployments`, `inspect_deployment`, `get_deployment_logs`, `get_deployment_events`, `check_health`); pass `--allow-control` to also expose `start_deployment`, `stop_deployment`, and `restart_deployment`.
+In Settings, choose **Copy Config** to copy the path of the running executable for Claude Code, Codex, Cursor or another MCP client.
 
-Add it to Claude Code, Codex, Cursor, or T3 Code:
+Only connect trusted clients. The five default tools list and inspect deployments, read logs and events, and run HTTP health checks that write local history. Logs can contain sensitive data. Pass `--allow-control` to enable Start, Stop and Restart as well.
+
+A configuration for an app installed under your home directory looks like this.
 
 ```json
 {
@@ -137,10 +139,16 @@ Add it to Claude Code, Codex, Cursor, or T3 Code:
 
 ## Data storage
 
-Local state is stored outside the repository under:
+DeployDeck stores its data outside the repository.
 
 - `~/Library/Application Support/DeployDeck/deploydeck.db` — SQLite database (`registry`, `health_checks`, `events`, `settings`)
-- `~/Library/Application Support/DeployDeck/logs/` — managed stdout/stderr logs for processes started by DeployDeck
+- `~/Library/Application Support/DeployDeck/logs/` — stdout and stderr for processes started by DeployDeck
+
+Logs append indefinitely by default. To keep two rotating files of about 5 MiB each per process, enable **Settings → Discovery & General → Limit managed logs**. This applies the next time DeployDeck starts a process. It leaves old logs and external service logs untouched.
+
+## Verify a local build
+
+Run `./scripts/verify.sh` on macOS with Gitleaks installed. The suite covers Rust, the JavaScript bridge, WebKit at two window sizes and an isolated process lifecycle. See [Contributing](CONTRIBUTING.md) for prerequisites and packaging.
 
 ## Documentation
 
@@ -148,9 +156,4 @@ Local state is stored outside the repository under:
 
 ## License
 
-Dual-licensed under either of:
-
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
-- MIT License ([LICENSE-MIT](LICENSE-MIT))
-
-at your option.
+Choose either the [Apache License, Version 2.0](LICENSE-APACHE) or the [MIT License](LICENSE-MIT).

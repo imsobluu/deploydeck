@@ -14,8 +14,12 @@ Thanks for your interest in contributing to DeployDeck!
 - macOS 13 or later
 - Rust toolchain (`rustup`)
 - Xcode Command Line Tools (`xcode-select --install`)
+- Gitleaks (`brew install gitleaks`) for the verification suite
+- Optional Node.js for an extra inline JavaScript syntax check
 
 ### Workflow
+
+Read the [architecture](ARCHITECTURE.md) and [agent guide](AGENTS.md) before changing discovery, process controls or the native bridge.
 
 ```sh
 # Fast compile check
@@ -26,6 +30,9 @@ cargo clippy --all-targets
 
 # Verify live discovery + SQLite via CLI (no GUI launch)
 cargo run -- status
+
+# Run the same verification suite as CI, including the WebKit tests
+./scripts/verify.sh
 
 # Build and launch the macOS app bundle
 ./scripts/bundle-macos.sh
@@ -39,6 +46,8 @@ open dist/DeployDeck.app
 - Never commit personal file paths, tokens, local SQLite databases, or `dist/` build outputs.
 
 ## Releases & Optional Code Signing
+
+For a local distribution check, run `./scripts/package-dmg.sh` after bundling. The script checks the executable architecture, version and signature before writing the disk image, ZIP and checksums to `dist/release/`. The [build script](scripts/build-release.sh) uses the Cargo lockfile and remaps local source paths in the executable.
 
 Pushing a semver tag matching `Cargo.toml` (`git tag v0.1.0 && git push origin v0.1.0`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds a Universal macOS binary (`arm64` + `x86_64`), packages `.dmg`, `.zip`, and `SHA256SUMS.txt`, and publishes a GitHub Release.
 
